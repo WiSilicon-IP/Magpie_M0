@@ -1,4 +1,4 @@
-# Magpie_M0 設計與驗證報告（docs/）
+# Magpie_M0 — RISC-V SoC with Dual-Core Lockstep FuSa · 設計與驗證報告（docs/）
 
 本資料夾彙整 Magpie_M0 的設計與驗證證據。下方擷取報告中的架構圖與關鍵流程波形並附解說；完整互動內容（可縮放波形、逐 cycle 讀值）請 clone 後以瀏覽器開啟 HTML 報告。
 

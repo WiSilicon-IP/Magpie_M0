@@ -1,12 +1,24 @@
-# Magpie_M0 — RV32IMC Embedded SoC
+# Magpie_M0 — RISC-V SoC with Dual-Core Lockstep FuSa
 
-一顆可合成的 **RV32IMC_S** 處理器 IP 與其參考 SoC：單 hart、單時脈、M-mode 的**多週期 CPU**（Zicsr / M / C），
-I／D 兩個 AXI-Lite 埠經 **2×5 AXI4 crossbar** 接到 Boot ROM、SRAM、**AXI→APB 橋**（UART / TIMER / GPIO）與
-**CLINT / PLIC**。已在 Verilator 完成 SoC 冷啟動整合與 **26 個流程的波形驗證**，並以 Vivado 2025.1 產出
-**PYNQ-Z2 50 MHz** bitstream（時序收斂，WNS +0.610 ns）。
+一顆可合成的 **RISC-V RV32IMC_S** 處理器與其參考 SoC，並提供以**雙核 lockstep（DCLS）**為安全機制的功能安全（FuSa）選項。
+名稱中的三個部分：
 
-> A synthesizable multi-cycle **RV32IMC** core IP + reference SoC (AXI4 crossbar, APB UART/TIMER/GPIO, CLINT/PLIC),
-> RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.
+- **RISC-V SoC**：單 hart、單時脈、M-mode 的**多週期 CPU**（Zicsr / M / C），I／D 兩個 AXI-Lite 埠經 **2×5 AXI4 crossbar**
+  接到 Boot ROM、SRAM、**AXI→APB 橋**（UART / TIMER / GPIO）與 **CLINT / PLIC**。
+- **Dual-Core Lockstep**：編譯時定義 `M0_DCLS`，CPU 換成 main + shadow 兩顆相同核心，shadow 晚 2 cycle 執行同一程式，
+  比較器逐位元比對 187 個輸出，不一致即拉高 `dcls_err_o`；另有開機自測與 reset 鏈監控。不定義時就是單核，硬體與時序不變。
+- **FuSa**：[`fusa/`](fusa/) 依 ISO 26262 整理 DCLS 的工作產品（硬體安全需求、使用前提、DFMEA），並以可重現的故障注入
+  產生綁定 commit 與雜湊的驗證證據。目前 6/6 條已實作的安全需求通過，對照組 2/2 符合預期，證據狀態 CURRENT。
+
+驗證與實作：Verilator SoC 冷啟動整合、**26 個流程的波形驗證**、DCLS 故障注入（700 次隨機 SEU 漏抓 0、誤報 0），
+Vivado 2025.1 產出單核與 DCLS 兩版 **PYNQ-Z2 50 MHz** bitstream（時序收斂，WNS +0.610 ns／+0.409 ns）。
+
+> A synthesizable **RISC-V RV32IMC** SoC (multi-cycle core, AXI4 crossbar, APB UART/TIMER/GPIO, CLINT/PLIC) with an optional
+> **dual-core lockstep (DCLS)** safety mechanism and ISO 26262-style FuSa work products backed by reproducible
+> fault-injection evidence. RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.
+
+> **FuSa 範圍**：本專案提供工程驗證證據。安全目標與 ASIL B 為 SEooC 假設，時間上限與評分待安全審核；
+> SPFM／LFM 量化仍在規劃中。這**不是** ISO 26262 認證或安全核准；安全反應（告警後的處理）由整合者負責。
 
 設計報告：[`docs/design_report.html`](docs/design_report.html) · 流程波形：[`docs/waveform.html`](docs/waveform.html)（26 個流程，可縮放）·
 FPGA 指南：[`fpga/fpga_user_guide.html`](fpga/fpga_user_guide.html)

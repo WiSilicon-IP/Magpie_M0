@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Magpie_M0 — RV32IMC 嵌入式 SoC 設計報告</title><style>
+<title>Magpie_M0 — RISC-V SoC with Dual-Core Lockstep FuSa · 設計報告</title><style>
 :root{color-scheme:light;--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--border:#d1d9e0;--subtle:#f6f8fa;--link:#0969da;
 --ok:#1a7f37;--bad:#cf222e;--warn:#9a6700;--blk:#f6f8fa;--blkb:#8c959f;--cpu:#ddf4ff;--cpub:#54aeff;--mem:#fff8c5;--memb:#d4a72c;
 --per:#dafbe1;--perb:#4ac26b;--sys:#fbefff;--sysb:#c297ff;--irq:#bc4c00;--hot:#ffebe9;--hotb:#ff8182}
@@ -46,15 +46,17 @@ td.ok,td.bad{white-space:nowrap}
 .badge{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:2em;border:1px solid var(--border);margin-right:4px}
 .foot{color:var(--muted);font-size:12px;margin-top:24px}
 </style></head><body><div class="wrap">
-<div class="repo">📘 <b>Magpie_M0</b> / docs / design_report.html <span style="margin-left:auto">產生於 2026-12-04 16:18 · <code>make design-report</code></span></div>
+<div class="repo">📘 <b>Magpie_M0</b> / docs / design_report.html <span style="margin-left:auto">產生於 2026-12-04 16:25 · <code>make design-report</code></span></div>
 <article>
-<h1>Magpie_M0 — RV32IMC 嵌入式 SoC</h1>
-<p>一顆可合成的 <b>RV32IMC_S</b> 處理器與其參考 SoC：單 hart、單時脈、M-mode 的<b>多週期 CPU</b>
+<h1>Magpie_M0 — RISC-V SoC with Dual-Core Lockstep FuSa</h1>
+<p>一顆可合成的 <b>RISC-V RV32IMC_S</b> 處理器與其參考 SoC，並提供以<b>雙核 lockstep（DCLS）</b>為安全機制的功能安全選項
+（<code>M0_DCLS</code>；ISO 26262 工作產品與故障注入證據見 <code>fusa/</code>，屬工程證據、非認證）。SoC 為單 hart、單時脈、M-mode 的<b>多週期 CPU</b>
 （ZICSR / M / C 擴展），I／D 兩個 AXI-Lite 埠經 <b>2×5 AXI4 crossbar</b> 接到 Boot ROM、SRAM、<b>AXI→APB 橋</b>
 （UART / TIMER / GPIO）與 <b>CLINT / PLIC</b>。已在 Verilator 完成 SoC 冷啟動整合與 26 個流程的波形驗證，
 並以 Vivado 2025.1 產出 <b>PYNQ-Z2 50 MHz</b> bitstream（時序收斂）。</p>
-<blockquote><p>A synthesizable multi-cycle <b>RV32IMC</b> core + reference SoC (AXI4 crossbar, APB UART/TIMER/GPIO,
-CLINT/PLIC), RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.</p></blockquote>
+<blockquote><p>A synthesizable <b>RISC-V RV32IMC</b> SoC (multi-cycle core, AXI4 crossbar, APB UART/TIMER/GPIO, CLINT/PLIC)
+with an optional <b>dual-core lockstep</b> safety mechanism and ISO 26262-style FuSa evidence,
+RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.</p></blockquote>
 <p>波形：<a href="waveform.html"><code>waveform.html</code></a>（26 個完整流程）· 試跑說明：<a href="trial.html"><code>trial.html</code></a> ·
 FPGA 指南：<a href="../fpga/fpga_user_guide.html"><code>fpga_user_guide.html</code></a> · 規劃：<a href="FPGA_WAVEFORM_VERIFICATION_GUIDE.html"><code>FPGA_WAVEFORM_VERIFICATION_GUIDE.html</code></a></p>
 <hr>

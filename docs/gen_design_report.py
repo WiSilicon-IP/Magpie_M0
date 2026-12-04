@@ -421,6 +421,20 @@ M0 只產生告警，安全反應由整合者負責（使用前提 AOU-M0-1）�
     return ok, head, md
 
 
+def intro_fusa(fi):
+    """README 開頭用：已實作安全需求通過數、對照組、證據狀態。"""
+    m = fi and re.search(r'(\d+)/(\d+)\*\* PASS · 對照組 (\d+)/(\d+) · 證據 (\w+)', fi[1])
+    if not m:
+        return ''
+    return '目前 %s/%s 條已實作的安全需求通過，對照組 %s/%s 符合預期，證據狀態 %s。' % m.groups()
+
+
+def intro_dcls(di):
+    """README 開頭用：隨機 SEU 活動的次數、漏抓、誤報。"""
+    m = di and re.search(r'漏抓 \*\*(\d+)\*\*、誤報 \*\*(\d+)\*\*（(\d+) 次 SEU', di[1])
+    return ('%s 次隨機 SEU 漏抓 %s、誤報 %s' % (m.group(3), m.group(1), m.group(2))) if m else '見 `make dcls`'
+
+
 def dcls_info():
     """build/dcls/summary.json → (狀態字串, markdown 區塊, html 區塊)；未產生時回傳提示。"""
     d = load_json(p('build', 'dcls', 'summary.json'))
@@ -562,16 +576,18 @@ def main():
 
     out = """<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Magpie_M0 — RV32IMC 嵌入式 SoC 設計報告</title><style>%(css)s</style></head><body><div class="wrap">
+<title>Magpie_M0 — RISC-V SoC with Dual-Core Lockstep FuSa · 設計報告</title><style>%(css)s</style></head><body><div class="wrap">
 <div class="repo">📘 <b>Magpie_M0</b> / docs / design_report.html <span style="margin-left:auto">產生於 %(now)s · <code>make design-report</code></span></div>
 <article>
-<h1>Magpie_M0 — RV32IMC 嵌入式 SoC</h1>
-<p>一顆可合成的 <b>RV32IMC_S</b> 處理器與其參考 SoC：單 hart、單時脈、M-mode 的<b>多週期 CPU</b>
+<h1>Magpie_M0 — RISC-V SoC with Dual-Core Lockstep FuSa</h1>
+<p>一顆可合成的 <b>RISC-V RV32IMC_S</b> 處理器與其參考 SoC，並提供以<b>雙核 lockstep（DCLS）</b>為安全機制的功能安全選項
+（<code>M0_DCLS</code>；ISO 26262 工作產品與故障注入證據見 <code>fusa/</code>，屬工程證據、非認證）。SoC 為單 hart、單時脈、M-mode 的<b>多週期 CPU</b>
 （ZICSR / M / C 擴展），I／D 兩個 AXI-Lite 埠經 <b>2×5 AXI4 crossbar</b> 接到 Boot ROM、SRAM、<b>AXI→APB 橋</b>
 （UART / TIMER / GPIO）與 <b>CLINT / PLIC</b>。已在 Verilator 完成 SoC 冷啟動整合與 26 個流程的波形驗證，
 並以 Vivado 2025.1 產出 <b>PYNQ-Z2 50 MHz</b> bitstream（時序收斂）。</p>
-<blockquote><p>A synthesizable multi-cycle <b>RV32IMC</b> core + reference SoC (AXI4 crossbar, APB UART/TIMER/GPIO,
-CLINT/PLIC), RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.</p></blockquote>
+<blockquote><p>A synthesizable <b>RISC-V RV32IMC</b> SoC (multi-cycle core, AXI4 crossbar, APB UART/TIMER/GPIO, CLINT/PLIC)
+with an optional <b>dual-core lockstep</b> safety mechanism and ISO 26262-style FuSa evidence,
+RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.</p></blockquote>
 <p>波形：<a href="waveform.html"><code>waveform.html</code></a>（26 個完整流程）· 試跑說明：<a href="trial.html"><code>trial.html</code></a> ·
 FPGA 指南：<a href="../fpga/fpga_user_guide.html"><code>fpga_user_guide.html</code></a> · 規劃：<a href="FPGA_WAVEFORM_VERIFICATION_GUIDE.html"><code>FPGA_WAVEFORM_VERIFICATION_GUIDE.html</code></a></p>
 <hr>
@@ -757,15 +773,27 @@ def write_readme(soc, fpga, ref, wave, links, t_main, mul_c, div_c, board_log):
     fi = fusa_info()
     t_d = timing(p('build', 'fpga', 'dcls', 'timing_summary.rpt'))
     u_d = util(p('build', 'fpga', 'dcls', 'utilization.rpt'))
-    md = """# Magpie_M0 — RV32IMC Embedded SoC
+    md = """# Magpie_M0 — RISC-V SoC with Dual-Core Lockstep FuSa
 
-一顆可合成的 **RV32IMC_S** 處理器 IP 與其參考 SoC：單 hart、單時脈、M-mode 的**多週期 CPU**（Zicsr / M / C），
-I／D 兩個 AXI-Lite 埠經 **2×5 AXI4 crossbar** 接到 Boot ROM、SRAM、**AXI→APB 橋**（UART / TIMER / GPIO）與
-**CLINT / PLIC**。已在 Verilator 完成 SoC 冷啟動整合與 **{nw} 個流程的波形驗證**，並以 Vivado 2025.1 產出
-**PYNQ-Z2 50 MHz** bitstream（時序收斂，WNS {wns}）。
+一顆可合成的 **RISC-V RV32IMC_S** 處理器與其參考 SoC，並提供以**雙核 lockstep（DCLS）**為安全機制的功能安全（FuSa）選項。
+名稱中的三個部分：
 
-> A synthesizable multi-cycle **RV32IMC** core IP + reference SoC (AXI4 crossbar, APB UART/TIMER/GPIO, CLINT/PLIC),
-> RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.
+- **RISC-V SoC**：單 hart、單時脈、M-mode 的**多週期 CPU**（Zicsr / M / C），I／D 兩個 AXI-Lite 埠經 **2×5 AXI4 crossbar**
+  接到 Boot ROM、SRAM、**AXI→APB 橋**（UART / TIMER / GPIO）與 **CLINT / PLIC**。
+- **Dual-Core Lockstep**：編譯時定義 `M0_DCLS`，CPU 換成 main + shadow 兩顆相同核心，shadow 晚 2 cycle 執行同一程式，
+  比較器逐位元比對 187 個輸出，不一致即拉高 `dcls_err_o`；另有開機自測與 reset 鏈監控。不定義時就是單核，硬體與時序不變。
+- **FuSa**：[`fusa/`](fusa/) 依 ISO 26262 整理 DCLS 的工作產品（硬體安全需求、使用前提、DFMEA），並以可重現的故障注入
+  產生綁定 commit 與雜湊的驗證證據。{fusa_intro}
+
+驗證與實作：Verilator SoC 冷啟動整合、**{nw} 個流程的波形驗證**、DCLS 故障注入（{dcls_intro}），
+Vivado 2025.1 產出單核與 DCLS 兩版 **PYNQ-Z2 50 MHz** bitstream（時序收斂，WNS {wns}／{dwns}）。
+
+> A synthesizable **RISC-V RV32IMC** SoC (multi-cycle core, AXI4 crossbar, APB UART/TIMER/GPIO, CLINT/PLIC) with an optional
+> **dual-core lockstep (DCLS)** safety mechanism and ISO 26262-style FuSa work products backed by reproducible
+> fault-injection evidence. RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.
+
+> **FuSa 範圍**：本專案提供工程驗證證據。安全目標與 ASIL B 為 SEooC 假設，時間上限與評分待安全審核；
+> SPFM／LFM 量化仍在規劃中。這**不是** ISO 26262 認證或安全核准；安全反應（告警後的處理）由整合者負責。
 
 設計報告：[`docs/design_report.html`](docs/design_report.html) · 流程波形：[`docs/waveform.html`](docs/waveform.html)（{nw} 個流程，可縮放）·
 FPGA 指南：[`fpga/fpga_user_guide.html`](fpga/fpga_user_guide.html)
@@ -922,6 +950,7 @@ HDL 原始碼（`rtl/`、`fpga/`、`dv/` 的 `.v/.sv/.vh/.svh`）以 **Apache Li
         board_row=('\n| 🚩 實板 | PYNQ-Z2 實板 UART 輸出 `[magpie_m0] PASS`、LD4 綠燈 | %s |' % board)
         if board_passed(board_log) else '',
         dcls=di[1] if di else '未產生（`make dcls`）', dcls_md=di[2] if di else '',
+        fusa_intro=intro_fusa(fi), dcls_intro=intro_dcls(di),
         fusa=fi[1] if fi else '未發佈（`make fusa-verify`）', fusa_md=fi[2] if fi else '',
         ok_dbit=ok(t_d and float(t_d[0]) >= 0), dwns=('+%s ns' % t_d[0]) if t_d else '—',
         dwhs=('+%s ns' % t_d[1]) if t_d else '—', dlut=uu(u_d, 'Slice LUTs'), dreg=uu(u_d, 'Slice Registers'),
@@ -974,7 +1003,7 @@ def write_docs_readme(wave):
     def chk(f):
         return '；'.join('%s %s' % (c['name'], c['value']) for c in f['checks']) or '—'
 
-    out = ['# Magpie_M0 設計與驗證報告（docs/）\n',
+    out = ['# Magpie_M0 — RISC-V SoC with Dual-Core Lockstep FuSa · 設計與驗證報告（docs/）\n',
            '本資料夾彙整 Magpie_M0 的設計與驗證證據。下方擷取報告中的架構圖與關鍵流程波形並附解說；'
            '完整互動內容（可縮放波形、逐 cycle 讀值）請 clone 後以瀏覽器開啟 HTML 報告。\n',
            '| 文件 | 內容 |', '|---|---|',
