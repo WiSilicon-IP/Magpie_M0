@@ -18,5 +18,5 @@ PASS SoC test (fusa harness) cycles=3691
 - dv/soc/tb_m0_dcls.svh:55: Verilog $finish
 FUSA_END cycle=3708 err=0 st_ok=1
 - S i m u l a t i o n   R e p o r t: Verilator 5.055 devel
-- Verilator: $finish at 37us; walltime 0.015 s; speed 2.478 ms/s
+- Verilator: $finish at 37us; walltime 0.015 s; speed 2.497 ms/s
 - Verilator: cpu 0.015 s on 1 threads; allocated 4 MB

@@ -9,5 +9,5 @@ FUSA_WINDOW_END cycle=624
 - fusa/probe/fusa_dcls_probe.sv:145: Verilog $finish
 FUSA_END cycle=625 err=0 st_ok=0
 - S i m u l a t i o n   R e p o r t: Verilator 5.055 devel
-- Verilator: $finish at 6us; walltime 0.003 s; speed 2.340 ms/s
+- Verilator: $finish at 6us; walltime 0.003 s; speed 2.374 ms/s
 - Verilator: cpu 0.003 s on 1 threads; allocated 4 MB

@@ -2,8 +2,8 @@
   "status": "PASS",
   "design": "Magpie_M0",
   "scope": "DCLS 指定案例（P1）",
-  "generated": "2026-12-04T16:14:42+08:00",
-  "commit": "bccdd7db4dc269cd1ff4a5370d4f12c8f331484b",
+  "generated": "2026-12-04T16:18:11+08:00",
+  "commit": "b0925f3c2acff5020e755053e555113a259aaa51",
   "worktree_dirty": false,
   "formal": true,
   "source": "rev",
@@ -30,7 +30,7 @@
     "fusa/hsr_check.py": "b296401ad27f49b9ac72c5cb731e606b96259d3d5ee622620add2d157b1772a6",
     "fusa/metrics.py": "790d7340dff9da12b587c0a2a6d092f356f2bca45c95caf71aa6b486b9aea891",
     "fusa/probe/fusa_dcls_probe.sv": "d7775bc8586cc2783ed84e6c4039a134ae45de0633ed88702f297855a1794cd4",
-    "fusa/hsr.yaml": "a69024bf0dadce3164c6443b980571e19a6ccc9b254811e40145e239ef8b6a26",
+    "fusa/hsr.yaml": "614dd2a6ea8b32f7d1f721c29754ab17361be8d34bce6f1bd908fddca70be306",
     "fusa/dfmea.yaml": "945e6ea370305c0649b8f2acaf301baf09f86f01e9ede8524060cb8c460b29ec",
     "fusa/aou.yaml": "ea25caf7b1e97e6141fb86b3f12b8307ee3a51fba018ef3581ceac93e54d8706",
     "dv/soc/tb_m0.sv": "0229748d338816448dc3bf22e980587e28905def6fc598c726dea51913fb561e",
@@ -42,11 +42,11 @@
   "builds": {
     "dcls": {
       "log": "build_dcls.log",
-      "sha256": "d4ba780f732f073cbaf6ba4700ac2413cf80a5ef6e7d40a89ed066d6b88aa80a"
+      "sha256": "bdd36413f3595ced754e0a5d4388c3e8d9078a5ecc566ba3cc29b90905727e0e"
     },
     "single": {
       "log": "build_single.log",
-      "sha256": "c3308524c24027150b7fec3e8c7721d7001cbd5f1b3ff2b7c9b0dac5f8701eee"
+      "sha256": "f08c07b7d721459a5a4f5354a7fdfe161dde312c4c9e34747e2161f73b181c52"
     }
   },
   "hsr_check": {
@@ -208,7 +208,7 @@
       "kind": "baseline",
       "sim_exit": 0,
       "log": "cases/baseline.log",
-      "sha256": "79ba226b8ee59fc13193b542342aaface0a22a58320d221ab2c1d93248993dd8"
+      "sha256": "e1242372ac2f89da675c7cd075165a6dbd2884e97a5e1fa1944f0456d6283d47"
     },
     "cmp_a_b0": {
       "status": "PASS",
@@ -231,7 +231,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/cmp_a_b0.log",
-      "sha256": "0b3b204dddd7e903a5838ac17be78718bbb9f93a046ff4228c09cadb5c7e90e6"
+      "sha256": "46acad33843055d7bd75abf5210ff57bfdb0833667cc0cdc3a8bcf58123a3233"
     },
     "cmp_a_b93": {
       "status": "PASS",
@@ -254,7 +254,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/cmp_a_b93.log",
-      "sha256": "f2e345fd653064d8150d42cbbc50c6a7b28fa16783aec86dcf8c24d15b900f60"
+      "sha256": "cade213fcac5571ad86391703338025240c5cc43b5156690d19f2fb16318d708"
     },
     "cmp_a_b186": {
       "status": "PASS",
@@ -277,7 +277,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/cmp_a_b186.log",
-      "sha256": "1c61d888fb287a859c6d55b02975cc8dae5b0d1088bb5512afd8f54c21d7fc7c"
+      "sha256": "1c8d251b5c0fa9610d9d5216bf8086fb3da9aa42425ffaa5866635cb0b59599e"
     },
     "cmp_b_b0": {
       "status": "PASS",
@@ -300,7 +300,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/cmp_b_b0.log",
-      "sha256": "78b049616adb66cfac8cf4eb2da5badabd71292f4aa5b4365d9c09d14b31c9a8"
+      "sha256": "ab101d070f7f5b8e6a139dfc6909e1338f30cf93fa609537d544c30c1791d109"
     },
     "cmp_b_b93": {
       "status": "PASS",
@@ -323,7 +323,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/cmp_b_b93.log",
-      "sha256": "26d44f91e9e43d68a56cb18e36e3fb722a4d7679ac9f18d62e42dd48bd9dd133"
+      "sha256": "c8c0750faf961fb615e34d951369fb92bb5eb665d59e6a00524b6e989c3e47fe"
     },
     "cmp_b_b186": {
       "status": "PASS",
@@ -346,7 +346,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/cmp_b_b186.log",
-      "sha256": "19280652c846f1cbf55a69184ac2ea858c057ffc52c4101f9e41ada2ac7b17f8"
+      "sha256": "49aade76289029e67a01dd9361c5475b354994f0b01c33099e8776688e2b74a5"
     },
     "core_pc_b3": {
       "status": "PASS",
@@ -366,7 +366,7 @@
       "kind": "core",
       "sim_exit": 0,
       "log": "cases/core_pc_b3.log",
-      "sha256": "535250507e3955f376800e19c3aa31e18c89312766cc649a7ab8a72ef80d4b03"
+      "sha256": "5c5d44dc51e05cd934c45202ef4deb10e6fc4b90d93690aeacf101b007e3ffe9"
     },
     "selftest": {
       "status": "PASS",
@@ -390,7 +390,7 @@
       "kind": "selftest",
       "sim_exit": 0,
       "log": "cases/selftest.log",
-      "sha256": "0e005c52e95044247903fb397b0e9f56a69f0b93f1efb3ada9b4cc660c9bd3a9"
+      "sha256": "ccc357e90d82615798e45ae436f173d91a0c02d1fac59c8886031a52c2551399"
     },
     "rst_a": {
       "status": "PASS",
@@ -406,7 +406,7 @@
       "kind": "rst",
       "sim_exit": 0,
       "log": "cases/rst_a.log",
-      "sha256": "91f81c5dd40e20bac081a6bc02792d4ecaf0c7f78de8082d1866f50c1dbce2b3"
+      "sha256": "600305e73b5c67fb2d2182202847d678bdbb24351cfdb0a5a56bc1e9bea01635"
     },
     "rst_b": {
       "status": "PASS",
@@ -422,7 +422,7 @@
       "kind": "rst",
       "sim_exit": 0,
       "log": "cases/rst_b.log",
-      "sha256": "0552a519b41a0fda34d6efa9f383d979050976bd5da23e83beb979a95c88969b"
+      "sha256": "2692e26f4ceef7feb9cb0ac041ccb90c584aa1d159c148aa1649407b2c3e69a0"
     },
     "rst_ab": {
       "status": "PASS",
@@ -438,7 +438,7 @@
       "kind": "rst",
       "sim_exit": 0,
       "log": "cases/rst_ab.log",
-      "sha256": "af98e9cca1a314363528dc33284fd24a5709d2d64aae857d834bf258f2ecbfef"
+      "sha256": "5b7413ede41f95912a18645027a431b06ba4adbbed279008529a12ae0f0b7c65"
     },
     "single_core": {
       "status": "PASS",
@@ -455,7 +455,7 @@
       "kind": "single",
       "sim_exit": 0,
       "log": "cases/single_core.log",
-      "sha256": "64e393e6772cde11cbfb0edca9c5eb5fd2cba306ddb769cc66281e51cd46595a"
+      "sha256": "45db90142dd0bb7ffb9e9cb1c7077ad75a9b1148b6d4c28b4645b9f36258358c"
     }
   },
   "controls": {
@@ -477,7 +477,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/ctl_no_alarm.log",
-      "sha256": "1e4ccaa46ff6ac9692a6c48f0f5eacf6af2b7289d5259ccf205fd054b78aa5ff",
+      "sha256": "1a86b36c3d1db05a61c13d53e0d88bd07e9e95c284e0f0c99cf216caf20b3dac",
       "expected": "FAIL",
       "control_ok": true
     },
@@ -496,7 +496,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/ctl_no_hit.log",
-      "sha256": "6661b6fed99ae02cf97f4b367d858cd44c9eafb315077f5804c14eda456ce9af",
+      "sha256": "6ba8e263e5c9eee7e96a2a542a5819b50446aae828d617f3beac8a17801fe1c5",
       "expected": "BLOCKED",
       "control_ok": true
     }

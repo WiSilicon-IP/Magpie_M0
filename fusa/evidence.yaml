@@ -5,8 +5,8 @@ profile:
 evidence:
   dcls:
     path: fusa/evidence/dcls/verify.json
-    sha256: 86e51113aa173b83d5072fbdc17a0f33f305898c1d7525f61e1c14c230b11497
+    sha256: f24ea5f1e4038dae213899c654290e237536c6bb6bc3c860dc766f1559759ce5
     status: PASS
-    rtl_commit: bccdd7db4dc269cd1ff4a5370d4f12c8f331484b
-    generated: '2026-12-04T16:14:42+08:00'
+    rtl_commit: b0925f3c2acff5020e755053e555113a259aaa51
+    generated: '2026-12-04T16:18:11+08:00'
     summary: 13/13 案例 PASS、對照組 2/2 符合預期

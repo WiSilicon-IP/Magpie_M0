@@ -49,6 +49,7 @@ CPU 的 I／D 兩個 AXI-Lite 埠經 `axil2axi4` 轉成 AXI4，進入 2 master �
 | 互通 | Xilinx SmartConnect/APB4、AXI IIC、UARTLite ↔ M0（可攜式模型） | ✅ 模型通過 · ⚠️ XSim 原廠模型未執行 |
 | DCLS | 雙核 lockstep SoC：無故障基準、比較器自測、定向與隨機 SEU 故障注入、FPGA ROM 經 GPIO 觸發自測與注入 | ✅ 漏抓 **0**、誤報 **0**（700 次 SEU：偵測 388、遮蔽 238、潛伏 74） |
 | DCLS bitstream | Vivado · `M0_DCLS` + `DCLS_FI` · 50 MHz | ✅ WNS +0.409 ns · WHS +0.047 ns |
+| FuSa（DCLS） | ISO 26262 工作產品（HSR、AoU、DFMEA）、HSR 屬性與追溯檢查、指定故障案例與對照組、可追溯證據 | ✅ 已實作需求 **6/6** PASS · 對照組 2/2 · 證據 CURRENT |
 | 🚩 實板 | PYNQ-Z2 實板 UART 輸出 `[magpie_m0] PASS`、LD4 綠燈 | ⏳ 未執行（bitstream 已備妥、板子可 SSH；但 M0 UART 在 PMOD JA，板上沒有 USB-UART 可讀，JTAG 在 WSL 不可見） |
 
 #### FPGA 實作（PYNQ-Z2 · 50 MHz）
@@ -107,6 +108,38 @@ CPU 的 I／D 兩個 AXI-Lite 埠經 `axil2axi4` 轉成 AXI4，進入 2 master �
 | dly_in | →shadow | 50 | 4 | 46 | 0 |
 
 </details>
+
+
+#### DCLS FuSa（ISO 26262 工作產品與可追溯證據）
+
+`fusa/` 以 SEooC（脫離情境的安全元件）方式整理 DCLS 的功能安全工作產品，並以 Verilator 重現驗證。
+假設的安全目標 **SG-M0-1（ASIL B）**：CPU 的隨機硬體故障若可能改變匯流排存取或執行結果，必須在影響傳出前以 `dcls_err_o` 通報。
+M0 只產生告警，安全反應由整合者負責（使用前提 AOU-M0-1）。
+
+| 工作產品 | 內容 |
+|---|---|
+| [`fusa/hsr.yaml`](../fusa/hsr.yaml) | 硬體安全需求 HSR-M0-DCLS-01…08：類型、ASIL、分配的 RTL 模組、驗證方法、判定用的時間上限 |
+| [`fusa/aou.yaml`](../fusa/aou.yaml) | 使用前提 AOU-M0-1…6：告警處理、開機自測、共因故障、合成保留、`DCLS_FI` 不得量產 |
+| [`fusa/dfmea.yaml`](../fusa/dfmea.yaml) | DFMEA-M0-DCLS-001…008：失效、原因、控制、對應需求與 AoU、驗收方式 |
+| [`fusa/fault_model.yaml`](../fusa/fault_model.yaml) | 統計式故障注入的分區、故障種類（SEU、stuck-at）、ISO 26262-5 分類與指標公式 |
+| [`fusa/evidence/`](../fusa/evidence) | 已發佈證據：`verify.json`（commit、工具版本、所有輸入與 log 的 sha256、逐案量測）與逐案 log |
+
+| ID | 需求 | 類型 | ASIL | 驗證方法 | 量測 | 結果 |
+|---|---|---|---|---|---|---|
+| HSR-M0-DCLS-01 | 比較不一致即告警 | mechanism | B | fault_injection、requirements_test | 告警延遲 ≤ 1 cycle（7 案） | ✅ PASS |
+| HSR-M0-DCLS-02 | 告警保持與清除 | mechanism | B | fault_injection、requirements_test | 保持 15 cycle、清除後 1 cycle 回到 0 | ✅ PASS |
+| HSR-M0-DCLS-03 | 比較器開機自測 | mechanism | B | fault_injection、requirements_test | 請求後 2 cycle、脈衝 1 cycle、st_ok=1 | ✅ PASS |
+| HSR-M0-DCLS-04 | reset／比較致能鏈監控 | mechanism | B | fault_injection | reset 釋放後 4–5 cycle 告警 | ✅ PASS |
+| HSR-M0-DCLS-05 | 無故障不誤報 | mechanism | B | requirements_test | SoC 測試 3691 cycles、無告警 | ✅ PASS |
+| HSR-M0-DCLS-06 | 單核組態不受影響 | config | QM | requirements_test | SoC 測試 3691 cycles、無告警 | ✅ PASS |
+| HSR-M0-DCLS-07 | 核心故障 SPFM | metric | B | fault_injection、analysis | — | ⏳ 規劃中 |
+| HSR-M0-DCLS-08 | 安全機制 LFM | metric | B | fault_injection、analysis | — | ⏳ 規劃中 |
+
+- **驗證流程**（`make fusa-verify`）：以 `git archive` 匯出固定 commit，先跑 HSR 屬性與追溯檢查（`fusa/hsr_check.py`，12 條規則，本次 0 ERROR），再建 DCLS 與單核模擬器，執行 13 個指定故障案例。獨立的 probe（`fusa/probe/fusa_dcls_probe.sv`）只注入與記錄，判定依 `hsr.yaml` 的時間上限。
+- **對照組**：注入同時關閉比較致能必須判 FAIL；不施加故障必須判 BLOCKED。本次 2/2 符合預期，證明判定會拒絕錯誤結果。另以 RTL 變異確認（拿掉 reset watchdog、latch 不保持、自測不還原）都會被對應案例判 FAIL。
+- **證據**：commit `b0925f3c2a`，[`fusa/evidence.yaml`](../fusa/evidence.yaml) 記錄雜湊；`make fusa-check` 重算雜湊並確認設計自證據 commit 後未變更（目前 **CURRENT**）。
+- **規劃中**：P2 以全部 flop 的 SEU 與 stuck-at 分層抽樣計算 SPFM（目標 ≥ 90%）、P3 對安全機制注入計算 LFM（目標 ≥ 60%），分類與公式已在 `fusa/metrics.py`；共因故障分析與形式驗證列為後續。
+- 本節為工程驗證證據；安全目標與 ASIL 為假設值，時間上限與 S/O/D 評分待安全審核，不構成 ISO 26262 認證或安全核准。
 
 
 ## 3. 關鍵流程波形
