@@ -20,6 +20,8 @@ import html
 import json
 import os
 import re
+import subprocess
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
@@ -347,6 +349,76 @@ def board_passed(path):
     except OSError:
         return False
     return bool(re.search(r'^\[m0_pynq_z2\w*\] PASS', txt, re.M)) and 'Traceback' not in txt
+
+
+def fusa_info():
+    """fusa/ 的 HSR 與已發佈證據 → (ok, 里程碑字串, markdown 區塊)；沒有證據時回傳 None。"""
+    vj = load_json(p('fusa', 'evidence', 'dcls', 'verify.json'))
+    hsr_path = p('fusa', 'hsr.yaml')
+    if not vj or not os.path.exists(hsr_path):
+        return None
+    import yaml
+    hsr = yaml.safe_load(open(hsr_path, encoding='utf-8'))
+    chk = subprocess.run([sys.executable, p('fusa', 'verify.py'), 'check'], cwd=ROOT, capture_output=True, text=True)
+    current = chk.returncode == 0
+    cases, ctl = vj.get('cases', {}), vj.get('controls', {})
+
+    def meas(cid, key):
+        return [cases[c]['measured'].get(key) for c in cid if c in cases and cases[c]['measured'].get(key) is not None]
+
+    def m_of(r):
+        v, rid = r.get('verify') or [], r['id'][-2:]
+        if rid == '01':
+            return '告警延遲 ≤ %d cycle（%d 案）' % (max(meas(v, 'latency')), len(v))
+        if rid == '02':
+            return '保持 %d cycle、清除後 %d cycle 回到 0' % (min(meas(v, 'held')), max(meas(v, 'clear_latency')))
+        if rid == '03':
+            return '請求後 %d cycle、脈衝 %d cycle、st_ok=1' % (meas(v, 'latency')[0], meas(v, 'pulse')[0])
+        if rid == '04':
+            return 'reset 釋放後 %d–%d cycle 告警' % (min(meas(v, 'latency_from_release')), max(meas(v, 'latency_from_release')))
+        if rid in ('05', '06'):
+            return 'SoC 測試 %s cycles、無告警' % meas(v, 'tb_cycles')[0]
+        return '—'
+    st = {x['id']: x['status'] for x in vj.get('requirements', [])}
+    mark = {'PASS': '✅ PASS', 'FAIL': '❌ FAIL', 'BLOCKED': '⛔ BLOCKED', 'NOT_RUN': '⏳ 規劃中'}
+    rows = ['| ID | 需求 | 類型 | ASIL | 驗證方法 | 量測 | 結果 |', '|---|---|---|---|---|---|---|']
+    impl = [r for r in hsr['requirements'] if r.get('status') == 'implemented']
+    for r in hsr['requirements']:
+        rows.append('| %s | %s | %s | %s | %s | %s | %s |' % (
+            r['id'], r.get('title', ''), r.get('kind', ''), r.get('asil', ''), '、'.join(r.get('methods', [])),
+            m_of(r) if st.get(r['id']) == 'PASS' else '—', mark.get(st.get(r['id']), st.get(r['id']))))
+    npass = sum(st.get(r['id']) == 'PASS' for r in impl)
+    nctl = sum(c.get('control_ok') for c in ctl.values())
+    ok = vj.get('status') == 'PASS' and current and npass == len(impl)
+    head = '%s 已實作需求 **%d/%d** PASS · 對照組 %d/%d · 證據 %s' % (
+        '✅' if ok else '⚠️', npass, len(impl), nctl, len(ctl), 'CURRENT' if current else 'STALE')
+    tgt = hsr.get('assumed_target', {})
+    md = """### DCLS FuSa（ISO 26262 工作產品與可追溯證據）
+
+`fusa/` 以 SEooC（脫離情境的安全元件）方式整理 DCLS 的功能安全工作產品，並以 Verilator 重現驗證。
+假設的安全目標 **SG-M0-1（ASIL {asil}）**：CPU 的隨機硬體故障若可能改變匯流排存取或執行結果，必須在影響傳出前以 `dcls_err_o` 通報。
+M0 只產生告警，安全反應由整合者負責（使用前提 AOU-M0-1）。
+
+| 工作產品 | 內容 |
+|---|---|
+| [`fusa/hsr.yaml`](fusa/hsr.yaml) | 硬體安全需求 HSR-M0-DCLS-01…08：類型、ASIL、分配的 RTL 模組、驗證方法、判定用的時間上限 |
+| [`fusa/aou.yaml`](fusa/aou.yaml) | 使用前提 AOU-M0-1…6：告警處理、開機自測、共因故障、合成保留、`DCLS_FI` 不得量產 |
+| [`fusa/dfmea.yaml`](fusa/dfmea.yaml) | DFMEA-M0-DCLS-001…008：失效、原因、控制、對應需求與 AoU、驗收方式 |
+| [`fusa/fault_model.yaml`](fusa/fault_model.yaml) | 統計式故障注入的分區、故障種類（SEU、stuck-at）、ISO 26262-5 分類與指標公式 |
+| [`fusa/evidence/`](fusa/evidence) | 已發佈證據：`verify.json`（commit、工具版本、所有輸入與 log 的 sha256、逐案量測）與逐案 log |
+
+{rows}
+
+- **驗證流程**（`make fusa-verify`）：以 `git archive` 匯出固定 commit，先跑 HSR 屬性與追溯檢查（`fusa/hsr_check.py`，12 條規則，本次 {nerr} ERROR），再建 DCLS 與單核模擬器，執行 {ncase} 個指定故障案例。獨立的 probe（`fusa/probe/fusa_dcls_probe.sv`）只注入與記錄，判定依 `hsr.yaml` 的時間上限。
+- **對照組**：注入同時關閉比較致能必須判 FAIL；不施加故障必須判 BLOCKED。本次 {nctl}/{nctls} 符合預期，證明判定會拒絕錯誤結果。另以 RTL 變異確認（拿掉 reset watchdog、latch 不保持、自測不還原）都會被對應案例判 FAIL。
+- **證據**：commit `{commit}`，[`fusa/evidence.yaml`](fusa/evidence.yaml) 記錄雜湊；`make fusa-check` 重算雜湊並確認設計自證據 commit 後未變更（目前 **{cur}**）。
+- **規劃中**：P2 以全部 flop 的 SEU 與 stuck-at 分層抽樣計算 SPFM（目標 ≥ {spfm:.0%}）、P3 對安全機制注入計算 LFM（目標 ≥ {lfm:.0%}），分類與公式已在 `fusa/metrics.py`；共因故障分析與形式驗證列為後續。
+- 本節為工程驗證證據；安全目標與 ASIL 為假設值，時間上限與 S/O/D 評分待安全審核，不構成 ISO 26262 認證或安全核准。
+""".format(asil=hsr['safety_goals'][0].get('asil', '—'), rows='\n'.join(rows),
+           nerr=vj.get('hsr_check', {}).get('errors', '—'), ncase=len(cases), nctl=nctl, nctls=len(ctl),
+           commit=vj.get('commit', '')[:10], cur='CURRENT' if current else 'STALE',
+           spfm=tgt.get('spfm_min', 0), lfm=tgt.get('lfm_min', 0))
+    return ok, head, md
 
 
 def dcls_info():
@@ -682,6 +754,7 @@ def write_readme(soc, fpga, ref, wave, links, t_main, mul_c, div_c, board_log):
     board = ('✅ 見實板日誌' if board_passed(board_log) else
              '⏳ 未執行（bitstream 已備妥、板子可 SSH；但 M0 UART 在 PMOD JA，板上沒有 USB-UART 可讀，JTAG 在 WSL 不可見）')
     di = dcls_info()
+    fi = fusa_info()
     t_d = timing(p('build', 'fpga', 'dcls', 'timing_summary.rpt'))
     u_d = util(p('build', 'fpga', 'dcls', 'utilization.rpt'))
     md = """# Magpie_M0 — RV32IMC Embedded SoC
@@ -757,6 +830,7 @@ FPGA 指南：[`fpga/fpga_user_guide.html`](fpga/fpga_user_guide.html)
 | 互通 | Xilinx SmartConnect/APB4、AXI IIC、UARTLite ↔ M0（可攜式模型） | {ok_ref} 模型通過 · ⚠️ XSim 原廠模型未執行 |
 | DCLS | 雙核 lockstep SoC：無故障基準、比較器自測、定向與隨機 SEU 故障注入、FPGA ROM 經 GPIO 觸發自測與注入 | {dcls} |
 | DCLS bitstream | Vivado · `M0_DCLS` + `DCLS_FI` · 50 MHz | {ok_dbit} WNS {dwns} · WHS {dwhs} |
+| FuSa（DCLS） | ISO 26262 工作產品（HSR、AoU、DFMEA）、HSR 屬性與追溯檢查、指定故障案例與對照組、可追溯證據 | {fusa} |
 | 🚩 實板 | PYNQ-Z2 實板 UART 輸出 `[magpie_m0] PASS`、LD4 綠燈 | {board} |
 
 ### FPGA 實作（PYNQ-Z2 · 50 MHz）
@@ -812,6 +886,7 @@ dv/
   cpu/  ip/            展開檢查與來源雜湊清單
   soc/                 SoC testbench（含 DCLS 故障注入 tb_m0_dcls.svh）、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py、run_dcls.py
 fpga/                  板級頂層、Xilinx IP 互通設計、Vivado 建構、PYNQ 部署、wave/
+fusa/                  DCLS FuSa：HSR、AoU、DFMEA、故障模型、probe、verify.py、hsr_check.py、metrics.py、evidence/
 docs/                  README.md（圖文摘要）· design_report.html · waveform.html/json · img/ · 指南
 ```
 
@@ -820,9 +895,11 @@ docs/                  README.md（圖文摘要）· design_report.html · wavef
 - **SoC 整合（Verilator directed）**：UART TX/RX、PLIC 優先權與重觸發、SRAM 取指、AXI crossbar 競爭、AXI→APB 等待/背壓/錯誤、CPU 存取錯誤。
 - **CPU 負載下 IRQ 延遲**（MEIP → claim，門檻 128）：{lat} cycles。
 - **流程波形**：每個流程視窗 ≥ 48 cycles，附握手／trap 標記與回應碼、資料、延遲的自動檢查，見 [`docs/waveform.html`](docs/waveform.html)。
-- **不在本次範圍**：SPI/I²C/CAN/WDT 的 CPU 整合、隨機化協定回歸、形式驗證、實板驗證、DCLS 的 SPFM/LFM 量化與共因故障分析。
+- **不在本次範圍**：SPI/I²C/CAN/WDT 的 CPU 整合、隨機化協定回歸、形式驗證、實板驗證、DCLS 的 SPFM/LFM 量化（FuSa P2/P3）與共因故障分析。
 
 {dcls_md}
+
+{fusa_md}
 
 ## 授權
 
@@ -843,6 +920,7 @@ HDL 原始碼（`rtl/`、`fpga/`、`dv/` 的 `.v/.sv/.vh/.svh`）以 **Apache Li
         ok_wave=ok(nw and npw == nw), ok_bit=ok(t_main and float(t_main[0]) >= 0),
         ok_ref=ok((ref or {}).get('status') == 'PASS'), board=board, lat=' / '.join(lat) or '—',
         dcls=di[1] if di else '未產生（`make dcls`）', dcls_md=di[2] if di else '',
+        fusa=fi[1] if fi else '未發佈（`make fusa-verify`）', fusa_md=fi[2] if fi else '',
         ok_dbit=ok(t_d and float(t_d[0]) >= 0), dwns=('+%s ns' % t_d[0]) if t_d else '—',
         dwhs=('+%s ns' % t_d[1]) if t_d else '—', dlut=uu(u_d, 'Slice LUTs'), dreg=uu(u_d, 'Slice Registers'),
         dbram=uu(u_d, 'Block RAM Tile'), ddsp=uu(u_d, 'DSPs'),
@@ -929,6 +1007,9 @@ def write_docs_readme(wave):
     di = dcls_info()
     if di:
         out += [di[2].replace('### DCLS（雙核 lockstep）SoC 驗證與故障注入', '#### DCLS（雙核 lockstep）SoC 驗證與故障注入'), '']
+    fi = fusa_info()
+    if fi:
+        out += [fi[2].replace('### DCLS FuSa', '#### DCLS FuSa').replace('](fusa/', '](../fusa/'), '']
     out += ['## 3. 關鍵流程波形\n',
             '以下波形直接取自 RTL 模擬的 VCD（Verilator，板用 ROM 韌體），每張圖為一個完整流程、至少 48 cycles。'
             '橘色虛線是自動標記的事件（握手、狀態轉換、trap），標題下一行是自動檢查的量測值。'

@@ -5,6 +5,7 @@
 # M0 以 SEooC（脫離情境的安全元件）方式開發：安全目標與 ASIL 為假設值，須由整合者確認（見 aou.yaml）。
 # 時間以時脈 cycle 計，定義見 params；數值為工程規格，尚未經安全審核核准（review: pending）。
 # 每條需求的屬性（fusa/hsr_check.py 檢查）：
+#   title    簡短名稱（README 表格使用）
 #   kind     mechanism（安全機制行為）／metric（硬體架構指標）／config（組態與介面）
 #   asil     需求的 ASIL；未分解時必須等於所屬安全目標的最高 ASIL，sg 為空時為 QM
 #   block    分配到的 RTL 模組（以 / 分隔，每個名稱都必須是 rtl/ 內的 module）
@@ -33,6 +34,7 @@ params:
 
 requirements:
   - id: HSR-M0-DCLS-01
+    title: 比較不一致即告警
     sg: [SG-M0-1]
     block: rv32i_dcls / dcls_cmp
     text: >-
@@ -45,6 +47,7 @@ requirements:
     verify: [cmp_a_b0, cmp_a_b93, cmp_a_b186, cmp_b_b0, cmp_b_b93, cmp_b_b186, core_pc_b3]
 
   - id: HSR-M0-DCLS-02
+    title: 告警保持與清除
     sg: [SG-M0-1]
     block: dcls_cmp
     text: >-
@@ -57,6 +60,7 @@ requirements:
     verify: [cmp_a_b0, cmp_a_b93, cmp_a_b186, cmp_b_b0, cmp_b_b93, cmp_b_b186]
 
   - id: HSR-M0-DCLS-03
+    title: 比較器開機自測
     sg: [SG-M0-1]
     block: dcls_cmp
     text: >-
@@ -69,6 +73,7 @@ requirements:
     verify: [selftest]
 
   - id: HSR-M0-DCLS-04
+    title: reset／比較致能鏈監控
     sg: [SG-M0-1]
     block: dcls_rst
     text: >-
@@ -81,6 +86,7 @@ requirements:
     verify: [rst_a, rst_b, rst_ab]
 
   - id: HSR-M0-DCLS-05
+    title: 無故障不誤報
     sg: [SG-M0-1]
     block: rv32i_dcls
     text: 無故障時整個 SoC 測試期間 dcls_err_o 不得拉高（無誤報），且比較在 reset 釋放後啟用。
@@ -92,6 +98,7 @@ requirements:
     verify: [baseline]
 
   - id: HSR-M0-DCLS-06
+    title: 單核組態不受影響
     sg: []
     block: magpie_m0_top
     text: >-
@@ -104,6 +111,7 @@ requirements:
     verify: [single_core]
 
   - id: HSR-M0-DCLS-07
+    title: 核心故障 SPFM
     sg: [SG-M0-1]
     block: rv32i_dcls / rv32i
     text: 核心隨機硬體故障的單點故障指標（SPFM）不得低於 assumed_target.spfm_min（統計式故障注入）。
@@ -115,6 +123,7 @@ requirements:
     verify: []
 
   - id: HSR-M0-DCLS-08
+    title: 安全機制 LFM
     sg: [SG-M0-1]
     block: dcls_cmp / dcls_delay / dcls_rst
     text: 安全機制本身的潛伏故障指標（LFM）不得低於 assumed_target.lfm_min（統計式故障注入）。
