@@ -395,13 +395,39 @@ def fpga_table():
             % ''.join(rows))
 
 
-def board_passed(path):
-    """實板日誌必須含板上執行器的 PASS 判定（只有檔案存在不算）。"""
+def board_info(path):
+    """實板日誌（fpga/pynq/m0_pynq_run.py 的輸出）摘要；全部執行 PASS 才算通過。
+    回傳 (ok, 文字) 或 None（沒有日誌）。cycle 數另與 Verilator 的 PS overlay 模擬比對。"""
     try:
         txt = open(path, errors='replace').read()
     except OSError:
-        return False
-    return bool(re.search(r'^\[m0_pynq_z2\w*\] PASS', txt, re.M)) and 'Traceback' not in txt
+        return None
+    m = re.search(r'^(\d+)/(\d+) PASS$', txt, re.M)
+    rows = re.findall(r'^(m0_pynq_z2_ps\w*)\s+#\d+\s+(\w+)\s+(\d+) cycles', txt, re.M)
+    if not m or not rows or 'Traceback' in txt:
+        return False, '❌ 實板日誌沒有完整的判定'
+    ok = m.group(1) == m.group(2) and all(r[1] == 'PASS' for r in rows)
+    parts = []
+    for name, label in (('m0_pynq_z2_ps', '單核'), ('m0_pynq_z2_ps_dcls', 'DCLS')):
+        cyc = sorted({int(r[2]) for r in rows if r[0] == name})
+        if not cyc:
+            continue
+        sim = None
+        try:
+            sm = re.search(r'cycles=(\d+)', open(p('build', 'fpga', 'ps_sim', 'dcls' if label == 'DCLS' else 'single',
+                                                   'sim.log')).read())
+            sim = int(sm.group(1)) if sm else None
+        except OSError:
+            pass
+        same = '，與 Verilator 相同' if sim is not None and cyc == [sim] else ''
+        parts.append('%s %s cycles%s' % (label, '/'.join('{:,}'.format(c) for c in cyc), same))
+    return ok, '%s **%s/%s** PASS · %s' % ('✅' if ok else '❌', m.group(1), m.group(2), ' · '.join(parts))
+
+
+def board_passed(path):
+    """實板日誌必須含板上執行器的 PASS 判定（只有檔案存在不算）。"""
+    bi = board_info(path)
+    return bool(bi and bi[0])
 
 
 def fusa_info():
@@ -499,9 +525,40 @@ def badges(soc, wave, di, fi):
     if f:
         out.append(shield('FuSa HSR', '%s/%s PASS' % f.groups(), 'brightgreen' if f.group(1) == f.group(2) else 'orange',
                           'fusa/README.md'))
+    bi = board_info(p('build', 'fpga', 'm0_pynq_run.log'))
+    if bi:
+        b = re.search(r'(\d+/\d+)', bi[1])
+        out.append(shield('PYNQ-Z2 board', '%s PASS' % b.group(1) if b else 'FAIL',
+                          'brightgreen' if bi[0] else 'red', '#驗證現況'))
     out += [shield('FPGA', 'PYNQ-Z2 50 MHz', '6f42c1', '#組態'),
             shield('license', 'Apache-2.0', 'blue', 'LICENSE')]
     return '\n'.join(out)
+
+
+def board_cfg(path, name):
+    """組態表：某個 overlay 的實板結果。"""
+    try:
+        txt = open(path, errors='replace').read()
+    except OSError:
+        return '—'
+    rows = re.findall(r'^%s\s+#\d+\s+(\w+)\s+(\d+) cycles' % name, txt, re.M)
+    if not rows:
+        return '—'
+    n = sum(r[0] == 'PASS' for r in rows)
+    return '%s %d/%d PASS（%s cycles）' % ('✅' if n == len(rows) else '❌', n, len(rows),
+                                         '/'.join('{:,}'.format(c) for c in sorted({int(r[1]) for r in rows})))
+
+
+def ps_impl(k, mode):
+    """FPGA 實作表：PYNQ overlay 版的時序與資源（build/fpga/ps/<mode>/reports）。"""
+    t = timing(p('build', 'fpga', 'ps', mode, 'reports', 'timing_summary.rpt'))
+    u = util(p('build', 'fpga', 'ps', mode, 'reports', 'utilization.rpt'))
+
+    def uu(key):
+        return '%d（%s%%）' % (u[key][0], u[key][2]) if key in u else '—'
+    return {k + 'wns': ('+%s ns' % t[0]) if t else '—', k + 'whs': ('+%s ns' % t[1]) if t else '—',
+            k + 'lut': uu('Slice LUTs'), k + 'reg': uu('Slice Registers'), k + 'bram': uu('Block RAM Tile'),
+            k + 'dsp': uu('DSPs')}
 
 
 def cfg_fusa(fi):
@@ -637,8 +694,9 @@ def main():
         ('DCLS 雙核 lockstep', '同一套 SoC 測試在 main + shadow 下執行；比較器自測、定向與隨機 SEU 故障注入；FPGA ROM 經 GPIO 觸發自測與注入',
          (lambda di: '<span class="%s">%s</span>' % ('ok' if di[0] else 'bad', esc(di[1]).replace('**', ''))
           if di else '<span class="muted">未產生（make dcls）</span>')(dcls_info())),
-        ('🚩 Z2 實板', 'PYNQ-Z2 下載 bitstream，UART 輸出 <code>[magpie_m0] PASS</code>、LD4 綠燈',
-         ('%s' % link(board_log, '實板日誌')) if board_passed(board_log) else
+        ('🚩 Z2 實板', 'PYNQ-Z2 PYNQ overlay（PS7 + <code>m0_pynq_ctrl</code>）：Linux 經 AXI 放開 SoC、讀 UART console、PASS LED 與 DCLS 狀態；單核與 DCLS 各執行 3 次',
+         ('<span class="ok">%s</span> · %s' % (esc(board_info(board_log)[1]).replace('**', ''), link(board_log, '實板日誌')))
+         if board_passed(board_log) else
          '<span class="warn">⏳ 未執行</span>：板子可經 SSH 連線，但 M0 UART 在 PMOD JA、板上沒有 USB-UART 可讀；JTAG 在 WSL 不可見（%s）'
          % link(p('build', 'fpga', 'jtag.log'), 'JTAG 探測日誌')),
     ]
@@ -751,9 +809,9 @@ make fpga-wave
 # 本頁（由證據檔重新產生）
 make design-report
 
-# 實板（需 JTAG / SSH 可用）
-make fpga-probe
-make fpga-deploy-run BOARD_IP=$BOARD_IP</code></pre>
+# 實板（PYNQ overlay，需 SSH 與板上免密碼 sudo）
+make fpga-ps-sim fpga-ps-bit fpga-ps-dcls-bit
+make fpga-board-run BOARD_IP=$BOARD_IP</code></pre>
 
 <h2>目錄結構</h2>
 <pre><code>rtl/
@@ -782,7 +840,7 @@ build/                 產物（不納入版控）</code></pre>
 <li>結果來自 Verilator directed RTL 模擬；交叉開關競爭與 APB 等待由獨立主端／從端模型產生，整合測試走實際 CPU 與周邊。</li>
 <li>7 個 APB IP 通過展開檢查；SPI、I²C、CAN、WDT 的 CPU 整合、隨機化協定回歸、架構 lockstep 與形式驗證不在本次結果內。</li>
 <li>DCLS：功能驗證與故障注入（模擬與 FPGA ROM 模擬）已完成；ISO 26262 的 SPFM/LFM 量化、共因故障（時脈、重置、匯流排）分析不在本次結果內。</li>
-<li>Xilinx 原廠模型的 XSim 執行與 PYNQ-Z2 實板驗證尚未完成（見里程碑）。</li>
+<li>Xilinx 原廠模型的 XSim 執行尚未完成；PYNQ-Z2 實板以 PYNQ overlay 執行板用韌體（見里程碑）。</li>
 </ul>
 
 <h2>授權</h2>
@@ -884,7 +942,7 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 - **記憶體與週邊**：64 KiB Boot ROM、64 KiB SRAM、UART、TIMER、GPIO、CLINT、PLIC（另有 SPI / I²C / CAN / WDT IP）
 - **DCLS（`M0_DCLS`）**：shadow 晚 2 cycle、逐位元比對 187 個輸出、告警 latch 與清除、開機自測、reset 鏈交叉監控
 - **FuSa**：8 條硬體安全需求、6 條使用前提、DFMEA；HSR 屬性與追溯檢查、指定故障案例、對照組、可追溯證據
-- **FPGA**：PYNQ-Z2（xc7z020）50 MHz，單核與 DCLS 兩版 bitstream 皆時序收斂
+- **FPGA**：PYNQ-Z2（xc7z020）50 MHz，單核與 DCLS 兩版 bitstream 皆時序收斂；以 PYNQ overlay 在實板執行板用韌體（PS 經 AXI 讀 SoC UART）
 
 ## 組態
 
@@ -898,6 +956,7 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 | 50 MHz Setup WNS | {wns} | {dwns} |
 | 故障注入 | — | {dcls_intro} |
 | FuSa 證據 | — | {fusa_cfg} |
+| PYNQ-Z2 實板 | {board_s} | {board_d} |
 | 驗證狀態 | 🟢 Green | 🟢 Green（模擬、故障注入）· 🟡 Amber（SPFM／LFM 規劃中） |
 
 - SoC 測試為同一套 directed 冷啟動整合測試（Verilator）；目前沒有 CoreMark 等標準效能數據。
@@ -927,12 +986,16 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 | 板上自測 `m0_pynq_z2` | {wns} | {whs} | {lut} | {reg} | {bram} | {dsp} |
 | DCLS `m0_pynq_z2_dcls` | {dwns} | {dwhs} | {dlut} | {dreg} | {dbram} | {ddsp} |
 | Xilinx IP 互通 | {rwns} | {rwhs} | {rlut} | {rreg} | {rbram} | {rdsp} |
+| 實板 PYNQ overlay `m0_pynq_z2_ps` | {pwns} | {pwhs} | {plut} | {preg} | {pbram} | {pdsp} |
+| 實板 PYNQ overlay `m0_pynq_z2_ps_dcls` | {qwns} | {qwhs} | {qlut} | {qreg} | {qbram} | {qdsp} |
+
+PYNQ overlay 版含 Zynq PS7、SmartConnect 與 `m0_pynq_ctrl`（50 MHz 由 PS FCLK0 提供），所以資源比 PL-only 版多。
 
 </details>
 
 - 驗證範圍：SoC 整合（UART TX/RX、PLIC 優先權與重觸發、SRAM 取指、AXI crossbar 競爭、AXI→APB 等待／背壓／錯誤、CPU 存取錯誤）；
   CPU 負載下 IRQ 延遲（MEIP → claim，門檻 128）{lat} cycles；每個波形流程 ≥ 48 cycles 並附自動檢查。
-- 不在本次範圍：SPI/I²C/CAN/WDT 的 CPU 整合、隨機化協定回歸、形式驗證、實板驗證、DCLS 的 SPFM/LFM 量化（FuSa P2/P3）與共因故障分析。
+- 不在本次範圍：SPI/I²C/CAN/WDT 的 CPU 整合、隨機化協定回歸、形式驗證、DCLS 的 SPFM/LFM 量化（FuSa P2/P3）與共因故障分析。
 
 ## 快速開始
 
@@ -969,9 +1032,10 @@ make fpga-wave
 # 由 build/ 與 fusa/evidence 重新產生 docs/design_report.html 與本 README
 make design-report
 
-# 實板（需 JTAG / SSH）
-make fpga-probe
-make fpga-deploy-run BOARD_IP=<board-ip>
+# 實板：PYNQ overlay（PS 經 AXI 放開 SoC、讀 UART），需 SSH 與板上免密碼 sudo
+make fpga-ps-sim                              # 上板前：Verilator 模擬控制區塊與 console 擷取
+make fpga-ps-bit fpga-ps-dcls-bit             # 單核與 DCLS overlay（.bit + .hwh）
+make fpga-board-run BOARD_IP=<board-ip>       # 部署、執行、取回 build/fpga/m0_pynq_run.log
 ```
 
 </details>
@@ -1084,10 +1148,12 @@ HDL 原始碼（`rtl/`、`fpga/`、`dv/` 的 `.v/.sv/.vh/.svh`）以 **Apache Li
         ok_wave=ok(nw and npw == nw), ok_bit=ok(t_main and float(t_main[0]) >= 0),
         ok_ref=ok((ref or {}).get('status') == 'PASS'), lat=' / '.join(lat) or '—',
         # 實板列只在實板日誌有 PASS 時顯示（README 不列未執行的實板項目）
-        board_row=('\n| 🚩 實板 | PYNQ-Z2 實板 UART 輸出 `[magpie_m0] PASS`、LD4 綠燈 | %s |' % board)
-        if board_passed(board_log) else '',
+        board_row=('\n| 🚩 實板 | PYNQ-Z2 PYNQ overlay：PS 經 AXI 放開 SoC、讀 UART console 與 PASS LED；DCLS 版另讀硬體告警與自測狀態；單核與 DCLS 各 3 次 | %s |'
+                   % board_info(board_log)[1]) if board_passed(board_log) else '',
         dcls=di[1] if di else '未產生（`make dcls`）', dcls_md=di[2] if di else '',
         fusa_intro=intro_fusa(fi), dcls_intro=intro_dcls(di), fusa_cfg=cfg_fusa(fi),
+        board_s=board_cfg(board_log, 'm0_pynq_z2_ps'), board_d=board_cfg(board_log, 'm0_pynq_z2_ps_dcls'),
+        **ps_impl('p', 'single'), **ps_impl('q', 'dcls'),
         badges=badges(soc, wave, di, fi),
         fusa=fi[1] if fi else '未發佈（`make fusa-verify`）', fusa_md=fi[2] if fi else '',
         ok_dbit=ok(t_d and float(t_d[0]) >= 0), dwns=('+%s ns' % t_d[0]) if t_d else '—',

@@ -3,33 +3,28 @@
 # Copyright (c) 2026 WiSilicon. All rights reserved.
 # Magpie_M0 — see LICENSE for terms.
 #
-# Package the PYNQ-Z2 overlay and (optionally) run on a board over the network.
-#   fpga/pynq/deploy.sh package                   -> build/fpga/m0_pynq.tar.gz (+ folder)
-#   fpga/pynq/deploy.sh run <board-ip> [tests...] -> scp, run, fetch log
-# Needs `fpga/build.sh pynq_z2 all` first. `run` logs in as xilinx with SSH key
-# and uses `sudo -n` on the board (passwordless sudo set up once by the user).
+# 打包 PYNQ-Z2 overlay（PS7 + m0_pynq_ctrl + M0，沿用 Magpie_M1A 做法），並可經網路在板上執行。
+#   fpga/pynq/deploy.sh package                     -> build/fpga/m0_pynq.tar.gz（+ 資料夾）
+#   fpga/pynq/deploy.sh run <board-ip> [overlay...] -> scp 到板上 ~/m0_pynq、執行、取回 log
+# 需要先 make fpga-ps-bit fpga-ps-dcls-bit（build/fpga/ps/{single,dcls}/*.bit + .hwh）。
+# run 以 SSH key 登入 xilinx，板上使用 sudo -n（xilinx 需設定免密碼 sudo）。
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-SRC="$ROOT/build/fpga/pynq_z2_50mhz/bit"
 PKG="$ROOT/build/fpga/m0_pynq"
 STEP=${1:-package}; shift || true
 
 package() {
-  if [ ! -d "$SRC" ] || ! ls "$SRC"/*.bit >/dev/null 2>&1; then
-    echo "ERROR: No bitstreams found in $SRC"
-    echo "Run 'fpga/build.sh pynq_z2 all' first"
-    exit 1
-  fi
   rm -rf "$PKG"; mkdir -p "$PKG/bit"
-  for b in "$SRC"/*.bit; do
-    cp "$b" "$PKG/bit/"
+  local n=0
+  for b in "$ROOT"/build/fpga/ps/single/m0_pynq_z2_ps.bit "$ROOT"/build/fpga/ps/dcls/m0_pynq_z2_ps_dcls.bit; do
+    [ -f "$b" ] || continue
+    [ -f "${b%.bit}.hwh" ] || { echo "ERROR: ${b%.bit}.hwh missing"; exit 1; }
+    cp "$b" "${b%.bit}.hwh" "$PKG/bit/"; n=$((n + 1))
   done
-  # DCLS 版（make fpga-dcls-bit）存在時一起部署
-  DCLS_BIT="$ROOT/build/fpga/dcls/m0_pynq_z2_dcls.bit"
-  if [ -f "$DCLS_BIT" ]; then cp "$DCLS_BIT" "$PKG/bit/"; fi
+  [ $n -gt 0 ] || { echo "ERROR: no PS overlay bitstreams; run 'make fpga-ps-bit fpga-ps-dcls-bit' first"; exit 1; }
   cp "$ROOT/fpga/pynq/m0_pynq_run.py" "$ROOT/fpga/pynq/run.sh" "$PKG/"
   (cd "$PKG/.." && tar czf m0_pynq.tar.gz m0_pynq)
-  echo "$PKG ($(ls "$PKG/bit"/*.bit | wc -l) bitstreams), $(du -h "$PKG.tar.gz" | cut -f1) tarball"
+  echo "$PKG ($n overlays), $(du -h "$PKG.tar.gz" | cut -f1) tarball"
 }
 
 case $STEP in
@@ -37,21 +32,20 @@ case $STEP in
     package
     ;;
   run)
-    IP=$1; shift || { echo "usage: $0 run <board-ip> [tests...]"; exit 2; }
+    IP=${1:?usage: $0 run <board-ip> [overlay...]}; shift
     package
     SSH="ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 xilinx@$IP"
     SCP="scp -o StrictHostKeyChecking=accept-new -q"
     echo "Deploying to xilinx@$IP ..."
     $SCP "$PKG.tar.gz" "xilinx@$IP:/home/xilinx/"
     $SSH "cd /home/xilinx && rm -rf m0_pynq && tar xzf m0_pynq.tar.gz"
-    # Run tests (requires passwordless sudo for xilinx on the board)
-    echo "Running tests ..."
+    echo "Running ..."
     $SSH "/home/xilinx/m0_pynq/run.sh $*" \
       | tee "$ROOT/build/fpga/m0_pynq_run.log"
     echo "Log saved to: $ROOT/build/fpga/m0_pynq_run.log"
     ;;
   *)
-    echo "usage: $0 package | run <ip> [tests...]"
+    echo "usage: $0 package | run <ip> [overlay...]"
     exit 2
     ;;
 esac

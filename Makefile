@@ -18,7 +18,7 @@ $(1)
 endef
 
 .NOTPARALLEL:
-.PHONY: trial rom cpu-link ip-link fpga-rom fpga-trial fpga-wave design-report design-figs dcls fpga-dcls-rom fpga-dcls-bit fpga-bit fpga-probe fpga-reference fpga-reference-rom fpga-reference-trial fpga-reference-model fpga-deploy fpga-deploy-run fusa-verify fusa-verify-dev fusa-check fusa-lint fusa-test
+.PHONY: trial rom cpu-link ip-link fpga-rom fpga-trial fpga-wave design-report design-figs dcls fpga-dcls-rom fpga-dcls-bit fpga-bit fpga-probe fpga-reference fpga-reference-rom fpga-reference-trial fpga-reference-model fpga-deploy fpga-deploy-run fusa-verify fusa-verify-dev fusa-check fusa-lint fusa-test fpga-ps-sim fpga-ps-bit fpga-ps-dcls-bit fpga-board-run
 trial:
 	@$(call run_dv,$(PY) dv/soc/run_trial.py)
 
@@ -72,6 +72,26 @@ fpga-reference-trial: fpga-reference-rom
 
 fpga-reference-model:
 	@$(call run_dv,$(PY) dv/soc/run_trial.py --reference)
+
+# PYNQ overlay（沿用 Magpie_M1A）：PS7 + m0_pynq_ctrl，Linux 經 AXI 放開 SoC reset 並讀其 UART 輸出
+# fpga-ps-sim：Verilator 模擬 m0_pynq_ps_core（單核與 DCLS），上板前確認控制區塊與 console 擷取
+fpga-ps-sim: fpga-rom fpga-dcls-rom
+	@$(call run_dv,for v in single dcls; do \
+	  if [ $$v = dcls ]; then img=build/dcls/fpga/generated/m0_boot_image.v; defs="+define+M0_DCLS +define+DCLS_FI"; \
+	  else img=build/fpga/generated/m0_boot_image.v; defs=""; fi; \
+	  d=build/fpga/ps_sim/$$v; mkdir -p $$d; \
+	  grep -v '^build/soc/generated/m0_boot_image.v' dv/soc/files.f > $$d/files.f; echo $$img >> $$d/files.f; \
+	  verilator --binary --timing -Wall -Wno-fatal --top-module tb_fpga_ps --Mdir $$d/obj -j 1 -Idv/soc $$defs \
+	    -f $$d/files.f fpga/rtl/m0_pynq_ctrl.v fpga/rtl/m0_pynq_ps_core.v fpga/tb_fpga_ps.sv > $$d/build.log 2>&1; \
+	  $$d/obj/Vtb_fpga_ps > $$d/sim.log 2>&1; grep '^PASS' $$d/sim.log || { tail -5 $$d/sim.log; exit 1; }; done)
+fpga-ps-bit: fpga-rom
+	@$(call run_dv,mkdir -p build/fpga/ps/single && cd build/fpga/ps/single && "$(VIVADO)" -mode batch -nojournal -log vivado.log -source "$(CURDIR)/fpga/build_ps.tcl" -tclargs single "$(CURDIR)/build/fpga/ps/single" > vivado.stdout)
+fpga-ps-dcls-bit: fpga-dcls-rom
+	@$(call run_dv,mkdir -p build/fpga/ps/dcls && cd build/fpga/ps/dcls && "$(VIVADO)" -mode batch -nojournal -log vivado.log -source "$(CURDIR)/fpga/build_ps.tcl" -tclargs dcls "$(CURDIR)/build/fpga/ps/dcls" > vivado.stdout)
+# 上板：打包 PS overlay（.bit + .hwh）、SSH 部署到 PYNQ-Z2、執行並取回 build/fpga/m0_pynq_run.log
+fpga-board-run:
+	@if [ -z "$(BOARD_IP)" ]; then echo "usage: make fpga-board-run BOARD_IP=<ip>"; exit 1; fi
+	@bash fpga/pynq/deploy.sh run $(BOARD_IP)
 
 fpga-deploy:
 	@bash fpga/pynq/deploy.sh package

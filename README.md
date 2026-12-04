@@ -6,6 +6,7 @@
   <a href="docs/README.md"><img alt="waveforms: 26/26" src="https://img.shields.io/badge/waveforms-26%2F26-brightgreen"></a>
   <a href="#dcls雙核-lockstepsoc-驗證與故障注入"><img alt="DCLS SEU: 700 runs, 0 silent" src="https://img.shields.io/badge/DCLS%20SEU-700%20runs%2C%200%20silent-brightgreen"></a>
   <a href="fusa/README.md"><img alt="FuSa HSR: 6/6 PASS" src="https://img.shields.io/badge/FuSa%20HSR-6%2F6%20PASS-brightgreen"></a>
+  <a href="#驗證現況"><img alt="PYNQ-Z2 board: 6/6 PASS" src="https://img.shields.io/badge/PYNQ--Z2%20board-6%2F6%20PASS-brightgreen"></a>
   <a href="#組態"><img alt="FPGA: PYNQ-Z2 50 MHz" src="https://img.shields.io/badge/FPGA-PYNQ--Z2%2050%20MHz-6f42c1"></a>
   <a href="LICENSE"><img alt="license: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
@@ -27,7 +28,7 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 - **記憶體與週邊**：64 KiB Boot ROM、64 KiB SRAM、UART、TIMER、GPIO、CLINT、PLIC（另有 SPI / I²C / CAN / WDT IP）
 - **DCLS（`M0_DCLS`）**：shadow 晚 2 cycle、逐位元比對 187 個輸出、告警 latch 與清除、開機自測、reset 鏈交叉監控
 - **FuSa**：8 條硬體安全需求、6 條使用前提、DFMEA；HSR 屬性與追溯檢查、指定故障案例、對照組、可追溯證據
-- **FPGA**：PYNQ-Z2（xc7z020）50 MHz，單核與 DCLS 兩版 bitstream 皆時序收斂
+- **FPGA**：PYNQ-Z2（xc7z020）50 MHz，單核與 DCLS 兩版 bitstream 皆時序收斂；以 PYNQ overlay 在實板執行板用韌體（PS 經 AXI 讀 SoC UART）
 
 ## 組態
 
@@ -41,6 +42,7 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 | 50 MHz Setup WNS | +0.610 ns | +0.409 ns |
 | 故障注入 | — | 700 次隨機 SEU 漏抓 0、誤報 0 |
 | FuSa 證據 | — | HSR 6/6 PASS · 對照組 2/2 · 證據 CURRENT · ASIL B（假設） |
+| PYNQ-Z2 實板 | ✅ 3/3 PASS（35,853 cycles） | ✅ 3/3 PASS（36,748 cycles） |
 | 驗證狀態 | 🟢 Green | 🟢 Green（模擬、故障注入）· 🟡 Amber（SPFM／LFM 規劃中） |
 
 - SoC 測試為同一套 directed 冷啟動整合測試（Verilator）；目前沒有 CoreMark 等標準效能數據。
@@ -60,6 +62,7 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 | DCLS | 雙核 lockstep SoC：無故障基準、比較器自測、定向與隨機 SEU 故障注入、FPGA ROM 經 GPIO 觸發自測與注入 | ✅ 漏抓 **0**、誤報 **0**（700 次 SEU：偵測 388、遮蔽 238、潛伏 74） |
 | DCLS bitstream | Vivado · `M0_DCLS` + `DCLS_FI` · 50 MHz | ✅ WNS +0.409 ns · WHS +0.047 ns |
 | FuSa（DCLS） | ISO 26262 工作產品（HSR、AoU、DFMEA）、HSR 屬性與追溯檢查、指定故障案例與對照組、可追溯證據 | ✅ 已實作需求 **6/6** PASS · 對照組 2/2 · 證據 CURRENT |
+| 🚩 實板 | PYNQ-Z2 PYNQ overlay：PS 經 AXI 放開 SoC、讀 UART console 與 PASS LED；DCLS 版另讀硬體告警與自測狀態；單核與 DCLS 各 3 次 | ✅ **6/6** PASS · 單核 35,853 cycles，與 Verilator 相同 · DCLS 36,748 cycles，與 Verilator 相同 |
 
 <details><summary><b>FPGA 實作明細</b>（PYNQ-Z2 · 50 MHz，含 Xilinx IP 互通設計）</summary>
 
@@ -70,12 +73,16 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 | 板上自測 `m0_pynq_z2` | +0.610 ns | +0.093 ns | 4834（9.09%） | 2766（2.60%） | 16（11.43%） | 2（0.91%） |
 | DCLS `m0_pynq_z2_dcls` | +0.409 ns | +0.047 ns | 8290（15.58%） | 4956（4.66%） | 16（11.43%） | 4（1.82%） |
 | Xilinx IP 互通 | +0.669 ns | +0.037 ns | 6173（11.60%） | 4045（3.80%） | 16（11.43%） | 2（0.91%） |
+| 實板 PYNQ overlay `m0_pynq_z2_ps` | +0.680 ns | +0.050 ns | 5831（10.96%） | 3490（3.28%） | 16（11.43%） | 2（0.91%） |
+| 實板 PYNQ overlay `m0_pynq_z2_ps_dcls` | +0.523 ns | +0.046 ns | 9224（17.34%） | 5680（5.34%） | 16（11.43%） | 4（1.82%） |
+
+PYNQ overlay 版含 Zynq PS7、SmartConnect 與 `m0_pynq_ctrl`（50 MHz 由 PS FCLK0 提供），所以資源比 PL-only 版多。
 
 </details>
 
 - 驗證範圍：SoC 整合（UART TX/RX、PLIC 優先權與重觸發、SRAM 取指、AXI crossbar 競爭、AXI→APB 等待／背壓／錯誤、CPU 存取錯誤）；
   CPU 負載下 IRQ 延遲（MEIP → claim，門檻 128）35 / 57 / 39 / 43 cycles；每個波形流程 ≥ 48 cycles 並附自動檢查。
-- 不在本次範圍：SPI/I²C/CAN/WDT 的 CPU 整合、隨機化協定回歸、形式驗證、實板驗證、DCLS 的 SPFM/LFM 量化（FuSa P2/P3）與共因故障分析。
+- 不在本次範圍：SPI/I²C/CAN/WDT 的 CPU 整合、隨機化協定回歸、形式驗證、DCLS 的 SPFM/LFM 量化（FuSa P2/P3）與共因故障分析。
 
 ## 快速開始
 
@@ -112,9 +119,10 @@ make fpga-wave
 # 由 build/ 與 fusa/evidence 重新產生 docs/design_report.html 與本 README
 make design-report
 
-# 實板（需 JTAG / SSH）
-make fpga-probe
-make fpga-deploy-run BOARD_IP=<board-ip>
+# 實板：PYNQ overlay（PS 經 AXI 放開 SoC、讀 UART），需 SSH 與板上免密碼 sudo
+make fpga-ps-sim                              # 上板前：Verilator 模擬控制區塊與 console 擷取
+make fpga-ps-bit fpga-ps-dcls-bit             # 單核與 DCLS overlay（.bit + .hwh）
+make fpga-board-run BOARD_IP=<board-ip>       # 部署、執行、取回 build/fpga/m0_pynq_run.log
 ```
 
 </details>
