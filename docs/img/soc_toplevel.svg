@@ -1,0 +1,75 @@
+<svg viewBox="0 0 980 520" role="img" aria-label="Magpie_M0 SoC 頂層架構圖：RV32IMC_S 的 I/D 兩個 AXI-Lite 埠經 axil2axi4 接上 2×5 axi_xbar，再到 SRAM、APB 橋（UART/TIMER/GPIO）、BootROM、CLINT、PLIC" xmlns="http://www.w3.org/2000/svg">
+<style>
+text{font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",Helvetica,Arial,sans-serif}
+.bgr{fill:#ffffff}.ttl{font-size:14px;font-weight:600;fill:#1f2328}
+.blk{fill:#f6f8fa;stroke:#8c959f;stroke-width:1.2}.cpu{fill:#ddf4ff;stroke:#54aeff}.xbar{fill:#f6f8fa;stroke:#1f2328}
+.mem{fill:#fff8c5;stroke:#d4a72c}.per{fill:#dafbe1;stroke:#4ac26b}.sys{fill:#fbefff;stroke:#c297ff}.dashb{stroke-dasharray:5 3}
+.st{fill:#f6f8fa;stroke:#54aeff;stroke-width:1.4}.hot{fill:#ffebe9;stroke:#ff8182}
+.bt{font-size:15px;font-weight:700;fill:#1f2328}.bt2{font-size:13px;font-weight:600;fill:#1f2328}
+.bt3{font-size:12.5px;font-weight:600;fill:#1f2328}.bs{font-size:11px;fill:#59636e}.bm{font-size:11.5px;fill:#1f2328}
+.lbl{font-size:11px;fill:#59636e}.ln{stroke:#1f2328;stroke-width:1.4;fill:none}.dash{stroke-dasharray:5 3}.ah{fill:#1f2328}
+.irq{stroke:#bc4c00;stroke-width:1.4;fill:none;stroke-dasharray:6 3}.ahi{fill:#bc4c00}.irqt{font-size:11.5px;fill:#bc4c00}
+</style><rect class="bgr" width="980" height="520"/><defs>
+ <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker>
+ <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ahi"/></marker>
+</defs>
+<text x="490" y="22" class="ttl" text-anchor="middle">magpie_m0_top（單 hart · 單時脈 · M-mode）</text>
+<!-- CPU -->
+<rect x="20" y="150" width="190" height="170" rx="8" class="blk cpu"/>
+<text x="115" y="176" class="bt" text-anchor="middle">rv32i</text>
+<text x="115" y="196" class="bs" text-anchor="middle">RV32IMC_S</text>
+<text x="115" y="216" class="bs" text-anchor="middle">ZICSR=1 · M_EXT=1 · C_EXT=1</text>
+<text x="115" y="236" class="bs" text-anchor="middle">多週期 FSM（無管線）</text>
+<text x="115" y="262" class="bm" text-anchor="middle">I 埠 AXI-Lite（唯讀）</text>
+<text x="115" y="300" class="bm" text-anchor="middle">D 埠 AXI-Lite（讀/寫）</text>
+<!-- adapters -->
+<rect x="250" y="236" width="120" height="40" rx="6" class="blk"/>
+<text x="310" y="261" class="bt2" text-anchor="middle">axil2axi4 (I)</text>
+<rect x="250" y="286" width="120" height="40" rx="6" class="blk"/>
+<text x="310" y="311" class="bt2" text-anchor="middle">axil2axi4 (D)</text>
+<line x1="210" y1="256" x2="248" y2="256" class="ln" marker-end="url(#ar)"/>
+<line x1="210" y1="306" x2="248" y2="306" class="ln" marker-end="url(#ar)"/>
+<!-- xbar -->
+<rect x="410" y="44" width="140" height="424" rx="8" class="blk xbar"/>
+<text x="480" y="160" class="bt" text-anchor="middle">axi_xbar</text>
+<text x="480" y="180" class="bs" text-anchor="middle">2 master × 5 slave</text>
+<text x="480" y="198" class="bs" text-anchor="middle">AXI4 · MAXO=1</text>
+<text x="480" y="340" class="bs" text-anchor="middle">未映射 → DECERR</text>
+<text x="480" y="356" class="bs" text-anchor="middle">I 埠只連 ROM/SRAM</text>
+<line x1="370" y1="256" x2="408" y2="256" class="ln" marker-end="url(#ar)"/><text x="389" y="250" class="lbl" text-anchor="middle">M0</text>
+<line x1="370" y1="306" x2="408" y2="306" class="ln" marker-end="url(#ar)"/><text x="389" y="300" class="lbl" text-anchor="middle">M1</text>
+<!-- slaves -->
+<g>
+ <line x1="550" y1="70" x2="598" y2="70" class="ln" marker-end="url(#ar)"/><text x="574" y="64" class="lbl" text-anchor="middle">S2</text>
+ <rect x="600" y="50" width="170" height="40" rx="6" class="blk mem"/><text x="685" y="68" class="bt2" text-anchor="middle">Boot ROM 64 KiB</text><text x="685" y="83" class="bs" text-anchor="middle">0x0000_0000 · 寫入→SLVERR</text>
+ <line x1="550" y1="130" x2="598" y2="130" class="ln" marker-end="url(#ar)"/><text x="574" y="124" class="lbl" text-anchor="middle">S0</text>
+ <rect x="600" y="110" width="170" height="40" rx="6" class="blk mem"/><text x="685" y="128" class="bt2" text-anchor="middle">SRAM 64 KiB</text><text x="685" y="143" class="bs" text-anchor="middle">0x8000_0000 · FPGA 為 BRAM</text>
+ <line x1="550" y1="215" x2="598" y2="215" class="ln" marker-end="url(#ar)"/><text x="574" y="209" class="lbl" text-anchor="middle">S1</text>
+ <rect x="600" y="195" width="130" height="40" rx="6" class="blk"/><text x="665" y="213" class="bt2" text-anchor="middle">axi2apb</text><text x="665" y="228" class="bs" text-anchor="middle">APB4 · 空 slot→DECERR</text>
+ <line x1="730" y1="215" x2="760" y2="215" class="ln"/>
+ <line x1="760" y1="180" x2="760" y2="320" class="ln"/>
+ <line x1="760" y1="180" x2="788" y2="180" class="ln" marker-end="url(#ar)"/>
+ <rect x="790" y="164" width="170" height="32" rx="6" class="blk per"/><text x="875" y="185" class="bt3" text-anchor="middle">UART 0x1000_0000</text>
+ <line x1="760" y1="226" x2="788" y2="226" class="ln" marker-end="url(#ar)"/>
+ <rect x="790" y="210" width="170" height="32" rx="6" class="blk per"/><text x="875" y="231" class="bt3" text-anchor="middle">TIMER 0x1000_1000</text>
+ <line x1="760" y1="272" x2="788" y2="272" class="ln" marker-end="url(#ar)"/>
+ <rect x="790" y="256" width="170" height="32" rx="6" class="blk per"/><text x="875" y="277" class="bt3" text-anchor="middle">GPIO 0x1000_2000</text>
+ <line x1="760" y1="320" x2="788" y2="320" class="ln dash" marker-end="url(#ar)"/>
+ <rect x="790" y="304" width="170" height="32" rx="6" class="blk per dashb"/><text x="875" y="325" class="bt3" text-anchor="middle">I²C 0x1000_3000 *</text>
+ <line x1="550" y1="380" x2="598" y2="380" class="ln" marker-end="url(#ar)"/><text x="574" y="374" class="lbl" text-anchor="middle">S3</text>
+ <rect x="600" y="360" width="130" height="40" rx="6" class="blk"/><text x="665" y="378" class="bt2" text-anchor="middle">axi4_to_reg</text><text x="665" y="393" class="bs" text-anchor="middle">READ_LATENCY=0</text>
+ <line x1="730" y1="380" x2="788" y2="380" class="ln" marker-end="url(#ar)"/>
+ <rect x="790" y="362" width="170" height="36" rx="6" class="blk sys"/><text x="875" y="379" class="bt3" text-anchor="middle">CLINT 0x0200_0000</text><text x="875" y="393" class="bs" text-anchor="middle">msip · mtime · mtimecmp</text>
+ <line x1="550" y1="440" x2="598" y2="440" class="ln" marker-end="url(#ar)"/><text x="574" y="434" class="lbl" text-anchor="middle">S4</text>
+ <rect x="600" y="420" width="130" height="40" rx="6" class="blk"/><text x="665" y="438" class="bt2" text-anchor="middle">axi4_to_reg</text><text x="665" y="453" class="bs" text-anchor="middle">READ_LATENCY=0</text>
+ <line x1="730" y1="440" x2="788" y2="440" class="ln" marker-end="url(#ar)"/>
+ <rect x="790" y="422" width="170" height="36" rx="6" class="blk sys"/><text x="875" y="439" class="bt3" text-anchor="middle">PLIC 0x0C00_0000</text><text x="875" y="453" class="bs" text-anchor="middle">src1=UART · src2=GPIO</text>
+</g>
+<!-- IRQ -->
+<path d="M960,486 L60,486 L60,322" class="irq" marker-end="url(#ai)"/>
+<text x="912" y="350" class="bs" text-anchor="middle">* 僅 FPGA_I2C=1</text>
+<text x="500" y="506" class="irqt" text-anchor="middle">中斷：MEIP ← PLIC（UART src1、GPIO src2）· MTIP ← APB TIMER ∨ CLINT mtip · MSIP ← CLINT msip</text>
+<path d="M875,458 L875,486" class="irq"/>
+<path d="M960,180 L975,180 L975,486" class="irq"/>
+<path d="M960,226 L975,226" class="irq"/><path d="M960,272 L975,272" class="irq"/><path d="M960,380 L975,380" class="irq"/>
+</svg>

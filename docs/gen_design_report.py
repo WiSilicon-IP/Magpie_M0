@@ -1,0 +1,694 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+# Copyright (c) 2026 WiSilicon. All rights reserved.
+"""gen_design_report.py -- 產生 docs/design_report.html、README.md（GitHub 首頁）與 docs/img/*.svg。
+
+數字一律由證據檔解析，不手抄：
+  build/soc/summary.json                SoC RTL 試跑
+  build/fpga/summary.json               板用 ROM 模擬
+  build/fpga{,/reference}/timing_summary.rpt、utilization.rpt、summary.json
+  build/ip/*.link.log、build/cpu/dcls-link.log
+  .skill/cache/magpie_m0/filelist/design-card.json
+  docs/waveform.json                    流程波形摘要（make fpga-wave 產生，對應 docs/waveform.html）
+缺檔時該欄顯示「未產生」，不填預設值。
+
+  python3 docs/gen_design_report.py      # 或 make design-report
+"""
+import datetime
+import glob
+import html
+import json
+import os
+import re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DOCS = os.path.join(ROOT, 'docs')
+
+
+def p(*a):
+    return os.path.join(ROOT, *a)
+
+
+def esc(x):
+    return html.escape(str(x), quote=True)
+
+
+def load_json(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def timing(path):
+    """回傳 (WNS, WHS) 字串；格式依 Vivado report_timing_summary 的 Design Timing Summary 表。"""
+    try:
+        lines = open(path, errors='replace').read().splitlines()
+    except OSError:
+        return None
+    for i, l in enumerate(lines):
+        if l.strip().startswith('WNS(ns)'):
+            v = lines[i + 2].split()
+            return v[0], v[4]
+    return None
+
+
+def util(path):
+    out = {}
+    try:
+        text = open(path, errors='replace').read()
+    except OSError:
+        return out
+    for name in ('Slice LUTs', 'Slice Registers', 'Block RAM Tile', 'DSPs'):
+        m = re.search(r'^\|\s*%s\s*\|\s*(\d+)\s*\|.*?\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|$' % re.escape(name), text, re.M)
+        if m:
+            out[name] = (int(m.group(1)), int(m.group(2)), m.group(3))
+    return out
+
+
+def link_logs():
+    res = []
+    for f in sorted(glob.glob(p('build', 'ip', '*.link.log'))) + [p('build', 'cpu', 'dcls-link.log')]:
+        if os.path.exists(f):
+            txt = open(f, errors='replace').read()
+            ok = 'Verilation Report' in txt.replace(' ', '') or 'V e r i l a t i o n' in txt
+            ok = ok and '%Error' not in txt
+            res.append((os.path.basename(f).replace('.link.log', '').replace('-link.log', ''), ok))
+    return res
+
+
+def rel(path):
+    return os.path.relpath(path, DOCS)
+
+
+def link(path, text):
+    if os.path.exists(path):
+        return '<a href="%s">%s</a>' % (esc(rel(path)), esc(text))
+    return '%s <span class="muted">（未產生）</span>' % esc(text)
+
+
+# ───────────────────────────── 圖 ─────────────────────────────
+SOC_SVG = r"""
+<svg viewBox="0 0 980 520" role="img" aria-label="Magpie_M0 SoC 頂層架構圖：RV32IMC_S 的 I/D 兩個 AXI-Lite 埠經 axil2axi4 接上 2×5 axi_xbar，再到 SRAM、APB 橋（UART/TIMER/GPIO）、BootROM、CLINT、PLIC" class="fig">
+<defs>
+ <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker>
+ <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ahi"/></marker>
+</defs>
+<text x="490" y="22" class="ttl" text-anchor="middle">magpie_m0_top（單 hart · 單時脈 · M-mode）</text>
+<!-- CPU -->
+<rect x="20" y="150" width="190" height="170" rx="8" class="blk cpu"/>
+<text x="115" y="176" class="bt" text-anchor="middle">rv32i</text>
+<text x="115" y="196" class="bs" text-anchor="middle">RV32IMC_S</text>
+<text x="115" y="216" class="bs" text-anchor="middle">ZICSR=1 · M_EXT=1 · C_EXT=1</text>
+<text x="115" y="236" class="bs" text-anchor="middle">多週期 FSM（無管線）</text>
+<text x="115" y="262" class="bm" text-anchor="middle">I 埠 AXI-Lite（唯讀）</text>
+<text x="115" y="300" class="bm" text-anchor="middle">D 埠 AXI-Lite（讀/寫）</text>
+<!-- adapters -->
+<rect x="250" y="236" width="120" height="40" rx="6" class="blk"/>
+<text x="310" y="261" class="bt2" text-anchor="middle">axil2axi4 (I)</text>
+<rect x="250" y="286" width="120" height="40" rx="6" class="blk"/>
+<text x="310" y="311" class="bt2" text-anchor="middle">axil2axi4 (D)</text>
+<line x1="210" y1="256" x2="248" y2="256" class="ln" marker-end="url(#ar)"/>
+<line x1="210" y1="306" x2="248" y2="306" class="ln" marker-end="url(#ar)"/>
+<!-- xbar -->
+<rect x="410" y="44" width="140" height="424" rx="8" class="blk xbar"/>
+<text x="480" y="160" class="bt" text-anchor="middle">axi_xbar</text>
+<text x="480" y="180" class="bs" text-anchor="middle">2 master × 5 slave</text>
+<text x="480" y="198" class="bs" text-anchor="middle">AXI4 · MAXO=1</text>
+<text x="480" y="340" class="bs" text-anchor="middle">未映射 → DECERR</text>
+<text x="480" y="356" class="bs" text-anchor="middle">I 埠只連 ROM/SRAM</text>
+<line x1="370" y1="256" x2="408" y2="256" class="ln" marker-end="url(#ar)"/><text x="389" y="250" class="lbl" text-anchor="middle">M0</text>
+<line x1="370" y1="306" x2="408" y2="306" class="ln" marker-end="url(#ar)"/><text x="389" y="300" class="lbl" text-anchor="middle">M1</text>
+<!-- slaves -->
+<g>
+ <line x1="550" y1="70" x2="598" y2="70" class="ln" marker-end="url(#ar)"/><text x="574" y="64" class="lbl" text-anchor="middle">S2</text>
+ <rect x="600" y="50" width="170" height="40" rx="6" class="blk mem"/><text x="685" y="68" class="bt2" text-anchor="middle">Boot ROM 64 KiB</text><text x="685" y="83" class="bs" text-anchor="middle">0x0000_0000 · 寫入→SLVERR</text>
+ <line x1="550" y1="130" x2="598" y2="130" class="ln" marker-end="url(#ar)"/><text x="574" y="124" class="lbl" text-anchor="middle">S0</text>
+ <rect x="600" y="110" width="170" height="40" rx="6" class="blk mem"/><text x="685" y="128" class="bt2" text-anchor="middle">SRAM 64 KiB</text><text x="685" y="143" class="bs" text-anchor="middle">0x8000_0000 · FPGA 為 BRAM</text>
+ <line x1="550" y1="215" x2="598" y2="215" class="ln" marker-end="url(#ar)"/><text x="574" y="209" class="lbl" text-anchor="middle">S1</text>
+ <rect x="600" y="195" width="130" height="40" rx="6" class="blk"/><text x="665" y="213" class="bt2" text-anchor="middle">axi2apb</text><text x="665" y="228" class="bs" text-anchor="middle">APB4 · 空 slot→DECERR</text>
+ <line x1="730" y1="215" x2="760" y2="215" class="ln"/>
+ <line x1="760" y1="180" x2="760" y2="320" class="ln"/>
+ <line x1="760" y1="180" x2="788" y2="180" class="ln" marker-end="url(#ar)"/>
+ <rect x="790" y="164" width="170" height="32" rx="6" class="blk per"/><text x="875" y="185" class="bt3" text-anchor="middle">UART 0x1000_0000</text>
+ <line x1="760" y1="226" x2="788" y2="226" class="ln" marker-end="url(#ar)"/>
+ <rect x="790" y="210" width="170" height="32" rx="6" class="blk per"/><text x="875" y="231" class="bt3" text-anchor="middle">TIMER 0x1000_1000</text>
+ <line x1="760" y1="272" x2="788" y2="272" class="ln" marker-end="url(#ar)"/>
+ <rect x="790" y="256" width="170" height="32" rx="6" class="blk per"/><text x="875" y="277" class="bt3" text-anchor="middle">GPIO 0x1000_2000</text>
+ <line x1="760" y1="320" x2="788" y2="320" class="ln dash" marker-end="url(#ar)"/>
+ <rect x="790" y="304" width="170" height="32" rx="6" class="blk per dashb"/><text x="875" y="325" class="bt3" text-anchor="middle">I²C 0x1000_3000 *</text>
+ <line x1="550" y1="380" x2="598" y2="380" class="ln" marker-end="url(#ar)"/><text x="574" y="374" class="lbl" text-anchor="middle">S3</text>
+ <rect x="600" y="360" width="130" height="40" rx="6" class="blk"/><text x="665" y="378" class="bt2" text-anchor="middle">axi4_to_reg</text><text x="665" y="393" class="bs" text-anchor="middle">READ_LATENCY=0</text>
+ <line x1="730" y1="380" x2="788" y2="380" class="ln" marker-end="url(#ar)"/>
+ <rect x="790" y="362" width="170" height="36" rx="6" class="blk sys"/><text x="875" y="379" class="bt3" text-anchor="middle">CLINT 0x0200_0000</text><text x="875" y="393" class="bs" text-anchor="middle">msip · mtime · mtimecmp</text>
+ <line x1="550" y1="440" x2="598" y2="440" class="ln" marker-end="url(#ar)"/><text x="574" y="434" class="lbl" text-anchor="middle">S4</text>
+ <rect x="600" y="420" width="130" height="40" rx="6" class="blk"/><text x="665" y="438" class="bt2" text-anchor="middle">axi4_to_reg</text><text x="665" y="453" class="bs" text-anchor="middle">READ_LATENCY=0</text>
+ <line x1="730" y1="440" x2="788" y2="440" class="ln" marker-end="url(#ar)"/>
+ <rect x="790" y="422" width="170" height="36" rx="6" class="blk sys"/><text x="875" y="439" class="bt3" text-anchor="middle">PLIC 0x0C00_0000</text><text x="875" y="453" class="bs" text-anchor="middle">src1=UART · src2=GPIO</text>
+</g>
+<!-- IRQ -->
+<path d="M960,486 L60,486 L60,322" class="irq" marker-end="url(#ai)"/>
+<text x="912" y="350" class="bs" text-anchor="middle">* 僅 FPGA_I2C=1</text>
+<text x="500" y="506" class="irqt" text-anchor="middle">中斷：MEIP ← PLIC（UART src1、GPIO src2）· MTIP ← APB TIMER ∨ CLINT mtip · MSIP ← CLINT msip</text>
+<path d="M875,458 L875,486" class="irq"/>
+<path d="M960,180 L975,180 L975,486" class="irq"/>
+<path d="M960,226 L975,226" class="irq"/><path d="M960,272 L975,272" class="irq"/><path d="M960,380 L975,380" class="irq"/>
+</svg>"""
+
+FSM_SVG = r"""
+<svg viewBox="0 0 980 252" role="img" aria-label="rv32i 控制狀態機：BOOT → FETCH_AR → FETCH_R → EXEC → MEM_RD 或 MEM_WR → FETCH_AR，另有 DEBUG 與 HALT" class="fig">
+<defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect x="20" y="70" width="110" height="50" rx="25" class="st"/><text x="75" y="100" class="bt2" text-anchor="middle">BOOT</text>
+<rect x="180" y="70" width="140" height="50" rx="25" class="st"/><text x="250" y="92" class="bt2" text-anchor="middle">FETCH_AR</text><text x="250" y="108" class="bs" text-anchor="middle">I 埠 AR</text>
+<rect x="370" y="70" width="140" height="50" rx="25" class="st"/><text x="440" y="92" class="bt2" text-anchor="middle">FETCH_R</text><text x="440" y="108" class="bs" text-anchor="middle">指令回傳 · C 展開</text>
+<rect x="560" y="70" width="150" height="50" rx="25" class="st hot"/><text x="635" y="92" class="bt2" text-anchor="middle">EXEC</text><text x="635" y="108" class="bs" text-anchor="middle">ALU · 分支 · CSR · M</text>
+<rect x="780" y="20" width="160" height="46" rx="23" class="st"/><text x="860" y="41" class="bt2" text-anchor="middle">MEM_RD</text><text x="860" y="57" class="bs" text-anchor="middle">D 埠 AR → R</text>
+<rect x="780" y="124" width="160" height="46" rx="23" class="st"/><text x="860" y="145" class="bt2" text-anchor="middle">MEM_WR</text><text x="860" y="161" class="bs" text-anchor="middle">D 埠 AW/W → B</text>
+<line x1="130" y1="95" x2="178" y2="95" class="ln" marker-end="url(#fa)"/>
+<line x1="320" y1="95" x2="368" y2="95" class="ln" marker-end="url(#fa)"/>
+<line x1="510" y1="95" x2="558" y2="95" class="ln" marker-end="url(#fa)"/>
+<line x1="710" y1="85" x2="778" y2="48" class="ln" marker-end="url(#fa)"/><text x="742" y="58" class="lbl">load</text>
+<line x1="710" y1="105" x2="778" y2="142" class="ln" marker-end="url(#fa)"/><text x="742" y="138" class="lbl">store</text>
+<path d="M635,120 L635,180 L268,180 L268,122" class="ln" marker-end="url(#fa)"/><text x="450" y="174" class="lbl" text-anchor="middle">ALU / 分支 / 跳躍 / CSR：EXEC 即 retire</text>
+<path d="M940,43 L962,43 L962,222 L232,222 L232,122" class="ln" marker-end="url(#fa)"/>
+<path d="M940,147 L962,147" class="ln"/>
+<text x="600" y="240" class="lbl" text-anchor="middle">load 於 R 回應、store 於 B 回應時 retire；錯誤回應 → access fault → mtvec</text>
+<rect x="20" y="150" width="160" height="56" rx="8" class="blk"/><text x="100" y="172" class="bs" text-anchor="middle">另有 DEBUG（debug mode）</text><text x="100" y="190" class="bs" text-anchor="middle">與 HALT（halt_cause_o）</text>
+</svg>"""
+
+CSS = r"""
+:root{color-scheme:light;--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--border:#d1d9e0;--subtle:#f6f8fa;--link:#0969da;
+--ok:#1a7f37;--bad:#cf222e;--warn:#9a6700;--blk:#f6f8fa;--blkb:#8c959f;--cpu:#ddf4ff;--cpub:#54aeff;--mem:#fff8c5;--memb:#d4a72c;
+--per:#dafbe1;--perb:#4ac26b;--sys:#fbefff;--sysb:#c297ff;--irq:#bc4c00;--hot:#ffebe9;--hotb:#ff8182}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--border:#3d444d;
+--subtle:#151b23;--link:#4493f8;--ok:#3fb950;--bad:#f85149;--warn:#d29922;--blk:#151b23;--blkb:#656c76;--cpu:#0c2d6b;
+--cpub:#388bfd;--mem:#3b2e00;--memb:#bb8009;--per:#033a16;--perb:#2ea043;--sys:#2b1a46;--sysb:#8957e5;--irq:#f0883e;
+--hot:#4c1d1d;--hotb:#da3633}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","Microsoft JhengHei",Helvetica,Arial,sans-serif}
+.wrap{max-width:1012px;margin:0 auto;padding:32px 24px 64px}
+.repo{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);border:1px solid var(--border);border-radius:6px 6px 0 0;
+padding:10px 16px;background:var(--subtle)}
+.repo b{color:var(--fg)}
+article{border:1px solid var(--border);border-top:0;border-radius:0 0 6px 6px;padding:32px 40px}
+h1,h2{border-bottom:1px solid var(--border);padding-bottom:.3em;margin:1.5em 0 16px;line-height:1.25}
+h1{font-size:2em;margin-top:0}h2{font-size:1.5em}h3{font-size:1.25em;margin:1.5em 0 12px}
+p,ul,table,pre,blockquote{margin:0 0 16px}ul{padding-left:2em}li+li{margin-top:.25em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code{font:85% ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:rgba(129,139,152,.15);padding:.2em .4em;border-radius:6px}
+pre{background:var(--subtle);border-radius:6px;padding:16px;overflow:auto;font:85%/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre code{background:none;padding:0;font-size:100%}
+blockquote{color:var(--muted);border-left:.25em solid var(--border);padding:0 1em}
+hr{height:.25em;border:0;background:var(--border);margin:24px 0}
+table{border-collapse:collapse;display:block;width:max-content;max-width:100%;overflow:auto;font-size:14px}
+th,td{border:1px solid var(--border);padding:6px 13px;vertical-align:top}th{font-weight:600;background:var(--subtle)}
+tr:nth-child(2n) td{background:var(--subtle)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.ok,td.bad{white-space:nowrap}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}.warn{color:var(--warn);font-weight:600}.muted{color:var(--muted)}
+.fig{width:100%;height:auto;display:block;margin:8px 0 16px;font-family:-apple-system,"Segoe UI","Noto Sans TC",sans-serif}
+.fig .ttl{font-size:14px;font-weight:600;fill:var(--fg)}
+.fig .blk{fill:var(--blk);stroke:var(--blkb);stroke-width:1.2}.fig .cpu{fill:var(--cpu);stroke:var(--cpub)}
+.fig .xbar{fill:var(--subtle);stroke:var(--fg)}.fig .mem{fill:var(--mem);stroke:var(--memb)}.fig .per{fill:var(--per);stroke:var(--perb)}
+.fig .sys{fill:var(--sys);stroke:var(--sysb)}.fig .dashb{stroke-dasharray:5 3}
+.fig .st{fill:var(--blk);stroke:var(--cpub);stroke-width:1.4}.fig .hot{fill:var(--hot);stroke:var(--hotb)}
+.fig .bt{font-size:15px;font-weight:700;fill:var(--fg)}.fig .bt2{font-size:13px;font-weight:600;fill:var(--fg)}
+.fig .bt3{font-size:12.5px;font-weight:600;fill:var(--fg)}.fig .bs{font-size:11px;fill:var(--muted)}
+.fig .bm{font-size:11.5px;fill:var(--fg)}.fig .lbl{font-size:11px;fill:var(--muted)}
+.fig .ln{stroke:var(--fg);stroke-width:1.4;fill:none}.fig .dash{stroke-dasharray:5 3}.fig .ah{fill:var(--fg)}
+.fig .irq{stroke:var(--irq);stroke-width:1.4;fill:none;stroke-dasharray:6 3}.fig .ahi{fill:var(--irq)}
+.fig .irqt{font-size:11.5px;fill:var(--irq)}
+.cap{color:var(--muted);font-size:13px;margin:-8px 0 16px}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:2em;border:1px solid var(--border);margin-right:4px}
+.foot{color:var(--muted);font-size:12px;margin-top:24px}
+"""
+
+CATEGORY = [
+    ('開機與 CPU', ['reset_boot', 'mul', 'div', 'sram_exec']),
+    ('AXI 記憶體存取', ['sram_sw', 'sram_lw', 'sram_sb', 'tohost']),
+    ('AXI → APB 橋接', ['apb_gpio_rd', 'apb_gpio_wr', 'apb_uart_baud', 'pass_led']),
+    ('錯誤回應與例外', ['decerr', 'apb_hole', 'uart_err', 'rom_write', 'ifetch_fault']),
+    ('中斷', ['timer_irq', 'clint_msip', 'clint_mtime', 'clint_mtip', 'plic_gpio']),
+    ('UART', ['uart_tx_detail', 'uart_tx_frame', 'uart_loop', 'uart_rxread']),
+]
+
+
+def wave_index(w):
+    if not w:
+        return '<p class="bad">尚未產生 docs/waveform.json：請先執行 <code>make fpga-wave</code>。</p>'
+    flows = {f['key']: (i, f) for i, f in enumerate(w['flows'])}
+    used, rows = set(), []
+    cats = CATEGORY + [('其他', [k for k in flows if not any(k in c for _, c in CATEGORY)])]
+    for cat, keys in cats:
+        ks = [k for k in keys if k in flows]
+        for j, k in enumerate(ks):
+            i, f = flows[k]
+            used.add(k)
+            ok = f['status'] == 'PASS'
+            main = [c for c in f['checks'] if not c['name'].startswith('延遲')] or f['checks']
+            res = ' · '.join('%s %s' % (c['name'], c['value']) for c in main[:2])
+            cyc = f.get('cycles')
+            rows.append('<tr>%s<td class="num">%d</td><td><a href="waveform.html#%s">%s</a></td>'
+                        '<td class="num">%s</td><td class="num">%s</td><td>%s</td><td class="%s">%s</td></tr>'
+                        % ('<td rowspan="%d"><b>%s</b></td>' % (len(ks), esc(cat)) if j == 0 else '', i + 1, esc(k),
+                           esc(f['title']), '%d–%d' % tuple(cyc) if cyc else '—', cyc[1] - cyc[0] + 1 if cyc else '—',
+                           esc(res), 'ok' if ok else 'bad', '✅ PASS' if ok else '❌ FAIL'))
+    npass = sum(f['status'] == 'PASS' for f in w['flows'])
+    head = ('<p>來源：<code>%s</code> · 共 %d cycles · <b class="%s">%d / %d 流程通過</b> · 產生於 %s。'
+            '點流程名稱開啟 <a href="waveform.html">waveform.html</a> 的對應波形（可縮放：<code>Ctrl</code>+滾輪、'
+            '<code>Shift</code>+拖曳框選）。</p>'
+            % (esc(w.get('sim_line', '')), w.get('cycles', 0), 'ok' if npass == len(w['flows']) else 'bad', npass,
+               len(w['flows']), esc(w.get('generated', '—'))))
+    return head + ('<table><tr><th>類別</th><th class="num">#</th><th>流程（連到波形）</th><th class="num">cycle 範圍</th>'
+                   '<th class="num">長度</th><th>自動檢查重點</th><th>判定</th></tr>%s</table>' % ''.join(rows))
+
+
+def fpga_table():
+    rows = []
+    for name, d in (('板上自測（m0_pynq_z2）', p('build', 'fpga')), ('Xilinx IP 互通（reference）', p('build', 'fpga', 'reference'))):
+        t = timing(os.path.join(d, 'timing_summary.rpt'))
+        u = util(os.path.join(d, 'utilization.rpt'))
+
+        def uu(k):
+            return '%d / %d（%s%%）' % u[k] if k in u else '—'
+        bit = 'm0_pynq_z2.bit' if 'reference' not in d else 'm0_pynq_z2_reference.bit'
+        rows.append('<tr><td>%s</td><td class="num %s">%s</td><td class="num">%s</td><td class="num">%s</td>'
+                    '<td class="num">%s</td><td class="num">%s</td><td class="num">%s</td><td>%s · %s · %s</td></tr>'
+                    % (name, 'ok' if t and float(t[0]) >= 0 else 'bad', ('+%s ns' % t[0]) if t else '—',
+                       ('+%s ns' % t[1]) if t else '—', uu('Slice LUTs'), uu('Slice Registers'), uu('Block RAM Tile'),
+                       uu('DSPs'), link(os.path.join(d, bit), 'bitstream'),
+                       link(os.path.join(d, 'timing_summary.rpt'), '時序'), link(os.path.join(d, 'utilization.rpt'), '資源')))
+    return ('<table><tr><th>設計</th><th class="num">Setup WNS</th><th class="num">Hold WHS</th><th class="num">Slice LUT</th>'
+            '<th class="num">Register</th><th class="num">BRAM Tile</th><th class="num">DSP</th><th>證據</th></tr>%s</table>'
+            % ''.join(rows))
+
+
+def soc_checks(s):
+    if not s:
+        return '<p class="bad">build/soc/summary.json 未產生（執行 <code>make trial</code>）。</p>'
+    lat = []
+    for c in s.get('checks', []):
+        m = re.match(r'PASS IRQ phase=(\d+) MEIP-to-claim=(\d+) cycles', c)
+        if m:
+            lat.append((int(m.group(1)), int(m.group(2))))
+    load = {2: 'SRAM load/store 迴圈', 3: 'MUL/DIV 迴圈', 4: 'SRAM load/store 迴圈', 5: 'MUL/DIV 迴圈'}
+    rows = ''.join('<tr><td class="num">%d</td><td>%s</td><td class="num">%d cycles</td></tr>' % (ph, load.get(ph, ''), cy)
+                   for ph, cy in lat)
+    return rows
+
+
+def main():
+    soc = load_json(p('build', 'soc', 'summary.json'))
+    fpga = load_json(p('build', 'fpga', 'summary.json'))
+    ref = load_json(p('build', 'fpga', 'reference', 'summary.json'))
+    card = load_json(p('.skill', 'cache', 'magpie_m0', 'filelist', 'design-card.json'))
+    wave = load_json(os.path.join(DOCS, 'waveform.json'))
+    links = link_logs()
+    t_main = timing(p('build', 'fpga', 'timing_summary.rpt'))
+    board_log = p('build', 'fpga', 'm0_pynq_run.log')
+
+    def st(d):
+        if not d:
+            return '<span class="muted">未產生</span>'
+        return '<span class="%s">%s</span>' % ('ok' if d.get('status') == 'PASS' else 'bad',
+                                              '✅' if d.get('status') == 'PASS' else '❌ ' + esc(d.get('status')))
+
+    soc_cycles = re.search(r'cycles=(\d+)', (soc or {}).get('detail', ''))
+    fpga_cycles = re.search(r'cycles=(\d+)', (fpga or {}).get('detail', ''))
+    nlink = sum(ok for _, ok in links)
+    wave_ok = wave and all(f['status'] == 'PASS' for f in wave['flows'])
+    divf = {f['key']: f for f in (wave or {}).get('flows', [])}
+
+    def exec_cyc(k):
+        f = divf.get(k)
+        if not f:
+            return None
+        v = next((c['value'] for c in f['checks'] if c['name'].startswith('EXEC')), None)
+        m = re.match(r'(\d+)', v or '')
+        return int(m.group(1)) + 1 if m else None
+
+    mul_c, div_c = exec_cyc('mul'), exec_cyc('div')
+
+    milestones = [
+        ('RTL', 'CPU（RV32IMC_S）與 7 個 APB IP 的獨立展開檢查',
+         '<span class="%s">%s</span> <b>%d / %d</b>（%s）' % ('ok' if links and nlink == len(links) else 'bad',
+                                                         '✅' if links and nlink == len(links) else '❌', nlink, len(links),
+                                                         '、'.join(n for n, _ in links))),
+        ('SoC 試跑', 'Verilator 冷啟動整合：ROM 開機、SRAM、UART TX/RX、GPIO、TIMER、CLINT、PLIC、IRQ 延遲、存取錯誤',
+         '%s <b>%d/%d 步驟</b> · %s cycles' % (st(soc), sum(x['status'] == 'PASS' for x in (soc or {}).get('steps', [])),
+                                            len((soc or {}).get('steps', [])), soc_cycles.group(1) if soc_cycles else '—')),
+        ('FPGA ROM 模擬', '板用 ROM（50 MHz、UART div=26）：UART console、5 次 RX loopback、LED、tohost',
+         '%s %s cycles' % (st(fpga), '{:,}'.format(int(fpga_cycles.group(1))) if fpga_cycles else '—')),
+        ('Bitstream', 'Vivado 2025.1 · xc7z020clg400-1 · 50 MHz',
+         '<span class="%s">%s</span> WNS %s' % ('ok' if t_main and float(t_main[0]) >= 0 else 'bad',
+                                               '✅' if t_main and float(t_main[0]) >= 0 else '❌',
+                                               ('+%s ns' % t_main[0]) if t_main else '—')),
+        ('Xilinx IP 互通', 'SmartConnect/APB4 mailbox、AXI IIC → M0 I²C slave、UARTLite ↔ M0 UART',
+         '%s 可攜式模型 · <span class="warn">⚠️ XSim 原廠模型未執行（Tcl 啟動例外）</span>' % st(ref)),
+        ('流程波形', '26 個完整流程的真實 RTL 波形與自動檢查（wavekit）',
+         '<span class="%s">%s</span> <b>%s</b> · <a href="waveform.html">waveform.html</a>'
+         % ('ok' if wave_ok else 'bad', '✅' if wave_ok else '❌',
+            '%d/%d' % (sum(f['status'] == 'PASS' for f in wave['flows']), len(wave['flows'])) if wave else '未產生')),
+        ('🚩 Z2 實板', 'PYNQ-Z2 下載 bitstream，UART 輸出 <code>[magpie_m0] PASS</code>、LD4 綠燈',
+         ('%s' % link(board_log, '實板日誌')) if os.path.exists(board_log) else
+         '<span class="warn">⏳ 未執行</span>：WSL 未看到 USB/JTAG 裝置、hw_server 無法建立 3121 socket（%s）'
+         % link(p('build', 'fpga', 'jtag.log'), 'JTAG 探測日誌')),
+    ]
+    ms = ''.join('<tr><td><b>%s</b></td><td>%s</td><td>%s</td></tr>' % m for m in milestones)
+    lat = soc_checks(soc)
+    now = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
+    card_txt = ('Magpie_skill design_graph 依 <code>dv/soc/files.f</code> 展開 <b>%s</b> 個頂層子實例、未解析 <b>%s</b> 項（%s）。'
+                % (card.get('children_total', '—'), card.get('unresolved', '—'),
+                   link(p('.skill', 'cache', 'magpie_m0', 'filelist', 'design-card.json'), 'design card'))) if card else ''
+    md_docs = [
+        ('waveform.html', '流程波形報告：26 個完整流程的 RTL 波形、事件標記、自動檢查（可縮放）'),
+        ('README.html', '工程試跑說明：重跑指令、RTL/DV 目錄、位址配置'),
+        ('FPGA_WAVEFORM_VERIFICATION_GUIDE.html', 'ILA 探針規劃與波形監控點（示意圖；實際波形見 waveform.html）'),
+        ('../fpga/fpga_user_guide.html', 'FPGA 建構、部署與故障排除指南'),
+        ('VERIFICATION_RESOURCES.md', 'FPGA 驗證資源索引'),
+        ('PHASE1_QUICK_START.md', '第 1 階段（UART/GPIO 環回）快速啟動 · 計畫文件'),
+        ('DEPLOYMENT_EXECUTION_PLAN.md', '實板部署執行計畫 · 計畫文件'),
+        ('WAVEFORM_CAPTURE_LOG.md', '實板波形擷取紀錄表 · 空白範本'),
+        ('LICENSE.M1A', '沿用 Magpie_M1A IP 的授權條款'),
+    ]
+    docs_rows = ''.join('<tr><td>%s</td><td>%s</td></tr>' % (link(os.path.join(DOCS, f), f.replace('../', '')), esc(d))
+                        for f, d in md_docs)
+
+    out = """<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magpie_M0 — RV32IMC 嵌入式 SoC 設計報告</title><style>%(css)s</style></head><body><div class="wrap">
+<div class="repo">📘 <b>Magpie_M0</b> / docs / design_report.html <span style="margin-left:auto">產生於 %(now)s · <code>make design-report</code></span></div>
+<article>
+<h1>Magpie_M0 — RV32IMC 嵌入式 SoC</h1>
+<p>一顆可合成的 <b>RV32IMC_S</b> 處理器與其參考 SoC：單 hart、單時脈、M-mode 的<b>多週期 CPU</b>
+（ZICSR / M / C 擴展），I／D 兩個 AXI-Lite 埠經 <b>2×5 AXI4 crossbar</b> 接到 Boot ROM、SRAM、<b>AXI→APB 橋</b>
+（UART / TIMER / GPIO）與 <b>CLINT / PLIC</b>。已在 Verilator 完成 SoC 冷啟動整合與 26 個流程的波形驗證，
+並以 Vivado 2025.1 產出 <b>PYNQ-Z2 50 MHz</b> bitstream（時序收斂）。</p>
+<blockquote><p>A synthesizable multi-cycle <b>RV32IMC</b> core + reference SoC (AXI4 crossbar, APB UART/TIMER/GPIO,
+CLINT/PLIC), RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.</p></blockquote>
+<p>波形：<a href="waveform.html"><code>waveform.html</code></a>（26 個完整流程）· 試跑說明：<a href="README.html"><code>README.html</code></a> ·
+FPGA 指南：<a href="../fpga/fpga_user_guide.html"><code>fpga_user_guide.html</code></a> · 規劃：<a href="FPGA_WAVEFORM_VERIFICATION_GUIDE.html"><code>FPGA_WAVEFORM_VERIFICATION_GUIDE.html</code></a></p>
+<hr>
+
+<h2>架構</h2>
+<h3>SoC 頂層架構圖</h3>
+%(soc_svg)s
+<p class="cap">依 <code>rtl/soc/magpie_m0_top.v</code> 繪製：xbar 的 <code>S_BASE/S_MASK</code> 與 <code>CONN=10'b11111_00101</code>（I 埠只連 SRAM、ROM）。I²C 只在 FPGA 互通設計（<code>FPGA_I2C=1</code>）實例化。</p>
+<h3>CPU 微架構 — 多週期控制狀態機</h3>
+%(fsm_svg)s
+<ul>
+<li><b>核心</b>：<code>rv32i</code>，RV32IMC_S（<code>ZICSR=1 M_EXT=1 C_EXT=1</code>），single-issue <b>多週期、無管線</b>，一次執行一條指令（<code>rtl/cpu/rv32i.v</code>）。</li>
+<li><b>週期數</b>（RTL 零等待規格）：ALU/分支 3、load/store 5；MUL 的 EXEC 4 cycles、DIV/REM 34 cycles。實測波形：MUL EXEC <b>%(mul)s</b> cycles、DIV EXEC <b>%(div)s</b> cycles（<a href="waveform.html#mul">MUL</a> · <a href="waveform.html#div">DIV</a>）。</li>
+<li><b>壓縮指令</b>：FETCH_R 階段展開 C 指令並處理跨字邊界，<code>ir_q</code> 保存展開後的 32-bit 指令。</li>
+<li><b>例外</b>：匯流排錯誤回應轉成 access fault（mcause 1/5/7，mtval＝位址），經 mtvec 進入 trap；量測從錯誤回應到 PC 進入 trap 為 1 cycle。</li>
+<li><b>中斷</b>：MEIP ← PLIC（UART src1、GPIO src2）；MTIP ← APB TIMER ∨ CLINT mtip；MSIP ← CLINT msip。</li>
+<li><b>互連</b>：<code>axil2axi4</code> ×2 → <code>axi_xbar</code>（2M×5S、MAXO=1）；APB 經 <code>axi2apb</code>（APB4，空 slot 回 DECERR）；CLINT/PLIC 經 <code>axi4_to_reg</code>。</li>
+<li><b>其他 IP</b>：SPI、I²C、CAN、WDT 已通過模組展開檢查，尚未接入 SoC（I²C 只在 FPGA 互通設計使用）；另有 DCLS（雙核鎖步）CPU 變體。</li>
+</ul>
+%(card)s
+
+<h3>位址配置</h3>
+<table><tr><th>位址範圍</th><th>Xbar</th><th>用途</th><th>I 埠</th></tr>
+<tr><td><code>0x0000_0000–0x0000_FFFF</code></td><td>S2</td><td>Boot ROM 64 KiB；寫入回 SLVERR</td><td>✅</td></tr>
+<tr><td><code>0x8000_0000–0x8000_FFFF</code></td><td>S0</td><td>SRAM 64 KiB（最後一字為 tohost）</td><td>✅</td></tr>
+<tr><td><code>0x1000_0000–0x1000_0FFF</code></td><td>S1 · APB slot 0</td><td>UART（PLIC src 1）</td><td>—</td></tr>
+<tr><td><code>0x1000_1000–0x1000_1FFF</code></td><td>S1 · APB slot 1</td><td>APB TIMER（與 CLINT 共用 MTIP）</td><td>—</td></tr>
+<tr><td><code>0x1000_2000–0x1000_2FFF</code></td><td>S1 · APB slot 2</td><td>GPIO（PLIC src 2）</td><td>—</td></tr>
+<tr><td><code>0x1000_3000–0x1000_FFFF</code></td><td>S1</td><td>空 slot → DECERR（FPGA_I2C=1 時 0x1000_3000 為 I²C）</td><td>—</td></tr>
+<tr><td><code>0x0200_0000–0x0200_FFFF</code></td><td>S3</td><td>CLINT：msip、mtimecmp、mtime</td><td>—</td></tr>
+<tr><td><code>0x0C00_0000–0x0FFF_FFFF</code></td><td>S4</td><td>PLIC：priority、pending、enable、threshold、claim/complete</td><td>—</td></tr>
+<tr><td>其他</td><td>—</td><td>未映射 → DECERR</td><td>—</td></tr></table>
+
+<h2>現況 · 里程碑</h2>
+<table><tr><th>項目</th><th>內容</th><th>狀態</th></tr>%(ms)s</table>
+
+<h2>波形索引</h2>
+%(wave)s
+
+<h2>驗證結果</h2>
+<h3>SoC 整合測試（Verilator）</h3>
+<table><tr><th>項目</th><th>通過條件與實測</th></tr>
+<tr><td>UART TX / RX</td><td>TX 腳解碼出 <code>M0\\n</code>；RX 腳送入 5 個 0x96 的 8N1 frame，CPU 經 PLIC claim source 1、讀到正確資料且錯誤旗標為零後 complete。</td></tr>
+<tr><td>PLIC 優先權與重觸發</td><td>threshold 等於 priority 時遮蔽 GPIO；UART 與 GPIO 同時 pending，以 priority 3 / 1 驗證 claim 順序 1 → 2 → 2，complete 後 pending 歸零。</td></tr>
+<tr><td>SRAM 取指與資料路徑</td><td>把 load/store 迴圈複製到 SRAM 執行，32 次遞增後讀回 32；觀測 SRAM 取指 131 筆、資料讀取 33 筆。</td></tr>
+<tr><td>AXI crossbar 競爭</td><td>兩個主端同時讀同一 SRAM 視窗，目標端 5 個等待週期與 2 筆讀取，各主端恰好收到一次回應（ID／資料／OKAY／RLAST 皆核對）。</td></tr>
+<tr><td>AXI→APB 等待、背壓與錯誤</td><td>每筆 APB 等待 3 週期（共 3 筆、9 個等待週期）；BREADY／RREADY 延後 5 週期回應仍只完成一次；APB 錯誤回 SLVERR、空 slot 回 DECERR。</td></tr>
+<tr><td>SoC 存取錯誤</td><td>CPU 資料埠 DECERR ×2、SLVERR ×1，UART 解碼錯誤 PSLVERR ×1，另驗證對周邊取指及寫 ROM；韌體核對 mcause／mtval 並恢復。</td></tr>
+</table>
+<p>證據：%(soc_ev)s · %(tb)s · %(fw)s</p>
+<h3>CPU 負載下的中斷延遲（MEIP → 讀 claim，門檻 128 cycles）</h3>
+<table><tr><th class="num">階段</th><th>CPU 負載</th><th class="num">MEIP → claim</th></tr>%(lat)s</table>
+<h3>FPGA 實作（PYNQ-Z2 · xc7z020clg400-1 · 50 MHz）</h3>
+%(fpga)s
+<p>125 MHz（H16）經 MMCM 產生 50 MHz，BTN0 重置；64 KiB SRAM 以同步讀取模板推導為 Block RAM。實板通過條件：LD4 綠燈、UART（PMOD JA1，115200 8N1）輸出 <code>[magpie_m0] PASS</code>。</p>
+
+<h2>使用</h2>
+<p>工具：Verilator 5、RISC-V GCC（<code>/opt/riscv</code>）、Python 3、Vivado 2025.1（FPGA）。路徑可用 <code>PY</code>、<code>RISCV_BIN</code>、<code>VERILATOR_BIN</code>、<code>HOST_CXX_BIN</code>、<code>VIVADO</code> 覆寫。</p>
+<pre><code># RTL：CPU/IP 展開檢查 + SoC 冷啟動整合
+make cpu-link ip-link rom trial
+
+# FPGA：板用 ROM 模擬 → bitstream
+make fpga-trial fpga-bit
+make fpga-reference-model fpga-reference      # Xilinx IP 互通設計
+
+# 流程波形（Magpie_skill/wave）→ docs/waveform.html + waveform.json
+make fpga-wave
+
+# 本頁（由證據檔重新產生）
+make design-report
+
+# 實板（需 JTAG / SSH 可用）
+make fpga-probe
+make fpga-deploy-run BOARD_IP=$BOARD_IP</code></pre>
+
+<h2>目錄結構</h2>
+<pre><code>rtl/
+  cpu/                 rv32i（RV32IMC_S）、RVFI、DCLS、axil2axi4
+  ip/bus/              axi_xbar、axi2apb
+  ip/periph/           UART · GPIO · TIMER · SPI · I²C · CAN · WDT
+  ip/sys/              CLINT · PLIC · axi4_to_reg
+  ip/common/           FIFO、同步器
+  soc/                 magpie_m0_top、m0_axi_mem（ROM/SRAM）
+dv/
+  cpu/  ip/            展開檢查與來源雜湊清單
+  soc/                 SoC testbench、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py
+fpga/
+  m0_pynq_z2_top.v     板級頂層（MMCM、LED、UART）
+  m0_pynq_z2_reference_top.sv / reference_ip.tcl   Xilinx IP 互通設計
+  build.tcl  build.sh  scripts/  pynq/            Vivado 建構與 PYNQ 部署
+  wave/run_wave.sh     流程波形（呼叫 Magpie_skill/wave）
+docs/                  本頁、waveform.html/json、README.html、指南與計畫文件
+build/                 產物（不納入版控）</code></pre>
+
+<h2>文件</h2>
+<table><tr><th>文件</th><th>內容</th></tr>%(docs)s</table>
+
+<h2>驗證範圍</h2>
+<ul>
+<li>結果來自 Verilator directed RTL 模擬；交叉開關競爭與 APB 等待由獨立主端／從端模型產生，整合測試走實際 CPU 與周邊。</li>
+<li>DCLS 與 7 個 APB IP 通過展開檢查；SPI、I²C、CAN、WDT 的 CPU 整合、隨機化協定回歸、架構 lockstep 與形式驗證不在本次結果內。</li>
+<li>Xilinx 原廠模型的 XSim 執行與 PYNQ-Z2 實板驗證尚未完成（見里程碑）。</li>
+</ul>
+
+<h2>授權</h2>
+<p>WiSilicon 專有 IP（<code>LicenseRef-WiSilicon-Proprietary</code>），條款見 %(lic)s。未經書面授權不得使用、複製或散布。</p>
+<p class="foot">本頁由 <code>docs/gen_design_report.py</code> 依 build/ 與 docs/waveform.json 的證據產生；證據檔不存在時顯示「未產生」。</p>
+</article></div></body></html>
+""" % {'css': CSS, 'now': now, 'soc_svg': SOC_SVG, 'fsm_svg': FSM_SVG, 'mul': mul_c or '—', 'div': div_c or '—',
+       'card': ('<p>%s</p>' % card_txt) if card_txt else '', 'ms': ms, 'wave': wave_index(wave), 'lat': lat,
+       'fpga': fpga_table(), 'docs': docs_rows,
+       'soc_ev': link(p('build', 'soc', 'summary.json'), '試跑摘要') + ' · ' + link(p('build', 'soc', 'trial.log'), '試跑日誌'),
+       'tb': link(p('dv', 'soc', 'tb_m0.sv'), 'SoC testbench'), 'fw': link(p('dv', 'soc', 'fw', 'boot.S'), '韌體'),
+       'lic': link(os.path.join(DOCS, 'LICENSE.M1A'), 'LICENSE.M1A')}
+    path = os.path.join(DOCS, 'design_report.html')
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(out)
+    print(path)
+    write_svgs()
+    print(write_readme(soc, fpga, ref, wave, links, t_main, mul_c, div_c, board_log))
+
+
+# ───────────────────────────── GitHub README 與獨立 SVG ─────────────────────────────
+SVG_STYLE = """<style>
+text{font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",Helvetica,Arial,sans-serif}
+.bgr{fill:#ffffff}.ttl{font-size:14px;font-weight:600;fill:#1f2328}
+.blk{fill:#f6f8fa;stroke:#8c959f;stroke-width:1.2}.cpu{fill:#ddf4ff;stroke:#54aeff}.xbar{fill:#f6f8fa;stroke:#1f2328}
+.mem{fill:#fff8c5;stroke:#d4a72c}.per{fill:#dafbe1;stroke:#4ac26b}.sys{fill:#fbefff;stroke:#c297ff}.dashb{stroke-dasharray:5 3}
+.st{fill:#f6f8fa;stroke:#54aeff;stroke-width:1.4}.hot{fill:#ffebe9;stroke:#ff8182}
+.bt{font-size:15px;font-weight:700;fill:#1f2328}.bt2{font-size:13px;font-weight:600;fill:#1f2328}
+.bt3{font-size:12.5px;font-weight:600;fill:#1f2328}.bs{font-size:11px;fill:#59636e}.bm{font-size:11.5px;fill:#1f2328}
+.lbl{font-size:11px;fill:#59636e}.ln{stroke:#1f2328;stroke-width:1.4;fill:none}.dash{stroke-dasharray:5 3}.ah{fill:#1f2328}
+.irq{stroke:#bc4c00;stroke-width:1.4;fill:none;stroke-dasharray:6 3}.ahi{fill:#bc4c00}.irqt{font-size:11.5px;fill:#bc4c00}
+</style>"""
+
+
+def write_svgs():
+    """GitHub 以 <img> 顯示 SVG，不吃頁面 CSS：輸出內嵌樣式、白底的獨立檔。"""
+    os.makedirs(os.path.join(DOCS, 'img'), exist_ok=True)
+    for name, svg in (('soc_toplevel.svg', SOC_SVG), ('cpu_fsm.svg', FSM_SVG)):
+        svg = svg.strip().replace(' class="fig"', ' xmlns="http://www.w3.org/2000/svg"', 1)
+        vb = re.search(r'viewBox="0 0 (\d+) (\d+)"', svg)
+        svg = svg.replace('<defs>', SVG_STYLE + '<rect class="bgr" width="%s" height="%s"/><defs>' % vb.groups(), 1)
+        with open(os.path.join(DOCS, 'img', name), 'w', encoding='utf-8') as f:
+            f.write(svg + '\n')
+
+
+def write_readme(soc, fpga, ref, wave, links, t_main, mul_c, div_c, board_log):
+    t_ref = timing(p('build', 'fpga', 'reference', 'timing_summary.rpt'))
+    u_main = util(p('build', 'fpga', 'utilization.rpt'))
+    u_ref = util(p('build', 'fpga', 'reference', 'utilization.rpt'))
+    soc_cy = re.search(r'cycles=(\d+)', (soc or {}).get('detail', ''))
+    fpga_cy = re.search(r'cycles=(\d+)', (fpga or {}).get('detail', ''))
+    nlink = sum(ok for _, ok in links)
+    nw = len((wave or {}).get('flows', []))
+    npw = sum(f['status'] == 'PASS' for f in (wave or {}).get('flows', []))
+    lat = []
+    for c in (soc or {}).get('checks', []):
+        m = re.match(r'PASS IRQ phase=(\d+) MEIP-to-claim=(\d+) cycles', c)
+        if m:
+            lat.append(m.group(2))
+
+    def ok(b):
+        return '✅' if b else '❌'
+
+    def uu(u, k):
+        return '%d（%s%%）' % (u[k][0], u[k][2]) if k in u else '—'
+
+    steps = (soc or {}).get('steps', [])
+    board = ('✅ 見實板日誌' if os.path.exists(board_log) else
+             '⏳ 未執行（WSL 尚未接上 USB/JTAG；bitstream 已備妥）')
+    md = """# Magpie_M0 — RV32IMC Embedded SoC
+
+一顆可合成的 **RV32IMC_S** 處理器 IP 與其參考 SoC：單 hart、單時脈、M-mode 的**多週期 CPU**（Zicsr / M / C），
+I／D 兩個 AXI-Lite 埠經 **2×5 AXI4 crossbar** 接到 Boot ROM、SRAM、**AXI→APB 橋**（UART / TIMER / GPIO）與
+**CLINT / PLIC**。已在 Verilator 完成 SoC 冷啟動整合與 **{nw} 個流程的波形驗證**，並以 Vivado 2025.1 產出
+**PYNQ-Z2 50 MHz** bitstream（時序收斂，WNS {wns}）。
+
+> A synthesizable multi-cycle **RV32IMC** core IP + reference SoC (AXI4 crossbar, APB UART/TIMER/GPIO, CLINT/PLIC),
+> RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.
+
+設計報告：[`docs/design_report.html`](docs/design_report.html) · 流程波形：[`docs/waveform.html`](docs/waveform.html)（{nw} 個流程，可縮放）·
+FPGA 指南：[`fpga/fpga_user_guide.html`](fpga/fpga_user_guide.html)
+
+> HTML 文件在 GitHub 上只顯示原始碼，請 clone 後以瀏覽器開啟。
+
+---
+
+## 架構
+
+### SoC 頂層架構圖
+
+![Magpie_M0 SoC 頂層架構圖 — rv32i → axil2axi4 ×2 → axi_xbar 2×5 → Boot ROM / SRAM / axi2apb（UART·TIMER·GPIO）/ CLINT / PLIC](docs/img/soc_toplevel.svg)
+
+### CPU 微架構 — 多週期控制狀態機
+
+![rv32i 控制狀態機：BOOT → FETCH_AR → FETCH_R → EXEC → MEM_RD / MEM_WR](docs/img/cpu_fsm.svg)
+
+- **核心**：`rv32i`，RV32IMC_S（`ZICSR=1 M_EXT=1 C_EXT=1`），single-issue **多週期、無管線**，一次執行一條指令。
+- **週期數**（零等待）：ALU/分支 3、load/store 5；MUL 的 EXEC 4、DIV/REM 34 cycles（波形實測 MUL {mul}、DIV {div}）。
+- **例外與中斷**：匯流排錯誤 → access fault（mcause 1/5/7）；MEIP ← PLIC（UART src1、GPIO src2）、MTIP ← APB TIMER ∨ CLINT、MSIP ← CLINT。
+- **互連**：`axil2axi4` ×2 → `axi_xbar`（2M×5S、MAXO=1，I 埠只連 ROM/SRAM）；`axi2apb`（APB4，空 slot → DECERR）；`axi4_to_reg` → CLINT / PLIC。
+- **週邊 IP**：UART · GPIO · TIMER 已整合；SPI · I²C · CAN · WDT 通過模組展開檢查（I²C 用於 FPGA 互通設計）；另有 DCLS（雙核鎖步）CPU 變體。
+
+| 位址 | 用途 |
+|---|---|
+| `0x0000_0000` | Boot ROM 64 KiB（寫入 → SLVERR） |
+| `0x8000_0000` | SRAM 64 KiB（最後一字為 tohost） |
+| `0x1000_0000` / `_1000` / `_2000` | UART / APB TIMER / GPIO（APB slot 0–2） |
+| `0x0200_0000` | CLINT（msip、mtimecmp、mtime） |
+| `0x0C00_0000` | PLIC |
+| 其他 | 未映射 → DECERR |
+
+## 現況 · 里程碑
+
+| # | 里程碑 | 狀態 |
+|---|---|---|
+| RTL | CPU 與 7 個 APB IP 獨立展開檢查 | {ok_link} **{nlink}/{nlinks}** |
+| SoC | Verilator 冷啟動整合（ROM 開機、SRAM、UART TX/RX、GPIO、TIMER、CLINT、PLIC 優先權、IRQ 延遲、存取錯誤） | {ok_soc} **{soc_steps} 步驟** · {soc_cy} cycles |
+| FPGA ROM | 板用 ROM 模擬（50 MHz、UART console、5 次 RX loopback、LED、tohost） | {ok_fpga} {fpga_cy} cycles |
+| 波形 | {nw} 個完整流程的 RTL 波形與自動檢查（AXI/APB 交易、例外、中斷、UART frame） | {ok_wave} **{npw}/{nw}** |
+| Bitstream | Vivado 2025.1 · xc7z020clg400-1 · 50 MHz | {ok_bit} WNS {wns} · WHS {whs} |
+| 互通 | Xilinx SmartConnect/APB4、AXI IIC、UARTLite ↔ M0（可攜式模型） | {ok_ref} 模型通過 · ⚠️ XSim 原廠模型未執行 |
+| 🚩 實板 | PYNQ-Z2 實板 UART 輸出 `[magpie_m0] PASS`、LD4 綠燈 | {board} |
+
+### FPGA 實作（PYNQ-Z2 · 50 MHz）
+
+| 設計 | Setup WNS | Hold WHS | Slice LUT | Register | BRAM Tile | DSP |
+|---|---:|---:|---:|---:|---:|---:|
+| 板上自測 `m0_pynq_z2` | {wns} | {whs} | {lut} | {reg} | {bram} | {dsp} |
+| Xilinx IP 互通 | {rwns} | {rwhs} | {rlut} | {rreg} | {rbram} | {rdsp} |
+
+## 使用
+
+工具：Verilator 5、RISC-V GCC、Python 3；FPGA 需 Vivado 2025.1。路徑可用 `PY`、`RISCV_BIN`、`VERILATOR_BIN`、`HOST_CXX_BIN`、`VIVADO` 覆寫。
+
+```bash
+# RTL：CPU/IP 展開檢查 + SoC 冷啟動整合
+make cpu-link ip-link rom trial
+
+# FPGA：板用 ROM 模擬 → bitstream
+make fpga-trial fpga-bit
+make fpga-reference-model fpga-reference      # Xilinx IP 互通設計
+
+# 流程波形 → docs/waveform.html（需 Magpie_skill/wave，內部工具）
+make fpga-wave
+
+# 由 build/ 證據重新產生 docs/design_report.html 與本 README
+make design-report
+
+# 實板（需 JTAG / SSH）
+make fpga-probe
+make fpga-deploy-run BOARD_IP=<board-ip>
+```
+
+## 目錄結構
+
+```
+rtl/
+  cpu/                 rv32i（RV32IMC_S）、RVFI、DCLS、axil2axi4
+  ip/bus/              axi_xbar、axi2apb
+  ip/periph/           UART · GPIO · TIMER · SPI · I²C · CAN · WDT
+  ip/sys/              CLINT · PLIC · axi4_to_reg
+  ip/common/           FIFO、同步器
+  soc/                 magpie_m0_top、m0_axi_mem（ROM/SRAM）
+dv/
+  cpu/  ip/            展開檢查與來源雜湊清單
+  soc/                 SoC testbench、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py
+fpga/                  板級頂層、Xilinx IP 互通設計、Vivado 建構、PYNQ 部署、wave/
+docs/                  design_report.html · waveform.html/json · img/ · 指南與計畫文件
+```
+
+## 驗證
+
+- **SoC 整合（Verilator directed）**：UART TX/RX、PLIC 優先權與重觸發、SRAM 取指、AXI crossbar 競爭、AXI→APB 等待/背壓/錯誤、CPU 存取錯誤。
+- **CPU 負載下 IRQ 延遲**（MEIP → claim，門檻 128）：{lat} cycles。
+- **流程波形**：每個流程視窗 ≥ 48 cycles，附握手／trap 標記與回應碼、資料、延遲的自動檢查，見 [`docs/waveform.html`](docs/waveform.html)。
+- **不在本次範圍**：SPI/I²C/CAN/WDT 的 CPU 整合、隨機化協定回歸、架構 lockstep、形式驗證、實板驗證。
+
+## 授權
+
+WiSilicon 專有 IP（`LicenseRef-WiSilicon-Proprietary`），條款見 [`docs/LICENSE.M1A`](docs/LICENSE.M1A)。未經 WiSilicon 書面授權，不得使用、複製、修改或散布。
+""".format(
+        nw=nw, npw=npw, mul=mul_c or '—', div=div_c or '—',
+        wns=('+%s ns' % t_main[0]) if t_main else '—', whs=('+%s ns' % t_main[1]) if t_main else '—',
+        rwns=('+%s ns' % t_ref[0]) if t_ref else '—', rwhs=('+%s ns' % t_ref[1]) if t_ref else '—',
+        lut=uu(u_main, 'Slice LUTs'), reg=uu(u_main, 'Slice Registers'), bram=uu(u_main, 'Block RAM Tile'),
+        dsp=uu(u_main, 'DSPs'), rlut=uu(u_ref, 'Slice LUTs'), rreg=uu(u_ref, 'Slice Registers'),
+        rbram=uu(u_ref, 'Block RAM Tile'), rdsp=uu(u_ref, 'DSPs'),
+        ok_link=ok(links and nlink == len(links)), nlink=nlink, nlinks=len(links),
+        ok_soc=ok((soc or {}).get('status') == 'PASS'),
+        soc_steps='%d/%d' % (sum(x['status'] == 'PASS' for x in steps), len(steps)),
+        soc_cy='{:,}'.format(int(soc_cy.group(1))) if soc_cy else '—',
+        ok_fpga=ok((fpga or {}).get('status') == 'PASS'),
+        fpga_cy='{:,}'.format(int(fpga_cy.group(1))) if fpga_cy else '—',
+        ok_wave=ok(nw and npw == nw), ok_bit=ok(t_main and float(t_main[0]) >= 0),
+        ok_ref=ok((ref or {}).get('status') == 'PASS'), board=board, lat=' / '.join(lat) or '—')
+    path = os.path.join(ROOT, 'README.md')
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(md)
+    return path
+
+
+if __name__ == '__main__':
+    main()

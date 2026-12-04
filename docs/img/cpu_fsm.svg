@@ -1,0 +1,29 @@
+<svg viewBox="0 0 980 252" role="img" aria-label="rv32i 控制狀態機：BOOT → FETCH_AR → FETCH_R → EXEC → MEM_RD 或 MEM_WR → FETCH_AR，另有 DEBUG 與 HALT" xmlns="http://www.w3.org/2000/svg">
+<style>
+text{font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",Helvetica,Arial,sans-serif}
+.bgr{fill:#ffffff}.ttl{font-size:14px;font-weight:600;fill:#1f2328}
+.blk{fill:#f6f8fa;stroke:#8c959f;stroke-width:1.2}.cpu{fill:#ddf4ff;stroke:#54aeff}.xbar{fill:#f6f8fa;stroke:#1f2328}
+.mem{fill:#fff8c5;stroke:#d4a72c}.per{fill:#dafbe1;stroke:#4ac26b}.sys{fill:#fbefff;stroke:#c297ff}.dashb{stroke-dasharray:5 3}
+.st{fill:#f6f8fa;stroke:#54aeff;stroke-width:1.4}.hot{fill:#ffebe9;stroke:#ff8182}
+.bt{font-size:15px;font-weight:700;fill:#1f2328}.bt2{font-size:13px;font-weight:600;fill:#1f2328}
+.bt3{font-size:12.5px;font-weight:600;fill:#1f2328}.bs{font-size:11px;fill:#59636e}.bm{font-size:11.5px;fill:#1f2328}
+.lbl{font-size:11px;fill:#59636e}.ln{stroke:#1f2328;stroke-width:1.4;fill:none}.dash{stroke-dasharray:5 3}.ah{fill:#1f2328}
+.irq{stroke:#bc4c00;stroke-width:1.4;fill:none;stroke-dasharray:6 3}.ahi{fill:#bc4c00}.irqt{font-size:11.5px;fill:#bc4c00}
+</style><rect class="bgr" width="980" height="252"/><defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect x="20" y="70" width="110" height="50" rx="25" class="st"/><text x="75" y="100" class="bt2" text-anchor="middle">BOOT</text>
+<rect x="180" y="70" width="140" height="50" rx="25" class="st"/><text x="250" y="92" class="bt2" text-anchor="middle">FETCH_AR</text><text x="250" y="108" class="bs" text-anchor="middle">I 埠 AR</text>
+<rect x="370" y="70" width="140" height="50" rx="25" class="st"/><text x="440" y="92" class="bt2" text-anchor="middle">FETCH_R</text><text x="440" y="108" class="bs" text-anchor="middle">指令回傳 · C 展開</text>
+<rect x="560" y="70" width="150" height="50" rx="25" class="st hot"/><text x="635" y="92" class="bt2" text-anchor="middle">EXEC</text><text x="635" y="108" class="bs" text-anchor="middle">ALU · 分支 · CSR · M</text>
+<rect x="780" y="20" width="160" height="46" rx="23" class="st"/><text x="860" y="41" class="bt2" text-anchor="middle">MEM_RD</text><text x="860" y="57" class="bs" text-anchor="middle">D 埠 AR → R</text>
+<rect x="780" y="124" width="160" height="46" rx="23" class="st"/><text x="860" y="145" class="bt2" text-anchor="middle">MEM_WR</text><text x="860" y="161" class="bs" text-anchor="middle">D 埠 AW/W → B</text>
+<line x1="130" y1="95" x2="178" y2="95" class="ln" marker-end="url(#fa)"/>
+<line x1="320" y1="95" x2="368" y2="95" class="ln" marker-end="url(#fa)"/>
+<line x1="510" y1="95" x2="558" y2="95" class="ln" marker-end="url(#fa)"/>
+<line x1="710" y1="85" x2="778" y2="48" class="ln" marker-end="url(#fa)"/><text x="742" y="58" class="lbl">load</text>
+<line x1="710" y1="105" x2="778" y2="142" class="ln" marker-end="url(#fa)"/><text x="742" y="138" class="lbl">store</text>
+<path d="M635,120 L635,180 L268,180 L268,122" class="ln" marker-end="url(#fa)"/><text x="450" y="174" class="lbl" text-anchor="middle">ALU / 分支 / 跳躍 / CSR：EXEC 即 retire</text>
+<path d="M940,43 L962,43 L962,222 L232,222 L232,122" class="ln" marker-end="url(#fa)"/>
+<path d="M940,147 L962,147" class="ln"/>
+<text x="600" y="240" class="lbl" text-anchor="middle">load 於 R 回應、store 於 B 回應時 retire；錯誤回應 → access fault → mtvec</text>
+<rect x="20" y="150" width="160" height="56" rx="8" class="blk"/><text x="100" y="172" class="bs" text-anchor="middle">另有 DEBUG（debug mode）</text><text x="100" y="190" class="bs" text-anchor="middle">與 HALT（halt_cause_o）</text>
+</svg>

@@ -1,87 +1,249 @@
-<!doctype html>
-<html lang="zh-Hant">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Magpie M0 設計與驗證報告</title>
-  <style>
-    body { margin: 2rem auto; max-width: 68rem; padding: 0 1rem; font: 1rem/1.65 system-ui, sans-serif; color: #182335; }
-    h1, h2 { line-height: 1.25; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: .5rem .65rem; text-align: left; vertical-align: top; border-bottom: 1px solid #c7d2df; }
-    th { background: #edf2f7; }
-    pre { padding: 1rem; overflow-x: auto; background: #edf2f7; }
-    a { color: #175390; }
-  </style>
-</head>
-<body>
-  <h1>Magpie M0 設計與驗證報告</h1>
-  <p>本次 Verilator RTL 試跑 <strong>5/5 步驟通過</strong>。擴充後的冷啟動測試在 <strong>3,691 週期</strong>完成，涵蓋 UART 接收中斷、PLIC 優先權與重新掛起、CPU 存取錯誤、AXI 競爭與背壓，以及 APB 等待狀態。此週期數包含新增的韌體、UART 序列資料與測量階段。<a href="../build/soc/summary.json">機器可讀摘要</a> · <a href="../build/soc/trial.log">完整試跑日誌</a></p>
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magpie_M0 — RV32IMC 嵌入式 SoC 設計報告</title><style>
+:root{color-scheme:light;--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--border:#d1d9e0;--subtle:#f6f8fa;--link:#0969da;
+--ok:#1a7f37;--bad:#cf222e;--warn:#9a6700;--blk:#f6f8fa;--blkb:#8c959f;--cpu:#ddf4ff;--cpub:#54aeff;--mem:#fff8c5;--memb:#d4a72c;
+--per:#dafbe1;--perb:#4ac26b;--sys:#fbefff;--sysb:#c297ff;--irq:#bc4c00;--hot:#ffebe9;--hotb:#ff8182}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--border:#3d444d;
+--subtle:#151b23;--link:#4493f8;--ok:#3fb950;--bad:#f85149;--warn:#d29922;--blk:#151b23;--blkb:#656c76;--cpu:#0c2d6b;
+--cpub:#388bfd;--mem:#3b2e00;--memb:#bb8009;--per:#033a16;--perb:#2ea043;--sys:#2b1a46;--sysb:#8957e5;--irq:#f0883e;
+--hot:#4c1d1d;--hotb:#da3633}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","Microsoft JhengHei",Helvetica,Arial,sans-serif}
+.wrap{max-width:1012px;margin:0 auto;padding:32px 24px 64px}
+.repo{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);border:1px solid var(--border);border-radius:6px 6px 0 0;
+padding:10px 16px;background:var(--subtle)}
+.repo b{color:var(--fg)}
+article{border:1px solid var(--border);border-top:0;border-radius:0 0 6px 6px;padding:32px 40px}
+h1,h2{border-bottom:1px solid var(--border);padding-bottom:.3em;margin:1.5em 0 16px;line-height:1.25}
+h1{font-size:2em;margin-top:0}h2{font-size:1.5em}h3{font-size:1.25em;margin:1.5em 0 12px}
+p,ul,table,pre,blockquote{margin:0 0 16px}ul{padding-left:2em}li+li{margin-top:.25em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code{font:85% ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:rgba(129,139,152,.15);padding:.2em .4em;border-radius:6px}
+pre{background:var(--subtle);border-radius:6px;padding:16px;overflow:auto;font:85%/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre code{background:none;padding:0;font-size:100%}
+blockquote{color:var(--muted);border-left:.25em solid var(--border);padding:0 1em}
+hr{height:.25em;border:0;background:var(--border);margin:24px 0}
+table{border-collapse:collapse;display:block;width:max-content;max-width:100%;overflow:auto;font-size:14px}
+th,td{border:1px solid var(--border);padding:6px 13px;vertical-align:top}th{font-weight:600;background:var(--subtle)}
+tr:nth-child(2n) td{background:var(--subtle)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.ok,td.bad{white-space:nowrap}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}.warn{color:var(--warn);font-weight:600}.muted{color:var(--muted)}
+.fig{width:100%;height:auto;display:block;margin:8px 0 16px;font-family:-apple-system,"Segoe UI","Noto Sans TC",sans-serif}
+.fig .ttl{font-size:14px;font-weight:600;fill:var(--fg)}
+.fig .blk{fill:var(--blk);stroke:var(--blkb);stroke-width:1.2}.fig .cpu{fill:var(--cpu);stroke:var(--cpub)}
+.fig .xbar{fill:var(--subtle);stroke:var(--fg)}.fig .mem{fill:var(--mem);stroke:var(--memb)}.fig .per{fill:var(--per);stroke:var(--perb)}
+.fig .sys{fill:var(--sys);stroke:var(--sysb)}.fig .dashb{stroke-dasharray:5 3}
+.fig .st{fill:var(--blk);stroke:var(--cpub);stroke-width:1.4}.fig .hot{fill:var(--hot);stroke:var(--hotb)}
+.fig .bt{font-size:15px;font-weight:700;fill:var(--fg)}.fig .bt2{font-size:13px;font-weight:600;fill:var(--fg)}
+.fig .bt3{font-size:12.5px;font-weight:600;fill:var(--fg)}.fig .bs{font-size:11px;fill:var(--muted)}
+.fig .bm{font-size:11.5px;fill:var(--fg)}.fig .lbl{font-size:11px;fill:var(--muted)}
+.fig .ln{stroke:var(--fg);stroke-width:1.4;fill:none}.fig .dash{stroke-dasharray:5 3}.fig .ah{fill:var(--fg)}
+.fig .irq{stroke:var(--irq);stroke-width:1.4;fill:none;stroke-dasharray:6 3}.fig .ahi{fill:var(--irq)}
+.fig .irqt{font-size:11.5px;fill:var(--irq)}
+.cap{color:var(--muted);font-size:13px;margin:-8px 0 16px}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:2em;border:1px solid var(--border);margin-right:4px}
+.foot{color:var(--muted);font-size:12px;margin-top:24px}
+</style></head><body><div class="wrap">
+<div class="repo">📘 <b>Magpie_M0</b> / docs / design_report.html <span style="margin-left:auto">產生於 2026-12-04 13:28 · <code>make design-report</code></span></div>
+<article>
+<h1>Magpie_M0 — RV32IMC 嵌入式 SoC</h1>
+<p>一顆可合成的 <b>RV32IMC_S</b> 處理器與其參考 SoC：單 hart、單時脈、M-mode 的<b>多週期 CPU</b>
+（ZICSR / M / C 擴展），I／D 兩個 AXI-Lite 埠經 <b>2×5 AXI4 crossbar</b> 接到 Boot ROM、SRAM、<b>AXI→APB 橋</b>
+（UART / TIMER / GPIO）與 <b>CLINT / PLIC</b>。已在 Verilator 完成 SoC 冷啟動整合與 26 個流程的波形驗證，
+並以 Vivado 2025.1 產出 <b>PYNQ-Z2 50 MHz</b> bitstream（時序收斂）。</p>
+<blockquote><p>A synthesizable multi-cycle <b>RV32IMC</b> core + reference SoC (AXI4 crossbar, APB UART/TIMER/GPIO,
+CLINT/PLIC), RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.</p></blockquote>
+<p>波形：<a href="waveform.html"><code>waveform.html</code></a>（26 個完整流程）· 試跑說明：<a href="README.html"><code>README.html</code></a> ·
+FPGA 指南：<a href="../fpga/fpga_user_guide.html"><code>fpga_user_guide.html</code></a> · 規劃：<a href="FPGA_WAVEFORM_VERIFICATION_GUIDE.html"><code>FPGA_WAVEFORM_VERIFICATION_GUIDE.html</code></a></p>
+<hr>
 
-  <h2>設計組態</h2>
-  <p><code>magpie_m0_top</code> 使用單 hart、單時脈、M-mode 的 RV32IMC_S，設定 <code>ZICSR=1</code>、<code>M_EXT=1</code>、<code>C_EXT=1</code>。CPU 指令與資料埠各經 AXI-Lite 轉 AXI4 介面接上 crossbar。指令埠可存取 ROM 與 SRAM；資料埠也可經 AXI-to-APB 存取 UART、Timer、GPIO，或經 AXI4 暫存器橋接存取 CLINT 與 PLIC。UART 與 GPIO 分別使用 PLIC source 1、2；CLINT 與 APB Timer 的計時中斷合併到 MTIP。<a href="README.html">位址表與資料路徑</a> · <a href="../dv/soc/files.f">SoC RTL 清單</a></p>
-  <p>Magpie_skill 依 M0 的 filelist 展開 <strong>14 個頂層子實例</strong>，未解析項目為 <strong>0</strong>。驗證案例參考 Magpie_M1A <code>fd07abf</code> 的 UART 串接、AXI/APB BFM 與 IRQ 延遲測試，並採用 Magpie_skill 的設計索引和證據路徑做法。<a href="../.skill/project.yaml">專案設定</a> · <a href="../.skill/cache/magpie_m0/filelist/design-card.json">Design card</a></p>
+<h2>架構</h2>
+<h3>SoC 頂層架構圖</h3>
 
-  <h2>測試與結果</h2>
-  <table>
-    <thead><tr><th scope="col">項目</th><th scope="col">通過條件與實測</th><th scope="col">測試來源</th></tr></thead>
-    <tbody>
-      <tr><th scope="row">UART TX / RX</th><td>Testbench 在 TX 腳解碼出 <code>M0\n</code>，並從 RX 腳送入五個 <code>0x96</code> 的 8N1 frame。CPU 透過 PLIC claim source 1、讀取正確資料且錯誤旗標為零，再寫 complete。韌體檢查各階段結束後 pending 清除。</td><td><a href="../dv/soc/tb_m0.sv">SoC testbench</a> · <a href="../dv/soc/fw/boot.S">韌體</a></td></tr>
-      <tr><th scope="row">PLIC 優先權與重觸發</th><td>確認與 priority 相同的 threshold 會遮蔽 GPIO。UART 與 GPIO 同時 pending 時，使用 priority 3 與 1 驗證 claim 順序為 <code>1 → 2 → 2</code>。第一次 complete GPIO 時保留來源高電位，第二次 claim 後清除來源並確認 pending 歸零。</td><td><a href="../dv/soc/fw/boot.S">韌體</a></td></tr>
-      <tr><th scope="row">SRAM 取指與資料路徑</th><td>CPU 將 load/store 迴圈由 ROM 複製到 SRAM 執行，確認 32 次遞增後讀回 32。監測到 SRAM 取指 131 筆、該資料位址讀取 33 筆，含迴圈返回後的讀回。</td><td><a href="../dv/soc/tb_m0.sv">SoC testbench</a> · <a href="../dv/soc/fw/boot.S">韌體</a></td></tr>
-      <tr><th scope="row">AXI crossbar 競爭</th><td>兩個測試主端同時讀同一 SRAM 視窗。目標端觀測到 5 個等待週期與 2 筆讀取。各主端恰好收到一次回應，並核對 ID、資料、<code>OKAY</code> 與 <code>RLAST</code>。</td><td><a href="../dv/soc/tb_m0_xbar.sv">Crossbar testbench</a></td></tr>
-      <tr><th scope="row">AXI-to-APB 等待、背壓與錯誤</th><td>每筆 APB 存取等待 3 週期，合計 3 次完成、9 個等待週期。檢查等待期間請求穩定、byte strobe 與讀回資料正確。AXI <code>BREADY</code> 和 <code>RREADY</code> 各延後 5 週期，回應維持有效且只完成一次。APB 錯誤回 <code>SLVERR</code>，空 slot 回 <code>DECERR</code> 且未完成任何額外 APB 存取。</td><td><a href="../dv/soc/tb_m0_bridge.sv">Bridge testbench</a></td></tr>
-      <tr><th scope="row">SoC 存取錯誤</th><td>實際 CPU 資料埠觀測到兩次 <code>DECERR</code> 和一次 <code>SLVERR</code>，UART 解碼錯誤產生一次 <code>PSLVERR</code>。另驗證對周邊取指及對 ROM 寫入。韌體逐筆核對 <code>mcause</code>、<code>mtval</code> 並從預期位置恢復。</td><td><a href="../dv/soc/tb_m0.sv">SoC testbench</a> · <a href="../dv/soc/fw/boot.S">韌體</a></td></tr>
-    </tbody>
-  </table>
+<svg viewBox="0 0 980 520" role="img" aria-label="Magpie_M0 SoC 頂層架構圖：RV32IMC_S 的 I/D 兩個 AXI-Lite 埠經 axil2axi4 接上 2×5 axi_xbar，再到 SRAM、APB 橋（UART/TIMER/GPIO）、BootROM、CLINT、PLIC" class="fig">
+<defs>
+ <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker>
+ <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ahi"/></marker>
+</defs>
+<text x="490" y="22" class="ttl" text-anchor="middle">magpie_m0_top（單 hart · 單時脈 · M-mode）</text>
+<!-- CPU -->
+<rect x="20" y="150" width="190" height="170" rx="8" class="blk cpu"/>
+<text x="115" y="176" class="bt" text-anchor="middle">rv32i</text>
+<text x="115" y="196" class="bs" text-anchor="middle">RV32IMC_S</text>
+<text x="115" y="216" class="bs" text-anchor="middle">ZICSR=1 · M_EXT=1 · C_EXT=1</text>
+<text x="115" y="236" class="bs" text-anchor="middle">多週期 FSM（無管線）</text>
+<text x="115" y="262" class="bm" text-anchor="middle">I 埠 AXI-Lite（唯讀）</text>
+<text x="115" y="300" class="bm" text-anchor="middle">D 埠 AXI-Lite（讀/寫）</text>
+<!-- adapters -->
+<rect x="250" y="236" width="120" height="40" rx="6" class="blk"/>
+<text x="310" y="261" class="bt2" text-anchor="middle">axil2axi4 (I)</text>
+<rect x="250" y="286" width="120" height="40" rx="6" class="blk"/>
+<text x="310" y="311" class="bt2" text-anchor="middle">axil2axi4 (D)</text>
+<line x1="210" y1="256" x2="248" y2="256" class="ln" marker-end="url(#ar)"/>
+<line x1="210" y1="306" x2="248" y2="306" class="ln" marker-end="url(#ar)"/>
+<!-- xbar -->
+<rect x="410" y="44" width="140" height="424" rx="8" class="blk xbar"/>
+<text x="480" y="160" class="bt" text-anchor="middle">axi_xbar</text>
+<text x="480" y="180" class="bs" text-anchor="middle">2 master × 5 slave</text>
+<text x="480" y="198" class="bs" text-anchor="middle">AXI4 · MAXO=1</text>
+<text x="480" y="340" class="bs" text-anchor="middle">未映射 → DECERR</text>
+<text x="480" y="356" class="bs" text-anchor="middle">I 埠只連 ROM/SRAM</text>
+<line x1="370" y1="256" x2="408" y2="256" class="ln" marker-end="url(#ar)"/><text x="389" y="250" class="lbl" text-anchor="middle">M0</text>
+<line x1="370" y1="306" x2="408" y2="306" class="ln" marker-end="url(#ar)"/><text x="389" y="300" class="lbl" text-anchor="middle">M1</text>
+<!-- slaves -->
+<g>
+ <line x1="550" y1="70" x2="598" y2="70" class="ln" marker-end="url(#ar)"/><text x="574" y="64" class="lbl" text-anchor="middle">S2</text>
+ <rect x="600" y="50" width="170" height="40" rx="6" class="blk mem"/><text x="685" y="68" class="bt2" text-anchor="middle">Boot ROM 64 KiB</text><text x="685" y="83" class="bs" text-anchor="middle">0x0000_0000 · 寫入→SLVERR</text>
+ <line x1="550" y1="130" x2="598" y2="130" class="ln" marker-end="url(#ar)"/><text x="574" y="124" class="lbl" text-anchor="middle">S0</text>
+ <rect x="600" y="110" width="170" height="40" rx="6" class="blk mem"/><text x="685" y="128" class="bt2" text-anchor="middle">SRAM 64 KiB</text><text x="685" y="143" class="bs" text-anchor="middle">0x8000_0000 · FPGA 為 BRAM</text>
+ <line x1="550" y1="215" x2="598" y2="215" class="ln" marker-end="url(#ar)"/><text x="574" y="209" class="lbl" text-anchor="middle">S1</text>
+ <rect x="600" y="195" width="130" height="40" rx="6" class="blk"/><text x="665" y="213" class="bt2" text-anchor="middle">axi2apb</text><text x="665" y="228" class="bs" text-anchor="middle">APB4 · 空 slot→DECERR</text>
+ <line x1="730" y1="215" x2="760" y2="215" class="ln"/>
+ <line x1="760" y1="180" x2="760" y2="320" class="ln"/>
+ <line x1="760" y1="180" x2="788" y2="180" class="ln" marker-end="url(#ar)"/>
+ <rect x="790" y="164" width="170" height="32" rx="6" class="blk per"/><text x="875" y="185" class="bt3" text-anchor="middle">UART 0x1000_0000</text>
+ <line x1="760" y1="226" x2="788" y2="226" class="ln" marker-end="url(#ar)"/>
+ <rect x="790" y="210" width="170" height="32" rx="6" class="blk per"/><text x="875" y="231" class="bt3" text-anchor="middle">TIMER 0x1000_1000</text>
+ <line x1="760" y1="272" x2="788" y2="272" class="ln" marker-end="url(#ar)"/>
+ <rect x="790" y="256" width="170" height="32" rx="6" class="blk per"/><text x="875" y="277" class="bt3" text-anchor="middle">GPIO 0x1000_2000</text>
+ <line x1="760" y1="320" x2="788" y2="320" class="ln dash" marker-end="url(#ar)"/>
+ <rect x="790" y="304" width="170" height="32" rx="6" class="blk per dashb"/><text x="875" y="325" class="bt3" text-anchor="middle">I²C 0x1000_3000 *</text>
+ <line x1="550" y1="380" x2="598" y2="380" class="ln" marker-end="url(#ar)"/><text x="574" y="374" class="lbl" text-anchor="middle">S3</text>
+ <rect x="600" y="360" width="130" height="40" rx="6" class="blk"/><text x="665" y="378" class="bt2" text-anchor="middle">axi4_to_reg</text><text x="665" y="393" class="bs" text-anchor="middle">READ_LATENCY=0</text>
+ <line x1="730" y1="380" x2="788" y2="380" class="ln" marker-end="url(#ar)"/>
+ <rect x="790" y="362" width="170" height="36" rx="6" class="blk sys"/><text x="875" y="379" class="bt3" text-anchor="middle">CLINT 0x0200_0000</text><text x="875" y="393" class="bs" text-anchor="middle">msip · mtime · mtimecmp</text>
+ <line x1="550" y1="440" x2="598" y2="440" class="ln" marker-end="url(#ar)"/><text x="574" y="434" class="lbl" text-anchor="middle">S4</text>
+ <rect x="600" y="420" width="130" height="40" rx="6" class="blk"/><text x="665" y="438" class="bt2" text-anchor="middle">axi4_to_reg</text><text x="665" y="453" class="bs" text-anchor="middle">READ_LATENCY=0</text>
+ <line x1="730" y1="440" x2="788" y2="440" class="ln" marker-end="url(#ar)"/>
+ <rect x="790" y="422" width="170" height="36" rx="6" class="blk sys"/><text x="875" y="439" class="bt3" text-anchor="middle">PLIC 0x0C00_0000</text><text x="875" y="453" class="bs" text-anchor="middle">src1=UART · src2=GPIO</text>
+</g>
+<!-- IRQ -->
+<path d="M960,486 L60,486 L60,322" class="irq" marker-end="url(#ai)"/>
+<text x="912" y="350" class="bs" text-anchor="middle">* 僅 FPGA_I2C=1</text>
+<text x="500" y="506" class="irqt" text-anchor="middle">中斷：MEIP ← PLIC（UART src1、GPIO src2）· MTIP ← APB TIMER ∨ CLINT mtip · MSIP ← CLINT msip</text>
+<path d="M875,458 L875,486" class="irq"/>
+<path d="M960,180 L975,180 L975,486" class="irq"/>
+<path d="M960,226 L975,226" class="irq"/><path d="M960,272 L975,272" class="irq"/><path d="M960,380 L975,380" class="irq"/>
+</svg>
+<p class="cap">依 <code>rtl/soc/magpie_m0_top.v</code> 繪製：xbar 的 <code>S_BASE/S_MASK</code> 與 <code>CONN=10'b11111_00101</code>（I 埠只連 SRAM、ROM）。I²C 只在 FPGA 互通設計（<code>FPGA_I2C=1</code>）實例化。</p>
+<h3>CPU 微架構 — 多週期控制狀態機</h3>
 
-  <h2>CPU 負載下的中斷延遲</h2>
-  <p>量測起點為 M0 取樣到 PLIC 的 MEIP 上升，終點為處理常式讀取 PLIC claim 暫存器。測試門檻為每例 128 週期，包含 CPU 受理、韌體分派及 MMIO 讀取。此門檻用於本次回歸。</p>
-  <table>
-    <thead><tr><th scope="col">階段</th><th scope="col">CPU 負載</th><th scope="col">階段啟動到 UART 起始位元</th><th scope="col">MEIP 到 claim</th></tr></thead>
-    <tbody>
-      <tr><td>2</td><td>SRAM load/store 迴圈</td><td>14 週期</td><td>35 週期</td></tr>
-      <tr><td>3</td><td>MUL/DIV 迴圈</td><td>21 週期</td><td>57 週期</td></tr>
-      <tr><td>4</td><td>SRAM load/store 迴圈</td><td>28 週期</td><td>39 週期</td></tr>
-      <tr><td>5</td><td>MUL/DIV 迴圈</td><td>35 週期</td><td>43 週期</td></tr>
-    </tbody>
-  </table>
+<svg viewBox="0 0 980 252" role="img" aria-label="rv32i 控制狀態機：BOOT → FETCH_AR → FETCH_R → EXEC → MEM_RD 或 MEM_WR → FETCH_AR，另有 DEBUG 與 HALT" class="fig">
+<defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<rect x="20" y="70" width="110" height="50" rx="25" class="st"/><text x="75" y="100" class="bt2" text-anchor="middle">BOOT</text>
+<rect x="180" y="70" width="140" height="50" rx="25" class="st"/><text x="250" y="92" class="bt2" text-anchor="middle">FETCH_AR</text><text x="250" y="108" class="bs" text-anchor="middle">I 埠 AR</text>
+<rect x="370" y="70" width="140" height="50" rx="25" class="st"/><text x="440" y="92" class="bt2" text-anchor="middle">FETCH_R</text><text x="440" y="108" class="bs" text-anchor="middle">指令回傳 · C 展開</text>
+<rect x="560" y="70" width="150" height="50" rx="25" class="st hot"/><text x="635" y="92" class="bt2" text-anchor="middle">EXEC</text><text x="635" y="108" class="bs" text-anchor="middle">ALU · 分支 · CSR · M</text>
+<rect x="780" y="20" width="160" height="46" rx="23" class="st"/><text x="860" y="41" class="bt2" text-anchor="middle">MEM_RD</text><text x="860" y="57" class="bs" text-anchor="middle">D 埠 AR → R</text>
+<rect x="780" y="124" width="160" height="46" rx="23" class="st"/><text x="860" y="145" class="bt2" text-anchor="middle">MEM_WR</text><text x="860" y="161" class="bs" text-anchor="middle">D 埠 AW/W → B</text>
+<line x1="130" y1="95" x2="178" y2="95" class="ln" marker-end="url(#fa)"/>
+<line x1="320" y1="95" x2="368" y2="95" class="ln" marker-end="url(#fa)"/>
+<line x1="510" y1="95" x2="558" y2="95" class="ln" marker-end="url(#fa)"/>
+<line x1="710" y1="85" x2="778" y2="48" class="ln" marker-end="url(#fa)"/><text x="742" y="58" class="lbl">load</text>
+<line x1="710" y1="105" x2="778" y2="142" class="ln" marker-end="url(#fa)"/><text x="742" y="138" class="lbl">store</text>
+<path d="M635,120 L635,180 L268,180 L268,122" class="ln" marker-end="url(#fa)"/><text x="450" y="174" class="lbl" text-anchor="middle">ALU / 分支 / 跳躍 / CSR：EXEC 即 retire</text>
+<path d="M940,43 L962,43 L962,222 L232,222 L232,122" class="ln" marker-end="url(#fa)"/>
+<path d="M940,147 L962,147" class="ln"/>
+<text x="600" y="240" class="lbl" text-anchor="middle">load 於 R 回應、store 於 B 回應時 retire；錯誤回應 → access fault → mtvec</text>
+<rect x="20" y="150" width="160" height="56" rx="8" class="blk"/><text x="100" y="172" class="bs" text-anchor="middle">另有 DEBUG（debug mode）</text><text x="100" y="190" class="bs" text-anchor="middle">與 HALT（halt_cause_o）</text>
+</svg>
+<ul>
+<li><b>核心</b>：<code>rv32i</code>，RV32IMC_S（<code>ZICSR=1 M_EXT=1 C_EXT=1</code>），single-issue <b>多週期、無管線</b>，一次執行一條指令（<code>rtl/cpu/rv32i.v</code>）。</li>
+<li><b>週期數</b>（RTL 零等待規格）：ALU/分支 3、load/store 5；MUL 的 EXEC 4 cycles、DIV/REM 34 cycles。實測波形：MUL EXEC <b>4</b> cycles、DIV EXEC <b>34</b> cycles（<a href="waveform.html#mul">MUL</a> · <a href="waveform.html#div">DIV</a>）。</li>
+<li><b>壓縮指令</b>：FETCH_R 階段展開 C 指令並處理跨字邊界，<code>ir_q</code> 保存展開後的 32-bit 指令。</li>
+<li><b>例外</b>：匯流排錯誤回應轉成 access fault（mcause 1/5/7，mtval＝位址），經 mtvec 進入 trap；量測從錯誤回應到 PC 進入 trap 為 1 cycle。</li>
+<li><b>中斷</b>：MEIP ← PLIC（UART src1、GPIO src2）；MTIP ← APB TIMER ∨ CLINT mtip；MSIP ← CLINT msip。</li>
+<li><b>互連</b>：<code>axil2axi4</code> ×2 → <code>axi_xbar</code>（2M×5S、MAXO=1）；APB 經 <code>axi2apb</code>（APB4，空 slot 回 DECERR）；CLINT/PLIC 經 <code>axi4_to_reg</code>。</li>
+<li><b>其他 IP</b>：SPI、I²C、CAN、WDT 已通過模組展開檢查，尚未接入 SoC（I²C 只在 FPGA 互通設計使用）；另有 DCLS（雙核鎖步）CPU 變體。</li>
+</ul>
+<p>Magpie_skill design_graph 依 <code>dv/soc/files.f</code> 展開 <b>14</b> 個頂層子實例、未解析 <b>0</b> 項（<a href="../.skill/cache/magpie_m0/filelist/design-card.json">design card</a>）。</p>
 
-  <h2>獨立建構與重跑</h2>
-  <p>在 M0 根目錄執行。RTL、驗證程式、韌體與來源雜湊清單均由 M0 提供。Makefile 直接配置已安裝的 Python、RISC-V GCC、Verilator 與主機 C++ 編譯器，適用於未載入其他專案環境的 shell。工具路徑可用 <code>PY</code>、<code>RISCV_BIN</code>、<code>VERILATOR_BIN</code>、<code>HOST_CXX_BIN</code> 覆寫；已在 <code>PATH</code> 的工具可將相應的 bin 變數設為空字串。</p>
-  <pre>make cpu-link ip-link rom trial
+<h3>位址配置</h3>
+<table><tr><th>位址範圍</th><th>Xbar</th><th>用途</th><th>I 埠</th></tr>
+<tr><td><code>0x0000_0000–0x0000_FFFF</code></td><td>S2</td><td>Boot ROM 64 KiB；寫入回 SLVERR</td><td>✅</td></tr>
+<tr><td><code>0x8000_0000–0x8000_FFFF</code></td><td>S0</td><td>SRAM 64 KiB（最後一字為 tohost）</td><td>✅</td></tr>
+<tr><td><code>0x1000_0000–0x1000_0FFF</code></td><td>S1 · APB slot 0</td><td>UART（PLIC src 1）</td><td>—</td></tr>
+<tr><td><code>0x1000_1000–0x1000_1FFF</code></td><td>S1 · APB slot 1</td><td>APB TIMER（與 CLINT 共用 MTIP）</td><td>—</td></tr>
+<tr><td><code>0x1000_2000–0x1000_2FFF</code></td><td>S1 · APB slot 2</td><td>GPIO（PLIC src 2）</td><td>—</td></tr>
+<tr><td><code>0x1000_3000–0x1000_FFFF</code></td><td>S1</td><td>空 slot → DECERR（FPGA_I2C=1 時 0x1000_3000 為 I²C）</td><td>—</td></tr>
+<tr><td><code>0x0200_0000–0x0200_FFFF</code></td><td>S3</td><td>CLINT：msip、mtimecmp、mtime</td><td>—</td></tr>
+<tr><td><code>0x0C00_0000–0x0FFF_FFFF</code></td><td>S4</td><td>PLIC：priority、pending、enable、threshold、claim/complete</td><td>—</td></tr>
+<tr><td>其他</td><td>—</td><td>未映射 → DECERR</td><td>—</td></tr></table>
 
-# 可選的 Magpie_skill 層級分析
-PYTHONDONTWRITEBYTECODE=1 ../Magpie_skill/bin/design-graph init .</pre>
-  <p>建構與試跑輸出在 <code>build/</code>，暫存目錄在各目標結束後清除。層級分析索引生成在 <code>.skill/cache/</code>。</p>
+<h2>現況 · 里程碑</h2>
+<table><tr><th>項目</th><th>內容</th><th>狀態</th></tr><tr><td><b>RTL</b></td><td>CPU（RV32IMC_S）與 7 個 APB IP 的獨立展開檢查</td><td><span class="ok">✅</span> <b>8 / 8</b>（apb_can、apb_gpio、apb_i2c、apb_spi、apb_timer、apb_uart、apb_wdt、dcls）</td></tr><tr><td><b>SoC 試跑</b></td><td>Verilator 冷啟動整合：ROM 開機、SRAM、UART TX/RX、GPIO、TIMER、CLINT、PLIC、IRQ 延遲、存取錯誤</td><td><span class="ok">✅</span> <b>5/5 步驟</b> · 3691 cycles</td></tr><tr><td><b>FPGA ROM 模擬</b></td><td>板用 ROM（50 MHz、UART div=26）：UART console、5 次 RX loopback、LED、tohost</td><td><span class="ok">✅</span> 113,943 cycles</td></tr><tr><td><b>Bitstream</b></td><td>Vivado 2025.1 · xc7z020clg400-1 · 50 MHz</td><td><span class="ok">✅</span> WNS +0.610 ns</td></tr><tr><td><b>Xilinx IP 互通</b></td><td>SmartConnect/APB4 mailbox、AXI IIC → M0 I²C slave、UARTLite ↔ M0 UART</td><td><span class="ok">✅</span> 可攜式模型 · <span class="warn">⚠️ XSim 原廠模型未執行（Tcl 啟動例外）</span></td></tr><tr><td><b>流程波形</b></td><td>26 個完整流程的真實 RTL 波形與自動檢查（wavekit）</td><td><span class="ok">✅</span> <b>26/26</b> · <a href="waveform.html">waveform.html</a></td></tr><tr><td><b>🚩 Z2 實板</b></td><td>PYNQ-Z2 下載 bitstream，UART 輸出 <code>[magpie_m0] PASS</code>、LD4 綠燈</td><td><span class="warn">⏳ 未執行</span>：WSL 未看到 USB/JTAG 裝置、hw_server 無法建立 3121 socket（<a href="../build/fpga/jtag.log">JTAG 探測日誌</a>）</td></tr></table>
 
-  <h2>PYNQ-Z2 FPGA 驗證</h2>
-  <p>板卡目標為 <code>xc7z020clg400-1</code>，以 H16 的 125 MHz 輸入經 MMCM 產生 50 MHz，BTN0 用於重置。採用 Magpie_M1A 的 PL-only 方式，使用 M0 自帶的 RTL、ROM 和建構腳本。M0 的 64 KiB SRAM 使用同步讀取模板推導 Xilinx Block RAM，AXI 回應時序維持相同。</p>
-  <table>
-    <thead><tr><th scope="col">目標</th><th scope="col">資料路徑與通過條件</th></tr></thead>
-    <tbody>
-      <tr><th scope="row">板上自測</th><td><code>make fpga-trial</code> 模擬板用 ROM，確認五次 UART 內部 loopback、LED 狀態、<code>tohost</code>、115200 8N1 的 <code>[magpie_m0] PASS</code>。<code>make fpga-bit</code> 建構實板 bitstream。</td></tr>
-      <tr><th scope="row">Xilinx SmartConnect / APB4</th><td>PL 內的 AXI4-Lite 主端經 SmartConnect 到 AXI-to-APB4 Bridge。在 APB mailbox 做完整與部分寫入，核對結果 <code>0xaa11cc22</code>；M0 透過自己的 GPIO APB 讀取資料並送出狀態。Xilinx 端從 APB mailbox 讀回 M0 狀態。</td></tr>
-      <tr><th scope="row">Xilinx AXI IIC</th><td>參考主端經 I²C 匯流排向位址 <code>0x52</code> 寫 <code>0xa6</code>。M0 用 FPGA 專用組態的 APB I²C slave 接收並核對。SCL/SDA 在同一片 FPGA 內以開漏邏輯組合。</td></tr>
-      <tr><th scope="row">Xilinx AXI UARTLite</th><td>UARTLite 實際串列化 <code>0x96</code> 送到 M0 UART。M0 收到後回傳 <code>0x69</code>，參考端核對。這組互通測試的 UART 與 I²C 連線都在 PL 內。</td></tr>
-    </tbody>
-  </table>
-  <pre>make fpga-trial fpga-bit
-make fpga-reference-model fpga-reference
-make fpga-reference-trial
+<h2>波形索引</h2>
+<p>來源：<code>PASS FPGA ROM: 50 MHz UART console, five RX loopbacks, LED and tohost (cycles=113943)</code> · 共 113948 cycles · <b class="ok">26 / 26 流程通過</b> · 產生於 2026-12-04T13:17:30。點流程名稱開啟 <a href="waveform.html">waveform.html</a> 的對應波形（可縮放：<code>Ctrl</code>+滾輪、<code>Shift</code>+拖曳框選）。</p><table><tr><th>類別</th><th class="num">#</th><th>流程（連到波形）</th><th class="num">cycle 範圍</th><th class="num">長度</th><th>自動檢查重點</th><th>判定</th></tr><tr><td rowspan="4"><b>開機與 CPU</b></td><td class="num">1</td><td><a href="waveform.html#reset_boot">重置釋放 → 第一次取指（BootROM）</a></td><td class="num">0–47</td><td class="num">48</td><td>第一個取指位址 0x0</td><td class="ok">✅ PASS</td></tr><tr><td class="num">2</td><td><a href="waveform.html#mul">M 擴展：MUL 指令執行（_start 自我檢查 6×7）</a></td><td class="num">21–68</td><td class="num">48</td><td>EXEC → retire 3 cycles</td><td class="ok">✅ PASS</td></tr><tr><td class="num">24</td><td><a href="waveform.html#div">M 擴展：DIV 指令（多 cycle 除法器）</a></td><td class="num">22802–22853</td><td class="num">52</td><td>EXEC → retire 33 cycles</td><td class="ok">✅ PASS</td></tr><tr><td class="num">4</td><td><a href="waveform.html#sram_exec">從 SRAM 執行程式（jalr → 0x80000100）</a></td><td class="num">192–239</td><td class="num">48</td><td>回應 OKAY</td><td class="ok">✅ PASS</td></tr><tr><td rowspan="4"><b>AXI 記憶體存取</b></td><td class="num">3</td><td><a href="waveform.html#sram_sw">SRAM 字組寫入 sw → 0x80000100</a></td><td class="num">64–111</td><td class="num">48</td><td>回應 OKAY</td><td class="ok">✅ PASS</td></tr><tr><td class="num">5</td><td><a href="waveform.html#sram_lw">SRAM 讀取 lw ← 0x80000040</a></td><td class="num">210–257</td><td class="num">48</td><td>回應 OKAY</td><td class="ok">✅ PASS</td></tr><tr><td class="num">6</td><td><a href="waveform.html#sram_sb">SRAM 位元組寫入 sb → 0x80000001（wstrb=0010）</a></td><td class="num">787–834</td><td class="num">48</td><td>回應 OKAY · wstrb 0010</td><td class="ok">✅ PASS</td></tr><tr><td class="num">26</td><td><a href="waveform.html#tohost">tohost 寫入 0x8000fffc（data=1）</a></td><td class="num">40304–40351</td><td class="num">48</td><td>回應 OKAY · 資料 0x1</td><td class="ok">✅ PASS</td></tr><tr><td rowspan="4"><b>AXI → APB 橋接</b></td><td class="num">7</td><td><a href="waveform.html#apb_gpio_rd">APB 讀取 GPIO_IN ← 0x10002000（gpio_i = 0xa5）</a></td><td class="num">811–858</td><td class="num">48</td><td>回應 OKAY · 資料 0xa5</td><td class="ok">✅ PASS</td></tr><tr><td class="num">8</td><td><a href="waveform.html#apb_gpio_wr">APB 寫入 GPIO_OUT → 0x10002004（data=0x5a）</a></td><td class="num">838–885</td><td class="num">48</td><td>回應 OKAY · gpio_o 更新 0x5a</td><td class="ok">✅ PASS</td></tr><tr><td class="num">10</td><td><a href="waveform.html#apb_uart_baud">APB 寫入 UART BAUD（div=26）</a></td><td class="num">862–909</td><td class="num">48</td><td>回應 OKAY · 資料 0x1a</td><td class="ok">✅ PASS</td></tr><tr><td class="num">25</td><td><a href="waveform.html#pass_led">PASS 結果：LED 0x15a 輸出（board_result）</a></td><td class="num">35844–35891</td><td class="num">48</td><td>回應 OKAY · LED 0x15a</td><td class="ok">✅ PASS</td></tr><tr><td rowspan="5"><b>錯誤回應與例外</b></td><td class="num">12</td><td><a href="waveform.html#decerr">存取未映射位址 0x40000000 → DECERR → load access fault</a></td><td class="num">931–978</td><td class="num">48</td><td>觸發 → PC → trap 1 cycles · 回應 DECERR</td><td class="ok">✅ PASS</td></tr><tr><td class="num">13</td><td><a href="waveform.html#apb_hole">APB 空洞 0x10003000 → DECERR</a></td><td class="num">997–1044</td><td class="num">48</td><td>觸發 → PC → trap 1 cycles · 回應 DECERR</td><td class="ok">✅ PASS</td></tr><tr><td class="num">14</td><td><a href="waveform.html#uart_err">UART 未定義暫存器 0x10000020 → pslverr</a></td><td class="num">1066–1113</td><td class="num">48</td><td>觸發 → PC → trap 1 cycles · 回應 SLVERR</td><td class="ok">✅ PASS</td></tr><tr><td class="num">15</td><td><a href="waveform.html#rom_write">寫入 BootROM（唯讀）→ SLVERR → store access fault</a></td><td class="num">1134–1181</td><td class="num">48</td><td>觸發 → PC → trap 1 cycles · 回應 SLVERR</td><td class="ok">✅ PASS</td></tr><tr><td class="num">16</td><td><a href="waveform.html#ifetch_fault">從 APB 取指 0x10000000 → instruction access fault</a></td><td class="num">1200–1247</td><td class="num">48</td><td>觸發 → PC → trap 1 cycles · 回應 DECERR</td><td class="ok">✅ PASS</td></tr><tr><td rowspan="5"><b>中斷</b></td><td class="num">17</td><td><a href="waveform.html#timer_irq">APB Timer 中斷 → trap 進入</a></td><td class="num">1291–1373</td><td class="num">83</td><td>中斷 → trap 延遲 1 cycles</td><td class="ok">✅ PASS</td></tr><tr><td class="num">18</td><td><a href="waveform.html#clint_msip">CLINT 軟體中斷 msip（sb 0x02000000）→ trap</a></td><td class="num">1421–1468</td><td class="num">48</td><td>中斷 → trap 延遲 1 cycles</td><td class="ok">✅ PASS</td></tr><tr><td class="num">19</td><td><a href="waveform.html#clint_mtime">CLINT mtime 讀取（0x0200bff8，連續兩次須遞增）</a></td><td class="num">1496–1543</td><td class="num">48</td><td>回應 OKAY</td><td class="ok">✅ PASS</td></tr><tr><td class="num">20</td><td><a href="waveform.html#clint_mtip">CLINT mtimecmp 計時中斷 mtip → trap</a></td><td class="num">1529–1611</td><td class="num">83</td><td>中斷 → trap 延遲 2 cycles</td><td class="ok">✅ PASS</td></tr><tr><td class="num">21</td><td><a href="waveform.html#plic_gpio">PLIC 外部中斷：GPIO → PLIC → meip → trap</a></td><td class="num">1672–1774</td><td class="num">103</td><td>中斷 → trap 延遲 1 cycles</td><td class="ok">✅ PASS</td></tr><tr><td rowspan="4"><b>UART</b></td><td class="num">11</td><td><a href="waveform.html#uart_tx_detail">UART TX 啟動細節：寫入 TXDATA = 0x4d (&#x27;M&#x27;)</a></td><td class="num">884–967</td><td class="num">84</td><td>寫入 → start bit 57 cycles · 回應 OKAY</td><td class="ok">✅ PASS</td></tr><tr><td class="num">9</td><td><a href="waveform.html#uart_tx_frame">UART TX 完整 frame（8N1，0x4d）</a></td><td class="num">852–5446</td><td class="num">4595</td><td>解碼結果 0x4d</td><td class="ok">✅ PASS</td></tr><tr><td class="num">22</td><td><a href="waveform.html#uart_loop">UART 內部 loopback：TX 0x96 → RX FIFO → 讀回 RXDATA</a></td><td class="num">13956–18299</td><td class="num">4344</td><td>TX 寫入 → RXDATA 讀回 4239 cycles · 結束交易 資料 0x96</td><td class="ok">✅ PASS</td></tr><tr><td class="num">23</td><td><a href="waveform.html#uart_rxread">UART RXDATA 讀取細節（APB read 0x10000004）</a></td><td class="num">18228–18275</td><td class="num">48</td><td>回應 OKAY · 資料 0x96</td><td class="ok">✅ PASS</td></tr></table>
+
+<h2>驗證結果</h2>
+<h3>SoC 整合測試（Verilator）</h3>
+<table><tr><th>項目</th><th>通過條件與實測</th></tr>
+<tr><td>UART TX / RX</td><td>TX 腳解碼出 <code>M0\n</code>；RX 腳送入 5 個 0x96 的 8N1 frame，CPU 經 PLIC claim source 1、讀到正確資料且錯誤旗標為零後 complete。</td></tr>
+<tr><td>PLIC 優先權與重觸發</td><td>threshold 等於 priority 時遮蔽 GPIO；UART 與 GPIO 同時 pending，以 priority 3 / 1 驗證 claim 順序 1 → 2 → 2，complete 後 pending 歸零。</td></tr>
+<tr><td>SRAM 取指與資料路徑</td><td>把 load/store 迴圈複製到 SRAM 執行，32 次遞增後讀回 32；觀測 SRAM 取指 131 筆、資料讀取 33 筆。</td></tr>
+<tr><td>AXI crossbar 競爭</td><td>兩個主端同時讀同一 SRAM 視窗，目標端 5 個等待週期與 2 筆讀取，各主端恰好收到一次回應（ID／資料／OKAY／RLAST 皆核對）。</td></tr>
+<tr><td>AXI→APB 等待、背壓與錯誤</td><td>每筆 APB 等待 3 週期（共 3 筆、9 個等待週期）；BREADY／RREADY 延後 5 週期回應仍只完成一次；APB 錯誤回 SLVERR、空 slot 回 DECERR。</td></tr>
+<tr><td>SoC 存取錯誤</td><td>CPU 資料埠 DECERR ×2、SLVERR ×1，UART 解碼錯誤 PSLVERR ×1，另驗證對周邊取指及寫 ROM；韌體核對 mcause／mtval 並恢復。</td></tr>
+</table>
+<p>證據：<a href="../build/soc/summary.json">試跑摘要</a> · <a href="../build/soc/trial.log">試跑日誌</a> · <a href="../dv/soc/tb_m0.sv">SoC testbench</a> · <a href="../dv/soc/fw/boot.S">韌體</a></p>
+<h3>CPU 負載下的中斷延遲（MEIP → 讀 claim，門檻 128 cycles）</h3>
+<table><tr><th class="num">階段</th><th>CPU 負載</th><th class="num">MEIP → claim</th></tr><tr><td class="num">2</td><td>SRAM load/store 迴圈</td><td class="num">35 cycles</td></tr><tr><td class="num">3</td><td>MUL/DIV 迴圈</td><td class="num">57 cycles</td></tr><tr><td class="num">4</td><td>SRAM load/store 迴圈</td><td class="num">39 cycles</td></tr><tr><td class="num">5</td><td>MUL/DIV 迴圈</td><td class="num">43 cycles</td></tr></table>
+<h3>FPGA 實作（PYNQ-Z2 · xc7z020clg400-1 · 50 MHz）</h3>
+<table><tr><th>設計</th><th class="num">Setup WNS</th><th class="num">Hold WHS</th><th class="num">Slice LUT</th><th class="num">Register</th><th class="num">BRAM Tile</th><th class="num">DSP</th><th>證據</th></tr><tr><td>板上自測（m0_pynq_z2）</td><td class="num ok">+0.610 ns</td><td class="num">+0.093 ns</td><td class="num">4834 / 53200（9.09%）</td><td class="num">2766 / 106400（2.60%）</td><td class="num">16 / 140（11.43%）</td><td class="num">2 / 220（0.91%）</td><td><a href="../build/fpga/m0_pynq_z2.bit">bitstream</a> · <a href="../build/fpga/timing_summary.rpt">時序</a> · <a href="../build/fpga/utilization.rpt">資源</a></td></tr><tr><td>Xilinx IP 互通（reference）</td><td class="num ok">+0.669 ns</td><td class="num">+0.037 ns</td><td class="num">6173 / 53200（11.60%）</td><td class="num">4045 / 106400（3.80%）</td><td class="num">16 / 140（11.43%）</td><td class="num">2 / 220（0.91%）</td><td><a href="../build/fpga/reference/m0_pynq_z2_reference.bit">bitstream</a> · <a href="../build/fpga/reference/timing_summary.rpt">時序</a> · <a href="../build/fpga/reference/utilization.rpt">資源</a></td></tr></table>
+<p>125 MHz（H16）經 MMCM 產生 50 MHz，BTN0 重置；64 KiB SRAM 以同步讀取模板推導為 Block RAM。實板通過條件：LD4 綠燈、UART（PMOD JA1，115200 8N1）輸出 <code>[magpie_m0] PASS</code>。</p>
+
+<h2>使用</h2>
+<p>工具：Verilator 5、RISC-V GCC（<code>/opt/riscv</code>）、Python 3、Vivado 2025.1（FPGA）。路徑可用 <code>PY</code>、<code>RISCV_BIN</code>、<code>VERILATOR_BIN</code>、<code>HOST_CXX_BIN</code>、<code>VIVADO</code> 覆寫。</p>
+<pre><code># RTL：CPU/IP 展開檢查 + SoC 冷啟動整合
+make cpu-link ip-link rom trial
+
+# FPGA：板用 ROM 模擬 → bitstream
+make fpga-trial fpga-bit
+make fpga-reference-model fpga-reference      # Xilinx IP 互通設計
+
+# 流程波形（Magpie_skill/wave）→ docs/waveform.html + waveform.json
+make fpga-wave
+
+# 本頁（由證據檔重新產生）
+make design-report
+
+# 實板（需 JTAG / SSH 可用）
 make fpga-probe
-# 若 JTAG 由其他主機的 hardware server 提供
-make fpga-probe HW_SERVER=主機名:3121</pre>
-  <p>板用自測 ROM 已通過 Verilator 模擬。互通設計也已透過可攜式參考端模型通過，確認 M0 韌體、AXI 驅動器、APB mailbox、I²C ACK 與 UART 回傳。XSim 已編譯並展開 Xilinx 原廠模型；執行前的 Tcl 啟動例外也能用無 IP、無 M0 RTL 的最小 Verilog 測試重現，因此本工作階段尚未取得原廠模型的執行結果。<a href="../build/fpga/summary.json">板用 ROM 模擬</a> · <a href="../build/fpga/reference/summary.json">互通模型結果</a> · <a href="../build/fpga/reference/sim/vivado.log">XSim 日誌</a></p>
-  <p>板上自測 bitstream 已由 Vivado 2025.1 產出。50 MHz 的 setup WNS 為 +0.610 ns、hold WHS 為 +0.093 ns，使用 4,834 個 Slice LUT、16 個 Block RAM Tile，bitstream DRC 為 0 個錯誤。<a href="../build/fpga/m0_pynq_z2.bit">板上自測 bitstream</a> · <a href="../build/fpga/timing_summary.rpt">時序報告</a> · <a href="../build/fpga/utilization.rpt">資源報告</a></p>
-  <p>Xilinx IP 互通 bitstream 也已產出。50 MHz 的 setup WNS 為 +0.669 ns、hold WHS 為 +0.037 ns，使用 6,173 個 Slice LUT、16 個 Block RAM Tile，bitstream DRC 為 0 個錯誤。<a href="../build/fpga/reference/m0_pynq_z2_reference.bit">互通 bitstream</a> · <a href="../build/fpga/reference/timing_summary.rpt">時序報告</a> · <a href="../build/fpga/reference/utilization.rpt">資源報告</a></p>
-  <p>硬體下載後，兩種設計都以 LD4 綠燈表示通過、紅燈表示失敗；互通設計的 LD0–3 顯示驗證步驟。板上自測的串列輸出由 PMOD JA1 提供，使用 3.3 V USB-UART 轉接器與共地。<a href="../fpga/build.tcl">實作腳本</a> · <a href="../fpga/reference_ip.tcl">Xilinx IP block design</a></p>
-  <p>本次 bitstream 由本機 WSL 內的 Linux Vivado 2025.1 建構，執行檔在 <code>/home/EDA/Xilinx/2025.1/Vivado/bin/</code>。依 Magpie_M1A 的 PL-only 流程，將 PYNQ-Z2 的 JP4 切到 JTAG，由 Windows 主機用 USB/IP 將 JTAG 裝置附掛到 WSL，並由 WSL 的 Vivado Hardware Manager 或 <code>hw_server</code> 辨識及下載。<code>make fpga-probe</code> 只列出裝置，可在下載前確認是否看到 <code>xc7z020</code>。</p>
-  <p>按 BTN0 重跑後，驗收條件為 LD4 綠燈常亮、紅燈熄滅且 LD0–3 顯示步驟 12。參考 IP 的 UART 與 I²C 線皆在 PL 內，不需外接轉接器即可執行互通測試。</p>
-  <p>此工作階段未看到 USB/JTAG 裝置節點。直接啟動 <code>hw_server</code> 時，系統拒絕建立 <code>127.0.0.1:3121</code> 的 TCP socket，因此尚未完成板上驗證。M1A 紀錄中的 18/18 實板通過採用 PYNQ Linux 與 PS overlay，經 SSH 部署到板上。<a href="../build/fpga/jtag.log">WSL JTAG 探測日誌</a></p>
-  <p>最小 XSim 測試在明確載入 Vivado 供應的 <code>libxv_simulator_kernel.so</code> 後，仍發生同一個 Tcl 啟動例外。此工作階段也拒絕 <code>ptrace</code>，目前無法追出 XSim 拋錯的系統呼叫。XSim 啟動例外與 JTAG 的 TCP 限制分別記錄。</p>
+make fpga-deploy-run BOARD_IP=$BOARD_IP</code></pre>
 
-  <h2>驗證範圍</h2>
-  <p>結果來自 Verilator directed RTL 模擬，涵蓋四個固定中斷注入階段。交叉開關競爭與 APB 等待由獨立測試主端及從端模型產生；整合測試另走實際 CPU 與周邊。DCLS 與七個 APB IP 通過展開檢查，SPI、I²C、CAN、WDT 的範圍仍為模組連結。SPI、I²C、CAN、WDT 的 CPU 整合、隨機化協定回歸、架構 lockstep 與形式驗證均不在本次測試結果內。</p>
-</body>
-</html>
+<h2>目錄結構</h2>
+<pre><code>rtl/
+  cpu/                 rv32i（RV32IMC_S）、RVFI、DCLS、axil2axi4
+  ip/bus/              axi_xbar、axi2apb
+  ip/periph/           UART · GPIO · TIMER · SPI · I²C · CAN · WDT
+  ip/sys/              CLINT · PLIC · axi4_to_reg
+  ip/common/           FIFO、同步器
+  soc/                 magpie_m0_top、m0_axi_mem（ROM/SRAM）
+dv/
+  cpu/  ip/            展開檢查與來源雜湊清單
+  soc/                 SoC testbench、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py
+fpga/
+  m0_pynq_z2_top.v     板級頂層（MMCM、LED、UART）
+  m0_pynq_z2_reference_top.sv / reference_ip.tcl   Xilinx IP 互通設計
+  build.tcl  build.sh  scripts/  pynq/            Vivado 建構與 PYNQ 部署
+  wave/run_wave.sh     流程波形（呼叫 Magpie_skill/wave）
+docs/                  本頁、waveform.html/json、README.html、指南與計畫文件
+build/                 產物（不納入版控）</code></pre>
+
+<h2>文件</h2>
+<table><tr><th>文件</th><th>內容</th></tr><tr><td><a href="waveform.html">waveform.html</a></td><td>流程波形報告：26 個完整流程的 RTL 波形、事件標記、自動檢查（可縮放）</td></tr><tr><td><a href="README.html">README.html</a></td><td>工程試跑說明：重跑指令、RTL/DV 目錄、位址配置</td></tr><tr><td><a href="FPGA_WAVEFORM_VERIFICATION_GUIDE.html">FPGA_WAVEFORM_VERIFICATION_GUIDE.html</a></td><td>ILA 探針規劃與波形監控點（示意圖；實際波形見 waveform.html）</td></tr><tr><td><a href="../fpga/fpga_user_guide.html">fpga/fpga_user_guide.html</a></td><td>FPGA 建構、部署與故障排除指南</td></tr><tr><td><a href="VERIFICATION_RESOURCES.md">VERIFICATION_RESOURCES.md</a></td><td>FPGA 驗證資源索引</td></tr><tr><td><a href="PHASE1_QUICK_START.md">PHASE1_QUICK_START.md</a></td><td>第 1 階段（UART/GPIO 環回）快速啟動 · 計畫文件</td></tr><tr><td><a href="DEPLOYMENT_EXECUTION_PLAN.md">DEPLOYMENT_EXECUTION_PLAN.md</a></td><td>實板部署執行計畫 · 計畫文件</td></tr><tr><td><a href="WAVEFORM_CAPTURE_LOG.md">WAVEFORM_CAPTURE_LOG.md</a></td><td>實板波形擷取紀錄表 · 空白範本</td></tr><tr><td><a href="LICENSE.M1A">LICENSE.M1A</a></td><td>沿用 Magpie_M1A IP 的授權條款</td></tr></table>
+
+<h2>驗證範圍</h2>
+<ul>
+<li>結果來自 Verilator directed RTL 模擬；交叉開關競爭與 APB 等待由獨立主端／從端模型產生，整合測試走實際 CPU 與周邊。</li>
+<li>DCLS 與 7 個 APB IP 通過展開檢查；SPI、I²C、CAN、WDT 的 CPU 整合、隨機化協定回歸、架構 lockstep 與形式驗證不在本次結果內。</li>
+<li>Xilinx 原廠模型的 XSim 執行與 PYNQ-Z2 實板驗證尚未完成（見里程碑）。</li>
+</ul>
+
+<h2>授權</h2>
+<p>WiSilicon 專有 IP（<code>LicenseRef-WiSilicon-Proprietary</code>），條款見 <a href="LICENSE.M1A">LICENSE.M1A</a>。未經書面授權不得使用、複製或散布。</p>
+<p class="foot">本頁由 <code>docs/gen_design_report.py</code> 依 build/ 與 docs/waveform.json 的證據產生；證據檔不存在時顯示「未產生」。</p>
+</article></div></body></html>

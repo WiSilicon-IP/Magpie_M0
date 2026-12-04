@@ -1,0 +1,599 @@
+{
+  "status": "PASS",
+  "reason_code": "OK",
+  "detail": "26/26 flows PASS",
+  "evidence": {
+    "vcd": "~/project/SOC/Magpie_skill/wave/out/runs/magpie_m0_fpga-20261204-121141/wave.vcd",
+    "report": "~/project/SOC/Magpie_skill/wave/out/runs/magpie_m0_fpga-20261204-121141-render/report.html",
+    "published": "~/project/SOC/Magpie_M0/docs/waveform.html",
+    "published_json": "~/project/SOC/Magpie_M0/docs/waveform.json"
+  },
+  "next_action": "",
+  "flows": [
+    {
+      "key": "reset_boot",
+      "title": "重置釋放 → 第一次取指（BootROM）",
+      "status": "PASS",
+      "cycles": [
+        0,
+        47
+      ],
+      "checks": [
+        {
+          "name": "第一個取指位址",
+          "value": "0x0",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "mul",
+      "title": "M 擴展：MUL 指令執行（_start 自我檢查 6×7）",
+      "status": "PASS",
+      "cycles": [
+        21,
+        68
+      ],
+      "checks": [
+        {
+          "name": "EXEC → retire",
+          "value": "3 cycles",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "sram_sw",
+      "title": "SRAM 字組寫入 sw → 0x80000100",
+      "status": "PASS",
+      "cycles": [
+        64,
+        111
+      ],
+      "checks": [
+        {
+          "name": "回應",
+          "value": "OKAY",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "3 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "sram_exec",
+      "title": "從 SRAM 執行程式（jalr → 0x80000100）",
+      "status": "PASS",
+      "cycles": [
+        192,
+        239
+      ],
+      "checks": [
+        {
+          "name": "回應",
+          "value": "OKAY",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "2 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "sram_lw",
+      "title": "SRAM 讀取 lw ← 0x80000040",
+      "status": "PASS",
+      "cycles": [
+        210,
+        257
+      ],
+      "checks": [
+        {
+          "name": "回應",
+          "value": "OKAY",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "2 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "sram_sb",
+      "title": "SRAM 位元組寫入 sb → 0x80000001（wstrb=0010）",
+      "status": "PASS",
+      "cycles": [
+        787,
+        834
+      ],
+      "checks": [
+        {
+          "name": "回應",
+          "value": "OKAY",
+          "ok": true
+        },
+        {
+          "name": "wstrb",
+          "value": "0010",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "3 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "apb_gpio_rd",
+      "title": "APB 讀取 GPIO_IN ← 0x10002000（gpio_i = 0xa5）",
+      "status": "PASS",
+      "cycles": [
+        811,
+        858
+      ],
+      "checks": [
+        {
+          "name": "回應",
+          "value": "OKAY",
+          "ok": true
+        },
+        {
+          "name": "資料",
+          "value": "0xa5",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "4 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "apb_gpio_wr",
+      "title": "APB 寫入 GPIO_OUT → 0x10002004（data=0x5a）",
+      "status": "PASS",
+      "cycles": [
+        838,
+        885
+      ],
+      "checks": [
+        {
+          "name": "回應",
+          "value": "OKAY",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "5 cycles（valid → 回應握手）",
+          "ok": true
+        },
+        {
+          "name": "gpio_o 更新",
+          "value": "0x5a",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "uart_tx_frame",
+      "title": "UART TX 完整 frame（8N1，0x4d）",
+      "status": "PASS",
+      "cycles": [
+        852,
+        5446
+      ],
+      "checks": [
+        {
+          "name": "解碼結果",
+          "value": "0x4d",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "5 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "apb_uart_baud",
+      "title": "APB 寫入 UART BAUD（div=26）",
+      "status": "PASS",
+      "cycles": [
+        862,
+        909
+      ],
+      "checks": [
+        {
+          "name": "回應",
+          "value": "OKAY",
+          "ok": true
+        },
+        {
+          "name": "資料",
+          "value": "0x1a",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "5 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "uart_tx_detail",
+      "title": "UART TX 啟動細節：寫入 TXDATA = 0x4d ('M')",
+      "status": "PASS",
+      "cycles": [
+        884,
+        967
+      ],
+      "checks": [
+        {
+          "name": "寫入 → start bit",
+          "value": "57 cycles",
+          "ok": true
+        },
+        {
+          "name": "回應",
+          "value": "OKAY",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "5 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "decerr",
+      "title": "存取未映射位址 0x40000000 → DECERR → load access fault",
+      "status": "PASS",
+      "cycles": [
+        931,
+        978
+      ],
+      "checks": [
+        {
+          "name": "觸發 → PC → trap",
+          "value": "1 cycles",
+          "ok": true
+        },
+        {
+          "name": "回應",
+          "value": "DECERR",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "2 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "apb_hole",
+      "title": "APB 空洞 0x10003000 → DECERR",
+      "status": "PASS",
+      "cycles": [
+        997,
+        1044
+      ],
+      "checks": [
+        {
+          "name": "觸發 → PC → trap",
+          "value": "1 cycles",
+          "ok": true
+        },
+        {
+          "name": "回應",
+          "value": "DECERR",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "2 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "uart_err",
+      "title": "UART 未定義暫存器 0x10000020 → pslverr",
+      "status": "PASS",
+      "cycles": [
+        1066,
+        1113
+      ],
+      "checks": [
+        {
+          "name": "觸發 → PC → trap",
+          "value": "1 cycles",
+          "ok": true
+        },
+        {
+          "name": "回應",
+          "value": "SLVERR",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "4 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "rom_write",
+      "title": "寫入 BootROM（唯讀）→ SLVERR → store access fault",
+      "status": "PASS",
+      "cycles": [
+        1134,
+        1181
+      ],
+      "checks": [
+        {
+          "name": "觸發 → PC → trap",
+          "value": "1 cycles",
+          "ok": true
+        },
+        {
+          "name": "回應",
+          "value": "SLVERR",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "3 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "ifetch_fault",
+      "title": "從 APB 取指 0x10000000 → instruction access fault",
+      "status": "PASS",
+      "cycles": [
+        1200,
+        1247
+      ],
+      "checks": [
+        {
+          "name": "觸發 → PC → trap",
+          "value": "1 cycles",
+          "ok": true
+        },
+        {
+          "name": "回應",
+          "value": "DECERR",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "2 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "timer_irq",
+      "title": "APB Timer 中斷 → trap 進入",
+      "status": "PASS",
+      "cycles": [
+        1291,
+        1373
+      ],
+      "checks": [
+        {
+          "name": "中斷 → trap 延遲",
+          "value": "1 cycles",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "clint_msip",
+      "title": "CLINT 軟體中斷 msip（sb 0x02000000）→ trap",
+      "status": "PASS",
+      "cycles": [
+        1421,
+        1468
+      ],
+      "checks": [
+        {
+          "name": "中斷 → trap 延遲",
+          "value": "1 cycles",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "clint_mtime",
+      "title": "CLINT mtime 讀取（0x0200bff8，連續兩次須遞增）",
+      "status": "PASS",
+      "cycles": [
+        1496,
+        1543
+      ],
+      "checks": [
+        {
+          "name": "回應",
+          "value": "OKAY",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "3 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "clint_mtip",
+      "title": "CLINT mtimecmp 計時中斷 mtip → trap",
+      "status": "PASS",
+      "cycles": [
+        1529,
+        1611
+      ],
+      "checks": [
+        {
+          "name": "中斷 → trap 延遲",
+          "value": "2 cycles",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "plic_gpio",
+      "title": "PLIC 外部中斷：GPIO → PLIC → meip → trap",
+      "status": "PASS",
+      "cycles": [
+        1672,
+        1774
+      ],
+      "checks": [
+        {
+          "name": "中斷 → trap 延遲",
+          "value": "1 cycles",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "uart_loop",
+      "title": "UART 內部 loopback：TX 0x96 → RX FIFO → 讀回 RXDATA",
+      "status": "PASS",
+      "cycles": [
+        13956,
+        18299
+      ],
+      "checks": [
+        {
+          "name": "TX 寫入 → RXDATA 讀回",
+          "value": "4239 cycles",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "5 cycles（valid → 回應握手）",
+          "ok": true
+        },
+        {
+          "name": "結束交易 資料",
+          "value": "0x96",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "uart_rxread",
+      "title": "UART RXDATA 讀取細節（APB read 0x10000004）",
+      "status": "PASS",
+      "cycles": [
+        18228,
+        18275
+      ],
+      "checks": [
+        {
+          "name": "回應",
+          "value": "OKAY",
+          "ok": true
+        },
+        {
+          "name": "資料",
+          "value": "0x96",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "4 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "div",
+      "title": "M 擴展：DIV 指令（多 cycle 除法器）",
+      "status": "PASS",
+      "cycles": [
+        22802,
+        22853
+      ],
+      "checks": [
+        {
+          "name": "EXEC → retire",
+          "value": "33 cycles",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "pass_led",
+      "title": "PASS 結果：LED 0x15a 輸出（board_result）",
+      "status": "PASS",
+      "cycles": [
+        35844,
+        35891
+      ],
+      "checks": [
+        {
+          "name": "回應",
+          "value": "OKAY",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "5 cycles（valid → 回應握手）",
+          "ok": true
+        },
+        {
+          "name": "LED",
+          "value": "0x15a",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "key": "tohost",
+      "title": "tohost 寫入 0x8000fffc（data=1）",
+      "status": "PASS",
+      "cycles": [
+        40304,
+        40351
+      ],
+      "checks": [
+        {
+          "name": "回應",
+          "value": "OKAY",
+          "ok": true
+        },
+        {
+          "name": "資料",
+          "value": "0x1",
+          "ok": true
+        },
+        {
+          "name": "延遲",
+          "value": "3 cycles（valid → 回應握手）",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "sim_line": "PASS FPGA ROM: 50 MHz UART console, five RX loopbacks, LED and tohost (cycles=113943)",
+  "cycles": 113948,
+  "target": "magpie_m0_fpga",
+  "generated": "2026-12-04T13:17:30"
+}
