@@ -1,0 +1,12 @@
+FUSA_CONFIG dcls=1 delay=2 width=187 mode=rst_ab bit=0 cycle=600 ctl=none
+FUSA_INJECT cycle=0 target=rst_ab bit=0 before=1 after=0
+DCLS_CONFIG delay=2 fi_core=-1 fi_tgt=0 fi_bit=0 fi_cycle=0 recover=0 st=0
+FUSA_RESET_RELEASE cycle=1
+FUSA_ALARM_RISE cycle=6
+PASS AXI crossbar: two read masters contended, shared SRAM requests=2, target stalled=5 cycles
+FUSA_WINDOW_END cycle=25
+- fusa/probe/fusa_dcls_probe.sv:145: Verilog $finish
+FUSA_END cycle=26 err=1 st_ok=0
+- S i m u l a t i o n   R e p o r t: Verilator 5.055 devel
+- Verilator: $finish at 300ns; walltime 0.000 s; speed 1.043 ms/s
+- Verilator: cpu 0.000 s on 1 threads; allocated 4 MB

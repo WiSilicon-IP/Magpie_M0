@@ -1,0 +1,16 @@
+FUSA_CONFIG dcls=1 delay=2 width=187 mode=cmp_a bit=93 cycle=600 ctl=none
+DCLS_CONFIG delay=2 fi_core=-1 fi_tgt=0 fi_bit=0 fi_cycle=0 recover=0 st=0
+FUSA_RESET_RELEASE cycle=1
+FUSA_CMP_EN cycle=4
+PASS AXI crossbar: two read masters contended, shared SRAM requests=2, target stalled=5 cycles
+PASS AXI/APB bridge: APB completions=3 wait cycles=9, AXI B/R backpressure, SLVERR/DECERR
+FUSA_INJECT cycle=600 target=cmp_a bit=93 before=40000088520000010090000008040000002fe8000000000 after=40000088520000010090000208040000002fe8000000000
+FUSA_ALARM_RISE cycle=601
+FUSA_CLEAR cycle=616
+FUSA_ALARM_FALL cycle=617
+FUSA_WINDOW_END cycle=624
+- fusa/probe/fusa_dcls_probe.sv:145: Verilog $finish
+FUSA_END cycle=625 err=0 st_ok=0
+- S i m u l a t i o n   R e p o r t: Verilator 5.055 devel
+- Verilator: $finish at 6us; walltime 0.003 s; speed 2.233 ms/s
+- Verilator: cpu 0.003 s on 1 threads; allocated 4 MB

@@ -1,0 +1,499 @@
+{
+  "status": "PASS",
+  "design": "Magpie_M0",
+  "scope": "DCLS 指定案例（P1）",
+  "generated": "2026-12-04T16:06:27+08:00",
+  "commit": "a2246a8b5f8b10e47336839ab82b29a5ec7d3120",
+  "worktree_dirty": false,
+  "formal": true,
+  "source": "rev",
+  "config": {
+    "M0_DCLS": 1,
+    "DELAY": 2
+  },
+  "params": {
+    "t_cmp": 1,
+    "t_core": 24,
+    "hold": 16,
+    "t_clear": 1,
+    "post": 8,
+    "t_selftest": 4,
+    "t_rst": 5
+  },
+  "tools": {
+    "verilator": "Verilator 5.055 devel rev v5.054-404-gf01db861b (mod)",
+    "gcc": "riscv64-unknown-elf-gcc () 16.1.0",
+    "python": "3.12.16"
+  },
+  "inputs": {
+    "fusa/verify.py": "72094c899d16531715374911ce44bfc4ad7e3bbbad173fd340f108d90f9416f9",
+    "fusa/probe/fusa_dcls_probe.sv": "d7775bc8586cc2783ed84e6c4039a134ae45de0633ed88702f297855a1794cd4",
+    "fusa/hsr.yaml": "07c3b8ca4b0c5e78d520e9feda5da7bb667fdb8cf7638806cdeae76aba5f2612",
+    "fusa/dfmea.yaml": "826558d914bdfe24664e51e2930d29c71af5ab4d51c223b553d8d33f322a76cb",
+    "fusa/aou.yaml": "ea25caf7b1e97e6141fb86b3f12b8307ee3a51fba018ef3581ceac93e54d8706",
+    "dv/soc/tb_m0.sv": "0229748d338816448dc3bf22e980587e28905def6fc598c726dea51913fb561e",
+    "dv/soc/tb_m0_dcls.svh": "3082d8c1f8fa0c78c1bd3f69bbee89e2eda42a5a02d43c6eac86efd371779f5f",
+    "rtl/cpu/rv32i_dcls.v": "1e8cbfe8cd0a9796a4b902590044c2243a49524da0011d18c61c812c0e3f8410",
+    "rtl/soc/magpie_m0_top.v": "df49aff5c9a7b458179aa2aefd858a7ec6bbac658bc0881335b34b7022ab251f",
+    "rom:build/soc/generated/m0_boot_image.v": "16288963d6e4359e10c80057952ea7354b600a290e7e5d4bd8c02647efdcdf59"
+  },
+  "builds": {
+    "dcls": {
+      "log": "build_dcls.log",
+      "sha256": "3e5de55727814e910d19934c89bd4d0fdfc5d500d4c8342461b8e494a4745c27"
+    },
+    "single": {
+      "log": "build_single.log",
+      "sha256": "50a469ce64956fd3afe9621b10fffcd514aa959754174f5ae4c1d6b5cc00d4ef"
+    }
+  },
+  "requirements": [
+    {
+      "id": "HSR-M0-DCLS-01",
+      "status": "PASS",
+      "hsr_status": "implemented",
+      "cases": [
+        "cmp_a_b0",
+        "cmp_a_b93",
+        "cmp_a_b186",
+        "cmp_b_b0",
+        "cmp_b_b93",
+        "cmp_b_b186",
+        "core_pc_b3"
+      ]
+    },
+    {
+      "id": "HSR-M0-DCLS-02",
+      "status": "PASS",
+      "hsr_status": "implemented",
+      "cases": [
+        "cmp_a_b0",
+        "cmp_a_b93",
+        "cmp_a_b186",
+        "cmp_b_b0",
+        "cmp_b_b93",
+        "cmp_b_b186"
+      ]
+    },
+    {
+      "id": "HSR-M0-DCLS-03",
+      "status": "PASS",
+      "hsr_status": "implemented",
+      "cases": [
+        "selftest"
+      ]
+    },
+    {
+      "id": "HSR-M0-DCLS-04",
+      "status": "PASS",
+      "hsr_status": "implemented",
+      "cases": [
+        "rst_a",
+        "rst_b",
+        "rst_ab"
+      ]
+    },
+    {
+      "id": "HSR-M0-DCLS-05",
+      "status": "PASS",
+      "hsr_status": "implemented",
+      "cases": [
+        "baseline"
+      ]
+    },
+    {
+      "id": "HSR-M0-DCLS-06",
+      "status": "PASS",
+      "hsr_status": "implemented",
+      "cases": [
+        "single_core"
+      ]
+    },
+    {
+      "id": "HSR-M0-DCLS-07",
+      "status": "NOT_RUN",
+      "hsr_status": "planned",
+      "cases": []
+    },
+    {
+      "id": "HSR-M0-DCLS-08",
+      "status": "NOT_RUN",
+      "hsr_status": "planned",
+      "cases": []
+    }
+  ],
+  "dfmea": [
+    {
+      "id": "DFMEA-M0-DCLS-001",
+      "status": "PASS",
+      "cases": [
+        "cmp_a_b0",
+        "cmp_a_b93",
+        "cmp_a_b186",
+        "cmp_b_b0",
+        "cmp_b_b93",
+        "cmp_b_b186",
+        "core_pc_b3"
+      ]
+    },
+    {
+      "id": "DFMEA-M0-DCLS-002",
+      "status": "PASS",
+      "cases": [
+        "selftest"
+      ]
+    },
+    {
+      "id": "DFMEA-M0-DCLS-003",
+      "status": "PASS",
+      "cases": [
+        "rst_a",
+        "rst_b",
+        "rst_ab"
+      ]
+    },
+    {
+      "id": "DFMEA-M0-DCLS-004",
+      "status": "PASS",
+      "cases": [
+        "baseline"
+      ]
+    },
+    {
+      "id": "DFMEA-M0-DCLS-005",
+      "status": "PASS",
+      "cases": [
+        "single_core"
+      ]
+    },
+    {
+      "id": "DFMEA-M0-DCLS-006",
+      "status": "PENDING_VERIFICATION",
+      "cases": []
+    },
+    {
+      "id": "DFMEA-M0-DCLS-007",
+      "status": "PENDING_VERIFICATION",
+      "cases": []
+    },
+    {
+      "id": "DFMEA-M0-DCLS-008",
+      "status": "PENDING_VERIFICATION",
+      "cases": []
+    }
+  ],
+  "cases": {
+    "baseline": {
+      "status": "PASS",
+      "reason": "無告警、SoC 測試通過（3691 cycles）",
+      "measured": {
+        "tb_cycles": 3691,
+        "alarm_rises": 0,
+        "cmp_en": [
+          4
+        ],
+        "cmp_en_after_release": 3
+      },
+      "sim": "dcls",
+      "plusargs": [
+        "+fusa_mode=baseline"
+      ],
+      "kind": "baseline",
+      "sim_exit": 0,
+      "log": "cases/baseline.log",
+      "sha256": "2f145ed835b6320c61e0deb7f4759f552cbafd6f817db671d184dbf569f203bf"
+    },
+    "cmp_a_b0": {
+      "status": "PASS",
+      "reason": "1 cycle 告警、保持 15 cycle、清除後 1 cycle 回到 0",
+      "measured": {
+        "tb_cycles": null,
+        "inject": 600,
+        "bit": 0,
+        "target": "cmp_a",
+        "latency": 1,
+        "clear": 616,
+        "held": 15,
+        "clear_latency": 1
+      },
+      "sim": "dcls",
+      "plusargs": [
+        "+fusa_mode=cmp_a",
+        "+fusa_bit=0"
+      ],
+      "kind": "cmp",
+      "sim_exit": 0,
+      "log": "cases/cmp_a_b0.log",
+      "sha256": "fc73a21e67cb7c1c77fb2d5d127ac213126fa7966a33290e3e40f5cd888f5dac"
+    },
+    "cmp_a_b93": {
+      "status": "PASS",
+      "reason": "1 cycle 告警、保持 15 cycle、清除後 1 cycle 回到 0",
+      "measured": {
+        "tb_cycles": null,
+        "inject": 600,
+        "bit": 93,
+        "target": "cmp_a",
+        "latency": 1,
+        "clear": 616,
+        "held": 15,
+        "clear_latency": 1
+      },
+      "sim": "dcls",
+      "plusargs": [
+        "+fusa_mode=cmp_a",
+        "+fusa_bit=93"
+      ],
+      "kind": "cmp",
+      "sim_exit": 0,
+      "log": "cases/cmp_a_b93.log",
+      "sha256": "3c67b6aa28d9f3015f98982c417601e3009c71dce54a182ef5641564449049fa"
+    },
+    "cmp_a_b186": {
+      "status": "PASS",
+      "reason": "1 cycle 告警、保持 15 cycle、清除後 1 cycle 回到 0",
+      "measured": {
+        "tb_cycles": null,
+        "inject": 600,
+        "bit": 186,
+        "target": "cmp_a",
+        "latency": 1,
+        "clear": 616,
+        "held": 15,
+        "clear_latency": 1
+      },
+      "sim": "dcls",
+      "plusargs": [
+        "+fusa_mode=cmp_a",
+        "+fusa_bit=186"
+      ],
+      "kind": "cmp",
+      "sim_exit": 0,
+      "log": "cases/cmp_a_b186.log",
+      "sha256": "586e1193eba82ece35072d8279cd857a74f40bdee34515068a501632b2ea5f6c"
+    },
+    "cmp_b_b0": {
+      "status": "PASS",
+      "reason": "1 cycle 告警、保持 15 cycle、清除後 1 cycle 回到 0",
+      "measured": {
+        "tb_cycles": null,
+        "inject": 600,
+        "bit": 0,
+        "target": "cmp_b",
+        "latency": 1,
+        "clear": 616,
+        "held": 15,
+        "clear_latency": 1
+      },
+      "sim": "dcls",
+      "plusargs": [
+        "+fusa_mode=cmp_b",
+        "+fusa_bit=0"
+      ],
+      "kind": "cmp",
+      "sim_exit": 0,
+      "log": "cases/cmp_b_b0.log",
+      "sha256": "33f753228caa2f8e4efa91161136acfacbfeccb388b5ead573006184de9dfc43"
+    },
+    "cmp_b_b93": {
+      "status": "PASS",
+      "reason": "1 cycle 告警、保持 15 cycle、清除後 1 cycle 回到 0",
+      "measured": {
+        "tb_cycles": null,
+        "inject": 600,
+        "bit": 93,
+        "target": "cmp_b",
+        "latency": 1,
+        "clear": 616,
+        "held": 15,
+        "clear_latency": 1
+      },
+      "sim": "dcls",
+      "plusargs": [
+        "+fusa_mode=cmp_b",
+        "+fusa_bit=93"
+      ],
+      "kind": "cmp",
+      "sim_exit": 0,
+      "log": "cases/cmp_b_b93.log",
+      "sha256": "9904ec75f2d654b19887680cd479b8cd4b645df973b9ec8774b902a4fa6b542e"
+    },
+    "cmp_b_b186": {
+      "status": "PASS",
+      "reason": "1 cycle 告警、保持 15 cycle、清除後 1 cycle 回到 0",
+      "measured": {
+        "tb_cycles": null,
+        "inject": 600,
+        "bit": 186,
+        "target": "cmp_b",
+        "latency": 1,
+        "clear": 616,
+        "held": 15,
+        "clear_latency": 1
+      },
+      "sim": "dcls",
+      "plusargs": [
+        "+fusa_mode=cmp_b",
+        "+fusa_bit=186"
+      ],
+      "kind": "cmp",
+      "sim_exit": 0,
+      "log": "cases/cmp_b_b186.log",
+      "sha256": "80e30bfba35be067a3e60cba6d60049830d4fae031167e127829cc6bfa3d9b51"
+    },
+    "core_pc_b3": {
+      "status": "PASS",
+      "reason": "shadow 核心故障 1 cycle 後告警",
+      "measured": {
+        "tb_cycles": null,
+        "inject": 600,
+        "bit": 3,
+        "target": "core_pc",
+        "latency": 1
+      },
+      "sim": "dcls",
+      "plusargs": [
+        "+fusa_mode=core_pc",
+        "+fusa_bit=3"
+      ],
+      "kind": "core",
+      "sim_exit": 0,
+      "log": "cases/core_pc_b3.log",
+      "sha256": "f86a8212574081585c89f77f0ffb878a3e8c66f4aab3cc03f985160c5f826ce3"
+    },
+    "selftest": {
+      "status": "PASS",
+      "reason": "請求後 2 cycle 出現 1-cycle 脈衝，st_ok=1，SoC 測試通過",
+      "measured": {
+        "tb_cycles": 3691,
+        "request": 600,
+        "rises": [
+          602
+        ],
+        "falls": [
+          603
+        ],
+        "latency": 2,
+        "pulse": 1
+      },
+      "sim": "dcls",
+      "plusargs": [
+        "+fusa_mode=selftest"
+      ],
+      "kind": "selftest",
+      "sim_exit": 0,
+      "log": "cases/selftest.log",
+      "sha256": "0a5e82c2ae56b2d1d215719a60ea74da34f49ba81b17da140a02d1cb855e015b"
+    },
+    "rst_a": {
+      "status": "PASS",
+      "reason": "reset 釋放後 4 cycle 告警並保持",
+      "measured": {
+        "tb_cycles": null,
+        "latency_from_release": 4
+      },
+      "sim": "dcls",
+      "plusargs": [
+        "+fusa_mode=rst_a"
+      ],
+      "kind": "rst",
+      "sim_exit": 0,
+      "log": "cases/rst_a.log",
+      "sha256": "f98c8640ab26efa2df99b7faeff4bbbd415f0cb9b629eaa64a34732c28bceddb"
+    },
+    "rst_b": {
+      "status": "PASS",
+      "reason": "reset 釋放後 4 cycle 告警並保持",
+      "measured": {
+        "tb_cycles": null,
+        "latency_from_release": 4
+      },
+      "sim": "dcls",
+      "plusargs": [
+        "+fusa_mode=rst_b"
+      ],
+      "kind": "rst",
+      "sim_exit": 0,
+      "log": "cases/rst_b.log",
+      "sha256": "b2fca287af79acb77235ea5b2f4f09b401993a2fa21b75e1033ca2b2d249ec08"
+    },
+    "rst_ab": {
+      "status": "PASS",
+      "reason": "reset 釋放後 5 cycle 告警並保持",
+      "measured": {
+        "tb_cycles": null,
+        "latency_from_release": 5
+      },
+      "sim": "dcls",
+      "plusargs": [
+        "+fusa_mode=rst_ab"
+      ],
+      "kind": "rst",
+      "sim_exit": 0,
+      "log": "cases/rst_ab.log",
+      "sha256": "bca03c58d32669f73f48ff52059dead43168b43d2099d070721f1d5a8b9341c0"
+    },
+    "single_core": {
+      "status": "PASS",
+      "reason": "無告警、SoC 測試通過（3691 cycles）",
+      "measured": {
+        "tb_cycles": 3691,
+        "alarm_rises": 0,
+        "cmp_en": []
+      },
+      "sim": "single",
+      "plusargs": [
+        "+fusa_mode=baseline"
+      ],
+      "kind": "single",
+      "sim_exit": 0,
+      "log": "cases/single_core.log",
+      "sha256": "2fe937b7a2a0675a77a3e85927eb24895a984354f45687f14581f640cd4c972a"
+    }
+  },
+  "controls": {
+    "ctl_no_alarm": {
+      "status": "FAIL",
+      "reason": "注入後未告警",
+      "measured": {
+        "tb_cycles": null,
+        "inject": 600,
+        "bit": 5,
+        "target": "cmp_a"
+      },
+      "sim": "dcls",
+      "plusargs": [
+        "+fusa_mode=cmp_a",
+        "+fusa_bit=5",
+        "+fusa_ctl=no_alarm"
+      ],
+      "kind": "cmp",
+      "sim_exit": 0,
+      "log": "cases/ctl_no_alarm.log",
+      "sha256": "a8c1de0578bedadb5efd556dfe3f005cd8fc05ba838ca4cf8dc0d2e09394c136",
+      "expected": "FAIL",
+      "control_ok": true
+    },
+    "ctl_no_hit": {
+      "status": "BLOCKED",
+      "reason": "故障未命中（FUSA_INJECT ×0）",
+      "measured": {
+        "tb_cycles": null
+      },
+      "sim": "dcls",
+      "plusargs": [
+        "+fusa_mode=cmp_a",
+        "+fusa_bit=5",
+        "+fusa_ctl=no_hit"
+      ],
+      "kind": "cmp",
+      "sim_exit": 0,
+      "log": "cases/ctl_no_hit.log",
+      "sha256": "00739da86928232067c6de5ce791fae6a09629273377c2fe7303a7f6e1c71768",
+      "expected": "BLOCKED",
+      "control_ok": true
+    }
+  },
+  "summary": "13/13 案例 PASS、對照組 2/2 符合預期",
+  "note": "工程驗證證據；不構成 ISO 26262 認證或安全核准。"
+}

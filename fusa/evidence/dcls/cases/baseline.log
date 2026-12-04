@@ -1,0 +1,18 @@
+FUSA_CONFIG dcls=1 delay=2 width=187 mode=baseline bit=0 cycle=600 ctl=none
+DCLS_CONFIG delay=2 fi_core=-1 fi_tgt=0 fi_bit=0 fi_cycle=0 recover=0 st=0
+FUSA_RESET_RELEASE cycle=1
+FUSA_CMP_EN cycle=4
+PASS AXI crossbar: two read masters contended, shared SRAM requests=2, target stalled=5 cycles
+PASS AXI/APB bridge: APB completions=3 wait cycles=9, AXI B/R backpressure, SLVERR/DECERR
+PASS IRQ phase=2 MEIP-to-claim=35 cycles
+PASS IRQ phase=3 MEIP-to-claim=57 cycles
+PASS IRQ phase=4 MEIP-to-claim=39 cycles
+PASS IRQ phase=5 MEIP-to-claim=43 cycles
+PASS SoC channels: SRAM fetches=131 loads=33 data DECERR=2 SLVERR=1 fetch DECERR=1 UART PSLVERR=1
+PASS ROM boot, RV32IMC, SRAM, UART TX/RX, GPIO, APB timer, CLINT, PLIC priority/re-pending, IRQ latency, and access faults (cycles=3691)
+PASS SoC test (fusa harness) cycles=3691
+- dv/soc/tb_m0_dcls.svh:55: Verilog $finish
+FUSA_END cycle=3708 err=0 st_ok=0
+- S i m u l a t i o n   R e p o r t: Verilator 5.055 devel
+- Verilator: $finish at 37us; walltime 0.015 s; speed 2.437 ms/s
+- Verilator: cpu 0.015 s on 1 threads; allocated 4 MB
