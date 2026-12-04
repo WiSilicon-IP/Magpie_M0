@@ -1,0 +1,7 @@
+version: 1
+name: magpie_m0
+design:
+  backend: filelist
+  top: magpie_m0_top
+  filelists:
+    - dv/soc/files.f

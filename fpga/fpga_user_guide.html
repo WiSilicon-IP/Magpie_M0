@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magpie M0 FPGA 開發指南 - WSL 環境</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #f5f5f5;
+            --bg-secondary: #ffffff;
+            --text-primary: #2c3e50;
+            --text-secondary: #7f8c8d;
+            --accent-primary: #3498db;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --error: #e74c3c;
+            --code-bg: #1e1e1e;
+            --code-text: #d4d4d4;
+            --border: #ecf0f1;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: var(--text-primary);
+            background-color: var(--bg-primary);
+            padding: 20px;
+        }
+
+        .container {
+            display: flex;
+            max-width: 1200px;
+            margin: 0 auto;
+            gap: 30px;
+        }
+
+        .sidebar {
+            width: 220px;
+            position: sticky;
+            top: 20px;
+            height: fit-content;
+            background: var(--bg-secondary);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .sidebar-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+        }
+
+        .sidebar-nav li {
+            margin-bottom: 8px;
+        }
+
+        .sidebar-nav a {
+            display: block;
+            padding: 8px 12px;
+            color: var(--text-primary);
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-nav a:hover {
+            background: var(--bg-primary);
+            border-left-color: var(--accent-primary);
+            padding-left: 16px;
+        }
+
+        .main {
+            flex: 1;
+            background: var(--bg-secondary);
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        header {
+            margin-bottom: 40px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: var(--text-secondary);
+        }
+
+        section {
+            margin-bottom: 40px;
+        }
+
+        h2 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+            padding-top: 20px;
+            scroll-margin-top: 100px;
+        }
+
+        h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 20px;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        p {
+            margin-bottom: 15px;
+            color: var(--text-primary);
+            line-height: 1.8;
+        }
+
+        .info-box {
+            background: #ecf7ff;
+            border-left: 4px solid var(--accent-primary);
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .success-box {
+            background: #f0fdf4;
+            border-left: 4px solid var(--success);
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+
+        .warning-box {
+            background: #fffbeb;
+            border-left: 4px solid var(--warning);
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+
+        .error-box {
+            background: #fef2f2;
+            border-left: 4px solid var(--error);
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+
+        pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 16px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 15px 0;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            position: relative;
+        }
+
+        code {
+            font-family: 'Courier New', Courier, monospace;
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+
+        p code {
+            background: var(--bg-primary);
+            color: var(--accent-primary);
+            padding: 3px 6px;
+        }
+
+        .step {
+            display: flex;
+            margin: 20px 0;
+            gap: 15px;
+        }
+
+        .step-number {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            background: var(--accent-primary);
+            color: white;
+            border-radius: 50%;
+            font-weight: 700;
+            flex-shrink: 0;
+            font-size: 14px;
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-content h4 {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 14px;
+        }
+
+        th {
+            background: var(--bg-primary);
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid var(--border);
+            color: var(--text-primary);
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+
+        tr:hover {
+            background: var(--bg-primary);
+        }
+
+        .file-tree {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 16px;
+            border-radius: 6px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            margin: 15px 0;
+            overflow-x: auto;
+            line-height: 1.6;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+
+        .status.ready {
+            background: #f0fdf4;
+            color: var(--success);
+        }
+
+        .status.inprogress {
+            background: #fffbeb;
+            color: var(--warning);
+        }
+
+        .status.required {
+            background: #fef2f2;
+            color: var(--error);
+        }
+
+        ul, ol {
+            margin: 15px 0;
+            padding-left: 24px;
+        }
+
+        li {
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .checklist {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .checklist li {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-left: 32px;
+            position: relative;
+        }
+
+        .checklist li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: var(--success);
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .command {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 12px 16px;
+            border-radius: 4px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            margin: 10px 0;
+            border-left: 3px solid var(--accent-primary);
+            overflow-x: auto;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                gap: 20px;
+            }
+
+            .sidebar {
+                width: 100%;
+                position: static;
+            }
+
+            .main {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            h2 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav class="sidebar">
+            <div class="sidebar-title">目錄</div>
+            <ul class="sidebar-nav">
+                <li><a href="#overview">概述</a></li>
+                <li><a href="#prerequisites">前置需求</a></li>
+                <li><a href="#setup">環境設置</a></li>
+                <li><a href="#build">構建流程</a></li>
+                <li><a href="#deploy">部署到 Z2</a></li>
+                <li><a href="#testing">測試驗證</a></li>
+                <li><a href="#troubleshooting">故障排除</a></li>
+                <li><a href="#reference">命令參考</a></li>
+            </ul>
+        </nav>
+
+        <main class="main">
+            <header>
+                <h1>Magpie M0 FPGA 開發指南</h1>
+                <p class="subtitle">在 WSL 環境中使用 Vivado 為 PYNQ-Z2 進行 FPGA 開發和驗證</p>
+            </header>
+
+            <section id="overview">
+                <h2>📋 概述</h2>
+                <p>本指南介紹如何在 WSL (Windows Subsystem for Linux) 環境中為 Magpie_M0 進行 FPGA 開發、構建和部署。整個流程涵蓋：</p>
+                <ul>
+                    <li><strong>本地構建</strong>：使用 Vivado 2025.1 進行綜合、佈局和佈線</li>
+                    <li><strong>遠端部署</strong>：通過 SSH 將比特流部署到 PYNQ-Z2 開發板</li>
+                    <li><strong>在板測試</strong>：通過 UART 監控程序執行結果</li>
+                    <li><strong>時序驗證</strong>：自動檢查 50 MHz 時序是否滿足要求</li>
+                </ul>
+
+                <div class="info-box">
+                    <strong>ℹ️ 關於本環境</strong><br>
+                    M0 是一個 PL-only 設計（無 PS/ARM），直接在可編程邏輯上運行。頂層模塊 <code>m0_pynq_z2_top.v</code> 提供時鐘管理、UART 和 GPIO 連接。
+                </div>
+            </section>
+
+            <section id="prerequisites">
+                <h2>🔍 前置需求</h2>
+
+                <h3>硬體</h3>
+                <table>
+                    <tr>
+                        <th>項目</th>
+                        <th>要求</th>
+                        <th>狀態</th>
+                    </tr>
+                    <tr>
+                        <td>開發板</td>
+                        <td>PYNQ-Z2 (Zynq-7000, xc7z020clg400-1)</td>
+                        <td><span class="status ready">就緒</span></td>
+                    </tr>
+                    <tr>
+                        <td>網路連接</td>
+                        <td>Z2 連接到 板子所在的區域網路 網路</td>
+                        <td><span class="status ready">就緒</span></td>
+                    </tr>
+                    <tr>
+                        <td>WSL 連通性</td>
+                        <td>能 ping 到 $BOARD_IP</td>
+                        <td><span class="status ready">已驗證</span></td>
+                    </tr>
+                </table>
+
+                <h3>軟體</h3>
+                <ul>
+                    <li><strong>Vivado 2025.1</strong> - 位於 <code>/home/EDA/Xilinx/2025.1/Vivado/</code></li>
+                    <li><strong>PYNQ Linux Image</strong> - 在 Z2 上運行的作業系統</li>
+                    <li><strong>Python 3.6+</strong> - 用於測試腳本</li>
+                    <li><strong>SSH</strong> - 遠端登入和文件傳輸</li>
+                </ul>
+
+                <div class="checklist">
+                    <li>Vivado 在 PATH 中或已設置 XILINX_VIVADO_SETTINGS</li>
+                    <li>Z2 已配置 SSH 無密碼登入（使用 ssh-copy-id）</li>
+                    <li>Z2 上 xilinx 用戶已配置無密碼 sudo</li>
+                    <li>WSL 與 Z2 在同一網路，能雙向通信</li>
+                </ul>
+            </section>
+
+            <section id="setup">
+                <h2>⚙️ 環境設置</h2>
+
+                <h3>步驟 1: 設置 Vivado 路徑</h3>
+                <p>如果 Vivado 不在 PATH 中，設置環境變數：</p>
+                <div class="command">export XILINX_VIVADO_SETTINGS=/home/EDA/Xilinx/2025.1/Vivado/settings64.sh</div>
+
+                <p>驗證安裝：</p>
+                <div class="command">vivado -version</div>
+
+                <div class="success-box">
+                    <strong>✓ 成功標誌</strong><br>
+                    輸出應顯示 "vivado v2025.1"
+                </div>
+
+                <h3>步驟 2: 配置 Z2 SSH 無密碼登入</h3>
+                <p>在 Windows 終端機中執行（使用 WSL）：</p>
+                <div class="command">wsl -d EDA_Server -u $USER -- ssh-copy-id xilinx@$BOARD_IP</div>
+
+                <p>提示時輸入 Z2 上 xilinx 用戶的密碼（通常為 "xilinx"）。</p>
+
+                <h3>步驟 3: 配置 Z2 無密碼 sudo</h3>
+                <p>在 PuTTY 中連接 Z2 (COM 埠, 115200) 並執行：</p>
+                <div class="command">echo 'xilinx ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/magpie</div>
+
+                <div class="info-box">
+                    <strong>ℹ️ 安全性注意</strong><br>
+                    無密碼 sudo 僅在受信任的個人開發環境中使用。
+                </div>
+            </section>
+
+            <section id="build">
+                <h2>🔨 構建流程</h2>
+
+                <h3>檔案結構</h3>
+                <p>M0 FPGA 環境的組織結構：</p>
+                <div class="file-tree">fpga/
+├── boards/pynq_z2/
+│   ├── board.tcl              ← 板子配置
+│   ├── pynq_z2_top.v          ← 頂層模塊
+│   └── pynq_z2.xdc            ← 腳位約束
+├── scripts/
+│   ├── build.tcl              ← Vivado 構建腳本
+│   └── filelist.tcl           ← 文件列表
+├── pynq/
+│   ├── deploy.sh              ← 部署驅動
+│   ├── m0_pynq_run.py         ← 測試程序
+│   └── run.sh                 ← Z2 執行包裝
+└── build.sh                   ← 構建驅動</div>
+
+                <h3>構建步驟</h3>
+
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h4>準備源碼</h4>
+                        <p>確保 RTL 源碼已準備好。M0 自動從 <code>dv/soc/files.f</code> 讀取文件列表。</p>
+                        <div class="command">cd ~/project/SOC/Magpie_M0</div>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h4>執行構建</h4>
+                        <p>使用新的 M1A 式構建系統進行完整編譯：</p>
+                        <div class="command">export XILINX_VIVADO_SETTINGS=/home/EDA/Xilinx/2025.1/Vivado/settings64.sh
+bash fpga/build.sh</div>
+
+                        <p>或指定不同的時鐘分頻（默認 20 = 50 MHz）：</p>
+                        <div class="command">bash fpga/build.sh -d 10  # 100 MHz
+bash fpga/build.sh -d 40  # 25 MHz</div>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h4>監控進度</h4>
+                        <p>Vivado 會執行綜合、佈局和佈線。整個過程通常需要 5-10 分鐘。</p>
+                        <div class="command">tail -f build/fpga/pynq_z2_50mhz/vivado.stdout</div>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <h4>驗證結果</h4>
+                        <p>構建完成後，檢查比特流生成：</p>
+                        <div class="command">ls -lh build/fpga/pynq_z2_50mhz/m0_pynq_z2.bit</div>
+
+                        <p>應該看到類似的輸出（通常 3-4 MB）：</p>
+                        <div class="command">-rw-rw-r-- 1 user user 3.9M Dec 4 10:12 m0_pynq_z2.bit</div>
+
+                        <p>檢查時序報告：</p>
+                        <div class="command">tail build/fpga/pynq_z2_50mhz/reports/timing_summary.rpt</div>
+
+                        <div class="success-box">
+                            <strong>✓ 時序通過</strong><br>
+                            Slack 應為正值 (ns)。若為負值，表示時序未通過，需要優化設計。
+                        </div>
+                    </div>
+                </div>
+
+                <h3>Makefile 便捷指令</h3>
+                <table>
+                    <tr>
+                        <th>命令</th>
+                        <th>說明</th>
+                    </tr>
+                    <tr>
+                        <td><code>make fpga-bit</code></td>
+                        <td>構建 50 MHz 比特流（使用 build.sh）</td>
+                    </tr>
+                    <tr>
+                        <td><code>make fpga-deploy</code></td>
+                        <td>打包部署文件到 build/fpga/m0_pynq.tar.gz</td>
+                    </tr>
+                    <tr>
+                        <td><code>make fpga-deploy-run BOARD_IP=$BOARD_IP</code></td>
+                        <td>部署並在 Z2 上執行測試</td>
+                    </tr>
+                </table>
+            </section>
+
+            <section id="deploy">
+                <h2>📤 部署到 Z2</h2>
+
+                <h3>部署步驟</h3>
+
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h4>打包比特流</h4>
+                        <p>建立包含比特流和測試腳本的部署包：</p>
+                        <div class="command">bash fpga/pynq/deploy.sh package</div>
+
+                        <p>輸出示例：</p>
+                        <div class="command">build/fpga/m0_pynq (1 bitstreams), 176K tarball</div>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h4>部署到 Z2</h4>
+                        <p>通過 SSH 傳輸並解包到 Z2：</p>
+                        <div class="command">bash fpga/pynq/deploy.sh run $BOARD_IP</div>
+
+                        <p>此命令會：</p>
+                        <ul>
+                            <li>打包最新的比特流</li>
+                            <li>通過 SSH 複製 tarball 到 Z2</li>
+                            <li>在 Z2 上解包</li>
+                            <li>立即執行測試</li>
+                            <li>將結果保存到 build/fpga/m0_pynq_run.log</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h4>檢查部署日誌</h4>
+                        <div class="command">cat build/fpga/m0_pynq_run.log</div>
+
+                        <p>查看 UART 輸出和測試結果。</p>
+                    </div>
+                </div>
+
+                <h3>部署包結構</h3>
+                <div class="file-tree">build/fpga/m0_pynq/
+├── bit/
+│   └── m0_pynq_z2.bit
+├── m0_pynq_run.py         ← Python 測試程序
+└── run.sh                 ← Shell 包裝腳本</div>
+
+                <div class="info-box">
+                    <strong>ℹ️ 自動測試</strong><br>
+                    <code>deploy.sh run</code> 命令自動在 Z2 上加載比特流並監控 UART 輸出以尋找 PASS/FAIL 標誌。
+                </div>
+            </section>
+
+            <section id="testing">
+                <h2>✅ 測試驗證</h2>
+
+                <h3>自動測試流程</h3>
+                <p>部署時自動執行的測試流程：</p>
+
+                <ol>
+                    <li>PYNQ 加載比特流到 FPGA</li>
+                    <li>M0 核心從複位中釋放</li>
+                    <li>程序通過 UART 開始執行</li>
+                    <li>測試腳本監控 UART 輸出（5 秒超時）</li>
+                    <li>搜尋 "PASS" 或 "FAIL" 標誌</li>
+                    <li>輸出測試摘要</li>
+                </ol>
+
+                <h3>手動測試</h3>
+                <p>如果需要在 Z2 上手動運行測試：</p>
+
+                <div class="command">ssh xilinx@$BOARD_IP 'cd ~/m0_pynq && ./run.sh'</div>
+
+                <p>或在已部署的環境中：</p>
+                <div class="command">ssh xilinx@$BOARD_IP '/home/xilinx/m0_pynq/run.sh'</div>
+
+                <h3>測試結果解釋</h3>
+                <table>
+                    <tr>
+                        <th>結果</th>
+                        <th>含義</th>
+                        <th>後續行動</th>
+                    </tr>
+                    <tr>
+                        <td><span class="status ready">19/19 PASS</span></td>
+                        <td>所有測試通過</td>
+                        <td>設計已驗證，可部署到生產</td>
+                    </tr>
+                    <tr>
+                        <td><span class="status inprogress">PARTIAL PASS</span></td>
+                        <td>部分測試失敗</td>
+                        <td>檢查 UART 輸出，定位失敗原因</td>
+                    </tr>
+                    <tr>
+                        <td><span class="status required">FAIL / TIMEOUT</span></td>
+                        <td>設計或測試失敗</td>
+                        <td>檢查比特流構建日誌和 RTL 代碼</td>
+                    </tr>
+                </table>
+
+                <h3>查看完整 UART 輸出</h3>
+                <p>如需查看所有 UART 輸出（不僅是 PASS/FAIL 標誌）：</p>
+                <div class="command">ssh xilinx@$BOARD_IP 'screen -L -Logfile uart.log /dev/ttyPS0 115200'</div>
+
+                <p>按 <code>Ctrl+A</code> 再 <code>D</code> 分離 screen 會話。</p>
+
+                <div class="warning-box">
+                    <strong>⚠️ UART 設備</strong><br>
+                    Z2 上 M0 連接到 <code>/dev/ttyPS0</code>（PS UART）。M1A 可能有不同的映射。
+                </div>
+            </section>
+
+            <section id="troubleshooting">
+                <h2>🔧 故障排除</h2>
+
+                <h3>Vivado 構建失敗</h3>
+
+                <h4>問題：DRC 錯誤 (Unspecified I/O Standard)</h4>
+                <p><strong>症狀：</strong>構建在 write_bitstream 時失敗</p>
+                <p><strong>解決方案：</strong>確保所有 I/O 腳位在 XDC 文件中都有 IOSTANDARD 定義。檢查 <code>fpga/boards/pynq_z2/pynq_z2.xdc</code>。</p>
+
+                <h4>問題：timing failed</h4>
+                <p><strong>症狀：</strong>Slack 為負值</p>
+                <div class="command">M0 FPGA max slack: -0.123 ns  ← 時序失敗</div>
+                <p><strong>解決方案：</strong></p>
+                <ul>
+                    <li>增加時鐘分頻：<code>bash fpga/build.sh -d 40</code>（25 MHz）</li>
+                    <li>優化 RTL 代碼中的關鍵路徑</li>
+                    <li>檢查 <code>reports/timing_summary.rpt</code> 中的違規路徑</li>
+                </ul>
+
+                <h4>問題：Cannot find include file</h4>
+                <p><strong>症狀：</strong>編譯錯誤提及缺少文件</p>
+                <p><strong>解決方案：</strong>檢查 <code>dv/soc/files.f</code，確保所有路徑相對於項目根目錄。</p>
+
+                <h3>部署失敗</h3>
+
+                <h4>問題：SSH 連接超時</h4>
+                <p><strong>症狀：</strong><code>deploy.sh run</code> 無法連接到 Z2</p>
+                <p><strong>解決方案：</strong></p>
+                <ul>
+                    <li>確認 Z2 IP：<code>ping $BOARD_IP</code></li>
+                    <li>檢查 SSH 金鑰：<code>ssh xilinx@$BOARD_IP echo OK</code></li>
+                    <li>重新設置免密碼登入：<code>ssh-copy-id xilinx@$BOARD_IP</code></li>
+                </ul>
+
+                <h4>問題：部署包損壞</h4>
+                <p><strong>症狀：</strong>tar 解包失敗</p>
+                <p><strong>解決方案：</strong>清理並重新創建包：</p>
+                <div class="command">rm -rf build/fpga/m0_pynq*
+bash fpga/pynq/deploy.sh package</div>
+
+                <h3>測試失敗</h3>
+
+                <h4>問題：UART 超時 (無 PASS/FAIL 標誌)</h4>
+                <p><strong>症狀：</strong><code>TIMEOUT (no PASS/FAIL marker)</code></p>
+                <p><strong>原因：</strong></p>
+                <ul>
+                    <li>程序未啟動（複位問題）</li>
+                    <li>UART 連接問題</li>
+                    <li>程序卡在某處</li>
+                </ul>
+                <p><strong>調試：</strong>手動連接 UART 檢查輸出：</p>
+                <div class="command">ssh xilinx@$BOARD_IP 'sudo screen /dev/ttyPS0 115200'</div>
+
+                <h4>問題：測試返回 FAIL</h4>
+                <p><strong>症狀：</strong><code>[m0_pynq_z2] FAIL</code></p>
+                <p><strong>解決方案：</strong></p>
+                <ul>
+                    <li>檢查 UART 輸出的詳細錯誤信息</li>
+                    <li>驗證 RTL 邏輯和測試向量</li>
+                    <li>檢查比特流中是否正確編譯了所有模塊</li>
+                </ul>
+
+                <h3>常見命令</h3>
+                <table>
+                    <tr>
+                        <th>命令</th>
+                        <th>用途</th>
+                    </tr>
+                    <tr>
+                        <td><code>make fpga-bit</code></td>
+                        <td>重新構建比特流</td>
+                    </tr>
+                    <tr>
+                        <td><code>make fpga-deploy BOARD_IP=...</code></td>
+                        <td>重新部署並測試</td>
+                    </tr>
+                    <tr>
+                        <td><code>cat build/fpga/m0_pynq_run.log</code></td>
+                        <td>查看最後一次部署的日誌</td>
+                    </tr>
+                    <tr>
+                        <td><code>tail -f build/fpga/pynq_z2_50mhz/vivado.stdout</code></td>
+                        <td>監控正在進行的 Vivado 構建</td>
+                    </tr>
+                </table>
+            </section>
+
+            <section id="reference">
+                <h2>📚 命令參考</h2>
+
+                <h3>構建命令</h3>
+
+                <h4>完整構建流程</h4>
+                <div class="command">export XILINX_VIVADO_SETTINGS=/home/EDA/Xilinx/2025.1/Vivado/settings64.sh
+bash fpga/build.sh [-b pynq_z2] [-d 20] bit</div>
+
+                <p><strong>選項：</strong></p>
+                <ul>
+                    <li><code>-b &lt;board&gt;</code>：開發板 (默認: pynq_z2)</li>
+                    <li><code>-d &lt;div&gt;</code>：時鐘分頻 (默認: 20 → 50 MHz)</li>
+                </ul>
+
+                <h3>部署命令</h3>
+
+                <h4>打包</h4>
+                <div class="command">bash fpga/pynq/deploy.sh package</div>
+
+                <h4>部署並運行</h4>
+                <div class="command">bash fpga/pynq/deploy.sh run &lt;board-ip&gt; [tests...]</div>
+
+                <h4>示例</h4>
+                <div class="command">bash fpga/pynq/deploy.sh run $BOARD_IP
+bash fpga/pynq/deploy.sh run $BOARD_IP m0_pynq_z2  # 指定特定測試</div>
+
+                <h3>Makefile 目標</h3>
+                <table>
+                    <tr>
+                        <th>目標</th>
+                        <th>說明</th>
+                    </tr>
+                    <tr>
+                        <td><code>make fpga-bit</code></td>
+                        <td>構建比特流</td>
+                    </tr>
+                    <tr>
+                        <td><code>make fpga-deploy</code></td>
+                        <td>打包部署文件</td>
+                    </tr>
+                    <tr>
+                        <td><code>make fpga-deploy-run BOARD_IP=&lt;ip&gt;</code></td>
+                        <td>部署到指定 IP 並運行</td>
+                    </tr>
+                    <tr>
+                        <td><code>make fpga-reference</code></td>
+                        <td>構建參考設計</td>
+                    </tr>
+                    <tr>
+                        <td><code>make trial</code></td>
+                        <td>本地模擬測試</td>
+                    </tr>
+                </table>
+
+                <h3>詳細工作流示例</h3>
+
+                <h4>完整構建到測試流程</h4>
+                <div class="command">cd ~/project/SOC/Magpie_M0
+export XILINX_VIVADO_SETTINGS=/home/EDA/Xilinx/2025.1/Vivado/settings64.sh
+
+# 1. 構建
+bash fpga/build.sh
+
+# 2. 驗證比特流
+ls -lh build/fpga/pynq_z2_50mhz/m0_pynq_z2.bit
+
+# 3. 部署並測試
+bash fpga/pynq/deploy.sh run $BOARD_IP
+
+# 4. 查看結果
+cat build/fpga/m0_pynq_run.log</div>
+
+                <h3>常用路徑</h3>
+                <table>
+                    <tr>
+                        <th>路徑</th>
+                        <th>說明</th>
+                    </tr>
+                    <tr>
+                        <td><code>fpga/boards/pynq_z2/</code></td>
+                        <td>板子配置</td>
+                    </tr>
+                    <tr>
+                        <td><code>fpga/scripts/</code></td>
+                        <td>Vivado 構建腳本</td>
+                    </tr>
+                    <tr>
+                        <td><code>fpga/pynq/</code></td>
+                        <td>部署和測試腳本</td>
+                    </tr>
+                    <tr>
+                        <td><code>build/fpga/pynq_z2_50mhz/</code></td>
+                        <td>50 MHz 構建輸出</td>
+                    </tr>
+                    <tr>
+                        <td><code>build/fpga/m0_pynq/</code></td>
+                        <td>部署包內容</td>
+                    </tr>
+                    <tr>
+                        <td><code>dv/soc/files.f</code></td>
+                        <td>RTL 文件列表</td>
+                    </tr>
+                </table>
+            </section>
+
+            <footer style="margin-top: 60px; padding-top: 20px; border-top: 2px solid var(--border); color: var(--text-secondary); font-size: 12px;">
+                <p>Magpie_M0 FPGA 開發指南 | 最後更新: 2026-12-04</p>
+                <p>本文檔針對 WSL 環境和 PYNQ-Z2 平台。其他系統或開發板可能需要調整。</p>
+            </footer>
+        </main>
+    </div>
+</body>
+</html>

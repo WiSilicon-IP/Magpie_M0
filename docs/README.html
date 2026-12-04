@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Magpie_M0 工程試跑</title>
+<style>
+body{font:1rem/1.65 system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#182335}
+table{border-collapse:collapse;width:100%}th,td{padding:.5rem;text-align:left;border-bottom:1px solid #c7d2df}
+pre{background:#eef2f7;padding:1rem;overflow:auto}code{font-size:.94em}
+</style>
+<h1>Magpie_M0 工程試跑</h1>
+<p>單 hart、單時脈、M-mode，採 RV32IMC_S 組態 <code>ZICSR=1 M_EXT=1 C_EXT=1</code>。Reset 由頂層非同步斷言、同步釋放。PC 從 ROM 的 0 位址起跑，驗證韌體也會把一段程式複製到 SRAM 執行。</p>
+<h2>重跑</h2>
+<pre>make cpu-link ip-link rom trial</pre>
+<p>在 M0 根目錄直接執行。需要已安裝的 Python 3.12、Verilator、支援 C++20 的 C++ 編譯器與 RISC-V GCC。可用 <code>PY</code>、<code>VERILATOR_BIN</code>、<code>HOST_CXX_BIN</code>、<code>RISCV_BIN</code> 覆寫工具位置。暫存目錄於每個目標結束時清除。驗證案例與結果見 <a href="design_report.html">設計與驗證報告</a>。</p>
+<p>CPU 和 APB IP 的檢查日誌分別存於 <code>build/cpu/</code> 和 <code>build/ip/</code>。SoC 的 ELF、binary、模擬器與報告均存於 <code>build/soc/</code>。SoC 試跑使用 <code>summary.json</code> 和 <code>trial.log</code>，單獨執行 <code>make rom</code> 時使用 <code>rom-summary.json</code> 和 <code>rom.log</code>。</p>
+<h2>RTL 與 DV 目錄</h2>
+<pre>rtl/
+├── cpu/             RV32IMC_S、RVFI、DCLS、CPU AXI 介面轉接器
+├── ip/
+│   ├── bus/         AXI crossbar、AXI-to-APB
+│   ├── periph/      UART、GPIO、Timer、SPI、I²C、CAN、WDT
+│   ├── sys/         CLINT、PLIC 與 AXI4 暫存器橋接
+│   └── common/      FIFO、同步器等共用 RTL
+└── soc/             M0 頂層與專用接線
+
+dv/
+├── cpu/             DCLS 獨立連結檢查
+├── ip/              APB IP 獨立連結與 M1A 雜湊檢查
+└── soc/             SoC testbench、測試韌體與執行器</pre>
+<p>目前啟用的 RTL 由 <code>dv/soc/files.f</code> 指定，Boot ROM 生成至 <code>build/soc/generated/m0_boot_image.v</code>。</p>
+<h2>Magpie_skill 層級分析</h2>
+<p><a href="../.skill/project.yaml">.skill/project.yaml</a> 指定 <code>magpie_m0_top</code> 與 <code>dv/soc/files.f</code>。在專案根目錄執行下列指令，先生成 Boot ROM，再建立 RTL 層級索引。</p>
+<pre>make rom
+PYTHONDONTWRITEBYTECODE=1 ../Magpie_skill/bin/design-graph init .</pre>
+<p>Design card 與 build plan 生成於 <code>.skill/cache/magpie_m0/filelist/</code>。</p>
+<h2>資料路徑</h2>
+<svg viewBox="0 0 840 150" role="img" aria-label="RV32IMC_S 經 AXI4 交叉開關連接 ROM、SRAM、APB、CLINT 與 PLIC">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor"><rect x="12" y="54" width="139" height="34"/><rect x="212" y="54" width="128" height="34"/><rect x="402" y="54" width="104" height="34"/><rect x="613" y="10" width="208" height="30"/><rect x="613" y="56" width="208" height="30"/><rect x="613" y="102" width="208" height="30"/><path d="M506 71H551V25M551 71V117"/><path d="M151 71H211M340 71H401M551 25H612M551 71H612M551 117H612" marker-end="url(#arrow)"/></g>
+<g fill="currentColor" text-anchor="middle" font-family="system-ui" font-size="14"><text x="82" y="76">RV32IMC_S</text><text x="276" y="76">axil2axi4 × 2</text><text x="454" y="76">axi_xbar</text><text x="717" y="30">Boot ROM / SRAM</text><text x="717" y="76">axi2apb → UART / timer / GPIO</text><text x="717" y="122">axi4_to_reg → CLINT / PLIC</text><text x="181" y="59">I / D</text><text x="370" y="59">AXI4</text></g>
+</svg>
+<h2>位址配置</h2>
+<table>
+<tr><th>位址範圍</th><th>用途</th></tr>
+<tr><td><code>0x0000_0000–0x0000_FFFF</code></td><td>64 KiB Boot ROM 視窗，寫入回 SLVERR</td></tr>
+<tr><td><code>0x8000_0000–0x8000_FFFF</code></td><td>64 KiB SRAM，內容由韌體初始化</td></tr>
+<tr><td><code>0x0200_0000–0x0200_FFFF</code></td><td>CLINT，提供 MSIP、mtime、mtimecmp</td></tr>
+<tr><td><code>0x0C00_0000–0x0FFF_FFFF</code></td><td>PLIC，UART 為 source 1，GPIO 為 source 2</td></tr>
+<tr><td><code>0x1000_0000–0x1000_0FFF</code></td><td>UART</td></tr>
+<tr><td><code>0x1000_1000–0x1000_1FFF</code></td><td>APB timer，與 CLINT timer 共用 MTIP</td></tr>
+<tr><td><code>0x1000_2000–0x1000_2FFF</code></td><td>GPIO，經 PLIC 路由至 MEIP</td></tr>
+</table>
+<p>指令埠的解碼允許 ROM 與 SRAM。未映射位址、APB 空 slot 與對周邊取指回 DECERR。試跑程式保留 SRAM 最後一字作 tohost。MTIP 是 APB timer 與 CLINT 的 OR；試跑依序啟用兩個計時來源。</p>
+<h2>驗證與範圍</h2>
+<p>試跑涵蓋 M/C 指令、SRAM 取指與 byte strobe、UART TX/RX、GPIO 腳位、APB timer、CLINT 軟體／計時中斷，以及 PLIC 門檻、優先權和中斷重觸發。RTL 模擬同時檢查取指／資料錯誤的 <code>mcause</code>、<code>mtval</code>，並執行 AXI crossbar 競爭及 AXI-to-APB 等待與背壓測試。</p>
+<p>M1A 的 RTL 固定在 <code>fd07abf</code>，來源路徑、安裝路徑與 SHA-256 記在 <a href="../dv/ip/MANIFEST.m1a.json">M1A manifest</a>。整合使用 M1A 正式 SoC 的 <code>soc_plic</code> 與 <code>axi4_to_reg</code>。<a href="../dv/cpu/MANIFEST.json">RV32IMC_S manifest</a> 記錄核心 RTL 雜湊。</p>
+<p>實際組態以 <code>dv/soc/files.f</code> 為準。SPI、I²C、CAN、WDT 的 RTL 供獨立連結檢查使用。核心沿用現行 FENCE.I、time/timeh 的規格。</p>
+</html>

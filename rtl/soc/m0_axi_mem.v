@@ -1,0 +1,48 @@
+// Single-beat 32-bit AXI memory endpoint for the M0 I/D adapters.
+module m0_axi_mem #(parameter integer READ_ONLY = 0) (input wire clk,rst_n,
+ input wire [1:0] awid, input wire [31:0] awaddr, input wire awvalid, output wire awready,
+ input wire [31:0] wdata, input wire [3:0] wstrb, input wire wlast,wvalid, output wire wready,
+ output reg [1:0] bid,bresp, output reg bvalid, input wire bready,
+ input wire [1:0] arid, input wire [31:0] araddr, input wire arvalid, output wire arready,
+ output reg [1:0] rid, output wire [31:0] rdata, output wire [1:0] rresp,
+ output wire rlast, output reg rvalid, input wire rready);
+ reg have_aw,have_w; reg [1:0] wid; reg [13:0] addr; reg [31:0] data; reg [3:0] strb;
+ generate
+  if (READ_ONLY != 0) begin : g_rom
+   wire [31:0] read_word;
+   reg [31:0] read_data;
+   m0_boot_image image (.word_addr(araddr[15:2]), .word_data(read_word));
+   always @(posedge clk or negedge rst_n)
+    if (!rst_n) read_data <= 0;
+    else if (arvalid && arready) read_data <= read_word;
+   assign rdata = read_data;
+  end else begin : g_ram
+   // A synchronous read and byte-enabled write infer simple dual-port BRAM.
+   reg [31:0] words [0:16383];
+   reg [31:0] read_data;
+   integer lane;
+   always @(posedge clk)
+    if (arvalid && arready) read_data <= words[araddr[15:2]];
+   assign rdata = rvalid ? read_data : 32'b0;
+   always @(posedge clk)
+    if (rst_n && have_aw && have_w && !bvalid)
+     for (lane=0; lane<4; lane=lane+1)
+      if (strb[lane]) words[addr][lane*8 +: 8] <= data[lane*8 +: 8];
+  end
+ endgenerate
+ assign awready = !have_aw && !bvalid; assign wready = !have_w && !bvalid;
+ assign arready = !rvalid; assign rresp=0; assign rlast=1;
+ always @(posedge clk or negedge rst_n) begin
+  if (!rst_n) begin have_aw<=0;have_w<=0;wid<=0;addr<=0;data<=0;strb<=0;bid<=0;bresp<=0;bvalid<=0;rid<=0;rvalid<=0;end
+  else begin
+   if (awvalid && awready) begin have_aw<=1;wid<=awid;addr<=awaddr[15:2];end
+   if (wvalid && wready) begin have_w<=1;data<=wdata;strb<=wstrb;end
+   if (have_aw && have_w && !bvalid) begin
+    have_aw<=0;have_w<=0;bid<=wid;bresp<=(READ_ONLY != 0) ? 2'b10 : 2'b00;bvalid<=1;
+   end
+   if (bvalid && bready) bvalid<=0;
+   if (arvalid && arready) begin rid<=arid;rvalid<=1;end
+   if (rvalid && rready) rvalid<=0;
+  end
+ end
+endmodule

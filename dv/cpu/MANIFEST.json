@@ -1,0 +1,24 @@
+{
+  "files": {
+    "dcls/dcls_cmp.v": "bed214d8c4cb37b080f1bc8ae47a75598de0409e8640b97ece3b57cee6a2f21b",
+    "dcls/dcls_delay.v": "3715d978cac5372bd63a26d759184d8298114614864d53e4d8fd93a7f3cdde5e",
+    "dcls/dcls_rst.v": "e122d4fe642dc8dbe646921936bde279bc6f329dbd05f5f8e63714bfbe156b2b",
+    "rv32_alu.v": "dec7dd88bd28f523e32ebead5b7f761e453a61d5a4c50b8c4df8e6e5a4e76e9f",
+    "rv32_dbg.v": "ab4ea6a659e54f573cb3a6734ea2d3a53c2ffd77b75df8dcf4f53e1b4fc16695",
+    "rv32_defs.vh": "b94e5199c3369230d645cf056d10f17e801ef4830e00ccf4e8d9e94cb0fdbaff",
+    "rv32_idu.v": "0569c71a7374e064000aaeb0a146cdf083ef8dd3e2d12931283d8fde8ca4fa3d",
+    "rv32_ifu.v": "72f5c4ce913f8a83cc7bce15ec057ebd314dd683aea666ab026fc0b57b8d3930",
+    "rv32_lsu.v": "d753712e7bf794e522ce5470852d72169fa8c9f9a03be67ea0099d89770ef0c1",
+    "rv32_rfu.v": "6e63658dcdca1f7f32470a490a0d10d3840ad7cf342b911937eaad5c4da4ae73",
+    "rv32_trap.v": "0431b26695f3b36b432806e100679a5125619a1064a3fd20c363e0a50e190460",
+    "rv32i.v": "c267102ecb59880879800668167bf2e0f95ca7ddbe55d97d407e50edfea6b13a",
+    "rv32i_cdec.v": "9cbef68464903cb4db12e19e24e1c3e39333c90e845d5b6505b87dc38c6761cc",
+    "rv32i_csr.v": "6d787682e005d0bf85e0f6bb6585bc28314f5afcc69ed0f5884633c89d7b9e04",
+    "rv32i_dcls.v": "c8605afbc8e6258b7793e8348ad94267d95b7db44e94b0028ccbe7aa2b2fc2b2",
+    "rv32i_muldiv.v": "057e4b063a343b5d29d9e53de1c06a2345fcb97814e96226b5bb73d6b4746ad5",
+    "rvfi.svh": "27202cac64fe48315e1cdb48c1ea7934747191697f4ceb27d5eee5cc06aca6fb",
+    "rvfi_ports.svh": "0b3d63a9746252c38da3aa11ee833d2cdd5c627ab433ea9efb52ce918dda3bab"
+  },
+  "gate_G4_inputs_sha256": "2d6d06966a9fa5e3",
+  "source": "RV32/RV32IMC_S/rtl, validated rv32-rtl-split worktree"
+}

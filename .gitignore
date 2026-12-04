@@ -1,0 +1,5 @@
+/build/
+/.skill/cache/
+/.skill/out/
+__pycache__/
+/.claude/

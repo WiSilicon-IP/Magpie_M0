@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M0 SOC FPGA 波形驗證指南</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", "Microsoft JhengHei", SimSun, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .toc {
+            background: #f8f9fa;
+            padding: 30px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .toc h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .toc ul {
+            list-style: none;
+            columns: 2;
+            gap: 20px;
+        }
+
+        .toc li {
+            margin: 8px 0;
+        }
+
+        .toc a {
+            color: #667eea;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .toc a:hover {
+            border-bottom-color: #667eea;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        section {
+            margin-bottom: 50px;
+            border-left: 4px solid #667eea;
+            padding-left: 20px;
+        }
+
+        section h2 {
+            color: #667eea;
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+        }
+
+        section h3 {
+            color: #764ba2;
+            font-size: 1.3em;
+            margin-top: 20px;
+            margin-bottom: 12px;
+        }
+
+        .probe-item {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+
+        .probe-title {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+
+        .probe-detail {
+            margin-top: 8px;
+            padding-left: 10px;
+            border-left: 3px solid #764ba2;
+        }
+
+        .probe-detail p {
+            margin: 5px 0;
+        }
+
+        .waveform-diagram {
+            background: #f0f0f0;
+            border: 2px solid #667eea;
+            border-radius: 4px;
+            padding: 20px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+            font-size: 13px;
+            line-height: 1.6;
+            max-width: 100%;
+            width: 100%;
+        }
+
+        .waveform-diagram pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .criterion {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+
+        .criterion strong {
+            color: #2e7d32;
+        }
+
+        .warning {
+            background: #fff3e0;
+            border-left: 4px solid #ff9800;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+
+        .warning strong {
+            color: #e65100;
+        }
+
+        .ip-card {
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .ip-card h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .signal-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        .signal-table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        .signal-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .signal-table tr:hover {
+            background: #f5f5f5;
+        }
+
+        .checklist {
+            list-style: none;
+        }
+
+        .checklist li {
+            margin: 8px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .checklist li:before {
+            content: "☐";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        .footer {
+            background: #f8f9fa;
+            padding: 30px;
+            text-align: center;
+            border-top: 1px solid #e0e0e0;
+            color: #666;
+        }
+
+        .timestamp {
+            color: #999;
+            font-size: 0.9em;
+        }
+
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            color: #c7254e;
+        }
+
+        pre {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌊 M0 SOC FPGA 波形驗證指南</h1>
+            <p>完整的 ILA 探針配置和波形擷取驗證方法</p>
+            <p class="timestamp">生成於: 2026-12-04 | 版本: v1.0</p>
+        </header>
+
+        <div class="toc">
+            <h2>📑 目錄</h2>
+            <ul>
+                <li><a href="#overview">1. 概述</a></li>
+                <li><a href="#cpu-monitoring">2. CPU 狀態監控</a></li>
+                <li><a href="#uart-verification">3. UART 驗證</a></li>
+                <li><a href="#gpio-verification">4. GPIO 驗證</a></li>
+                <li><a href="#i2c-verification">5. I2C 驗證</a></li>
+                <li><a href="#spi-verification">6. SPI 驗證</a></li>
+                <li><a href="#axi-verification">7. AXI 匯流排驗證</a></li>
+                <li><a href="#capture-procedure">8. 波形擷取程序</a></li>
+                <li><a href="#acceptance-criteria">9. 驗收標準</a></li>
+            </ul>
+        </div>
+
+        <div class="content">
+            <!-- Section 1: Overview -->
+            <section id="overview">
+                <h2>1️⃣ 概述</h2>
+
+                <h3>監控架構</h3>
+                <p>M0 SOC 在 PYNQ-Z2 上使用 8 探針的 ILA 進行實時波形監控：</p>
+
+                <div class="probe-item">
+                    <div class="probe-title">ILA 核心配置</div>
+                    <div class="probe-detail">
+                        <p><strong>探針數量:</strong> 8</p>
+                        <p><strong>採樣深度:</strong> 2048 樣本 (約 20.48 us @ 100 MHz)</p>
+                        <p><strong>觸發模式:</strong> 邊緣觸發、電平觸發</p>
+                        <p><strong>連接點:</strong> M0 核心、AXI 匯流排、APB 外設</p>
+                    </div>
+                </div>
+
+                <h3>8 個 ILA 探針分配</h3>
+                <table class="signal-table">
+                    <tr>
+                        <th>探針</th>
+                        <th>信號名稱</th>
+                        <th>寬度</th>
+                        <th>監控內容</th>
+                    </tr>
+                    <tr>
+                        <td><strong>Probe0</strong></td>
+                        <td><code>axi_awaddr</code></td>
+                        <td>32-bit</td>
+                        <td>CPU 寫地址 (AXI)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Probe1</strong></td>
+                        <td><code>axi_wdata</code></td>
+                        <td>32-bit</td>
+                        <td>CPU 寫資料 (AXI)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Probe2</strong></td>
+                        <td><code>axi_rdata</code></td>
+                        <td>32-bit</td>
+                        <td>CPU 讀資料 (AXI)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Probe3</strong></td>
+                        <td><code>uart_tx, uart_rx</code></td>
+                        <td>2-bit</td>
+                        <td>UART 收發信號</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Probe4</strong></td>
+                        <td><code>gpio_out[7:0]</code></td>
+                        <td>8-bit</td>
+                        <td>GPIO 輸出</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Probe5</strong></td>
+                        <td><code>gpio_in[7:0]</code></td>
+                        <td>8-bit</td>
+                        <td>GPIO 輸入</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Probe6</strong></td>
+                        <td><code>i2c_scl, i2c_sda</code></td>
+                        <td>2-bit</td>
+                        <td>I2C 時序信號</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Probe7</strong></td>
+                        <td><code>int_flags[7:0]</code></td>
+                        <td>8-bit</td>
+                        <td>中斷訊號 (UART/GPIO/Timer)</td>
+                    </tr>
+                </table>
+            </section>
+
+            <!-- Section 2: CPU Monitoring -->
+            <section id="cpu-monitoring">
+                <h2>2️⃣ CPU 狀態監控</h2>
+
+                <h3>監控重點</h3>
+                <p>確認 M0 CPU 核心正常運行的關鍵信號：</p>
+
+                <div class="ip-card">
+                    <h4>🔍 CPU 周期檢測</h4>
+                    <div class="probe-detail">
+                        <p><strong>監控信號:</strong> <code>cpu_clk</code>, <code>cpu_reset_n</code></p>
+                        <p><strong>預期波形:</strong></p>
+                        <div class="waveform-diagram">
+<pre>時間:  0    20   40   60   80   100  120  140  160  (ns)
+
+cpu_clk:  0┌─┐  ┌─┐  ┌─┐  ┌─┐  ┌─┐  ┌─┐  ┌─┐  ┌─┐
+           └─┘  └─┘  └─┘  └─┘  └─┘  └─┘  └─┘  └─┘
+           ↑ 周期 = 20 ns (50 MHz)
+
+cpu_reset_n: 0└─────────┐‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
+              復位寬度   ↓ CPU 開始執行
+              < 100 ns   ↑ 上升邊緣
+</pre>
+                        </div>
+                        <p><strong>驗收標準:</strong></p>
+                        <ul class="checklist">
+                            <li>時鐘穩定: 50 MHz ± 1%</li>
+                            <li>復位時序: 低於 100 ns</li>
+                            <li>復位後無毛刺</li>
+                            <li>時鐘與復位的相對位置固定</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="ip-card">
+                    <h4>📍 CPU PC 和指令監控</h4>
+                    <div class="probe-detail">
+                        <p><strong>監控信號:</strong> <code>cpu_pc[31:0]</code>, <code>cpu_instr[31:0]</code></p>
+                        <p><strong>預期行為:</strong></p>
+                        <ul class="checklist">
+                            <li>復位後 PC = 0x00000000</li>
+                            <li>Fetch 階段: PC 遞增 (0x00, 0x04, 0x08, ...)</li>
+                            <li>Branch 指令後 PC 跳躍</li>
+                            <li>指令與 PC 對應 (5 級管線延遲)</li>
+                        </ul>
+                        <p><strong>典型序列:</strong></p>
+                        <pre>時間(ns)  PC          指令(Hex)   說明
+0         0x00000000  0x93      ADDI (NOP等價)
+20        0x00000004  0x97      AUIPC (更新上位)
+40        0x00000008  0xE7      JALR (跳轉)
+60        0x00000020  0x93      指令開始執行</pre>
+                    </div>
+                </div>
+
+                <div class="ip-card">
+                    <h4>🔄 AXI 匯流排活動</h4>
+                    <div class="probe-detail">
+                        <p><strong>監控信號:</strong> Probe0, Probe1, Probe2 (AXI 位址/資料)</p>
+                        <p><strong>必須檢查:</strong></p>
+                        <ul class="checklist">
+                            <li>AWVALID/WVALID 信號同步</li>
+                            <li>讀寫位址在預期範圍 (0x0000 ~ 0x40FF)</li>
+                            <li>資料完整性 (無隨意變化)</li>
+                            <li>響應信號 (BVALID, RVALID) 及時到達</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 3: UART Verification -->
+            <section id="uart-verification">
+                <h2>3️⃣ UART 驗證</h2>
+
+                <h3>波形監控點</h3>
+                <div class="probe-item">
+                    <div class="probe-title">Probe3: UART TX/RX (2-bit)</div>
+                    <div class="probe-detail">
+                        <p><strong>位置 0:</strong> uart_tx (發送)</p>
+                        <p><strong>位置 1:</strong> uart_rx (接收)</p>
+                    </div>
+                </div>
+
+                <h3>預期波形 - 發送字符 'A' (0x41 = 0100 0001)</h3>
+                <div class="waveform-diagram" style="padding: 0; border: none;">
+                    <svg viewBox="0 0 800 150" xmlns="http://www.w3.org/2000/svg" style="border: 1px solid #667eea; border-radius: 4px; background: white;">
+                        <!-- 背景網格 -->
+                        <defs>
+                            <pattern id="grid1" width="40" height="20" patternUnits="userSpaceOnUse">
+                                <line x1="40" y1="0" x2="40" y2="20" stroke="#eee" stroke-width="0.5"/>
+                                <line x1="0" y1="20" x2="40" y2="20" stroke="#eee" stroke-width="0.5"/>
+                            </pattern>
+                        </defs>
+                        <rect width="800" height="150" fill="url(#grid1)"/>
+
+                        <!-- 時間軸標簽 -->
+                        <text x="10" y="20" font-size="11" fill="#666">Time(µs)</text>
+                        <line x1="50" y1="30" x2="780" y2="30" stroke="#999" stroke-width="1"/>
+
+                        <!-- 時間刻度 -->
+                        <text x="50" y="45" font-size="10" fill="#666">0</text>
+                        <text x="130" y="45" font-size="10" fill="#666">10</text>
+                        <text x="210" y="45" font-size="10" fill="#666">20</text>
+                        <text x="290" y="45" font-size="10" fill="#666">30</text>
+                        <text x="370" y="45" font-size="10" fill="#666">40</text>
+                        <text x="450" y="45" font-size="10" fill="#666">50</text>
+                        <text x="530" y="45" font-size="10" fill="#666">60</text>
+                        <text x="610" y="45" font-size="10" fill="#666">70</text>
+                        <text x="690" y="45" font-size="10" fill="#666">80</text>
+                        <text x="770" y="45" font-size="10" fill="#666">90</text>
+
+                        <!-- 信號軸 -->
+                        <text x="10" y="95" font-size="11" fill="#667eea" font-weight="bold">UART_TX</text>
+                        <line x1="50" y1="85" x2="780" y2="85" stroke="#ccc" stroke-width="1"/>
+
+                        <!-- UART 波形 (START + 8 位元 + STOP) -->
+                        <!-- 空閒 (1) -->
+                        <line x1="50" y1="75" x2="80" y2="75" stroke="#2563eb" stroke-width="2"/>
+                        <!-- START (0) -->
+                        <line x1="80" y1="75" x2="80" y2="95" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="80" y1="95" x2="160" y2="95" stroke="#2563eb" stroke-width="2"/>
+                        <!-- 位元 0: LSB=0 -->
+                        <line x1="160" y1="95" x2="160" y2="75" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="160" y1="75" x2="240" y2="75" stroke="#2563eb" stroke-width="2"/>
+                        <!-- 位元 1: 1 -->
+                        <line x1="240" y1="75" x2="240" y2="95" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="240" y1="95" x2="320" y2="95" stroke="#2563eb" stroke-width="2"/>
+                        <!-- 位元 2-5: 0 -->
+                        <line x1="320" y1="95" x2="320" y2="75" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="320" y1="75" x2="400" y2="75" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="400" y1="75" x2="400" y2="95" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="400" y1="95" x2="480" y2="95" stroke="#2563eb" stroke-width="2"/>
+                        <!-- 位元 5: 1 -->
+                        <line x1="480" y1="95" x2="480" y2="75" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="480" y1="75" x2="560" y2="75" stroke="#2563eb" stroke-width="2"/>
+                        <!-- 位元 6: 0 -->
+                        <line x1="560" y1="75" x2="560" y2="95" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="560" y1="95" x2="640" y2="95" stroke="#2563eb" stroke-width="2"/>
+                        <!-- 位元 7: MSB=1 -->
+                        <line x1="640" y1="95" x2="640" y2="75" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="640" y1="75" x2="720" y2="75" stroke="#2563eb" stroke-width="2"/>
+                        <!-- STOP (1) -->
+                        <line x1="720" y1="75" x2="720" y2="95" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="720" y1="95" x2="780" y2="95" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="780" y1="95" x2="780" y2="75" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="780" y1="75" x2="800" y2="75" stroke="#2563eb" stroke-width="2"/>
+
+                        <!-- 標記 -->
+                        <text x="100" y="125" font-size="9" fill="#2563eb" text-anchor="middle">START</text>
+                        <text x="300" y="125" font-size="9" fill="#2563eb" text-anchor="middle">0100 0001 = 0x41 'A'</text>
+                        <text x="750" y="125" font-size="9" fill="#2563eb" text-anchor="middle">STOP</text>
+
+                        <!-- 圖例 -->
+                        <text x="10" y="145" font-size="10" fill="#666">波特率: 115200 bps  |  位元寬度: ~8.68 µs</text>
+                    </svg>
+                </div>
+
+                <h3>驗收標準</h3>
+                <div class="criterion">
+                    <strong>✓ UART 波特率:</strong> 115200 bps (每位元約 8.68 µs)<br>
+                    <strong>✓ 位元寬度:</strong> 8 位元 + 1 起始位 + 1 停止位<br>
+                    <strong>✓ 無奇偶校驗</strong><br>
+                    <strong>✓ 環回連貫:</strong> TX → RX (經過環回模型) 相同資料<br>
+                    <strong>✓ 100+ 字符無誤差</strong>
+                </div>
+
+                <h3>測試程序 (Z2 上)</h3>
+                <pre>
+# 在 Z2 上打開終端
+minicom -D /dev/ttyPS0 -b 115200
+
+# 在 M0 中執行循環發送
+for i in {1..100}; do
+    printf '\x41'  # 發送 'A'
+done
+
+# 預期看到: AAAA...AAA (100 個 'A' 字符)
+                </pre>
+
+                <div class="warning">
+                    <strong>⚠️ 常見問題:</strong><br>
+                    - 波特率不匹配 → 波形會有間隙<br>
+                    - 起始位/停止位不正確 → 環回失敗<br>
+                    - CLK_DIV 設定錯誤 → 位元寬度偏離
+                </div>
+            </section>
+
+            <!-- Section 4: GPIO Verification -->
+            <section id="gpio-verification">
+                <h2>4️⃣ GPIO 驗證</h2>
+
+                <h3>波形監控點</h3>
+                <div class="probe-item">
+                    <div class="probe-title">Probe4: GPIO OUT[7:0] 和 Probe5: GPIO IN[7:0]</div>
+                    <div class="probe-detail">
+                        <p><strong>環回映射:</strong></p>
+                        <p>GPIO_OUT[0] → GPIO_IN[1] (LED 0 → 測試點 1)</p>
+                        <p>GPIO_OUT[2] → GPIO_IN[3] (LED 2 → 測試點 3)</p>
+                        <p>... 以此類推</p>
+                    </div>
+                </div>
+
+                <h3>預期波形 - GPIO 自環測試</h3>
+                <div class="waveform-diagram" style="padding: 0; border: none;">
+                    <svg viewBox="0 0 700 200" xmlns="http://www.w3.org/2000/svg" style="border: 1px solid #667eea; border-radius: 4px; background: white;">
+                        <!-- 背景網格 -->
+                        <defs>
+                            <pattern id="grid2" width="40" height="20" patternUnits="userSpaceOnUse">
+                                <line x1="40" y1="0" x2="40" y2="20" stroke="#eee" stroke-width="0.5"/>
+                            </pattern>
+                        </defs>
+                        <rect width="700" height="200" fill="url(#grid2)"/>
+
+                        <!-- 標題 -->
+                        <text x="10" y="25" font-size="12" font-weight="bold" fill="#667eea">GPIO 自環 (GPIO_OUT[0] → GPIO_IN[1])</text>
+
+                        <!-- 時間軸 -->
+                        <line x1="50" y1="40" x2="650" y2="40" stroke="#999" stroke-width="1"/>
+                        <text x="10" y="60" font-size="10" fill="#666">Time(µs)</text>
+                        <text x="50" y="60" font-size="9" fill="#666">0</text>
+                        <text x="130" y="60" font-size="9" fill="#666">10</text>
+                        <text x="210" y="60" font-size="9" fill="#666">20</text>
+                        <text x="290" y="60" font-size="9" fill="#666">30</text>
+                        <text x="370" y="60" font-size="9" fill="#666">40</text>
+                        <text x="450" y="60" font-size="9" fill="#666">50</text>
+                        <text x="530" y="60" font-size="9" fill="#666">60</text>
+
+                        <!-- GPIO_OUT[0] 波形 -->
+                        <text x="10" y="100" font-size="10" fill="#2563eb" font-weight="bold">GPIO_OUT[0]</text>
+                        <line x1="50" y1="85" x2="650" y2="85" stroke="#ccc" stroke-width="1" stroke-dasharray="5,5"/>
+                        <line x1="50" y1="90" x2="130" y2="90" stroke="#2563eb" stroke-width="2.5"/>
+                        <line x1="130" y1="90" x2="130" y2="80" stroke="#2563eb" stroke-width="2.5"/>
+                        <line x1="130" y1="80" x2="210" y2="80" stroke="#2563eb" stroke-width="2.5"/>
+                        <line x1="210" y1="80" x2="210" y2="90" stroke="#2563eb" stroke-width="2.5"/>
+                        <line x1="210" y1="90" x2="290" y2="90" stroke="#2563eb" stroke-width="2.5"/>
+                        <line x1="290" y1="90" x2="290" y2="80" stroke="#2563eb" stroke-width="2.5"/>
+                        <line x1="290" y1="80" x2="370" y2="80" stroke="#2563eb" stroke-width="2.5"/>
+                        <line x1="370" y1="80" x2="370" y2="90" stroke="#2563eb" stroke-width="2.5"/>
+                        <line x1="370" y1="90" x2="450" y2="90" stroke="#2563eb" stroke-width="2.5"/>
+
+                        <!-- 延遲箭頭 -->
+                        <defs>
+                            <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                <polygon points="0 0, 10 3, 0 6" fill="#ff9800"/>
+                            </marker>
+                        </defs>
+                        <path d="M 135 70 L 145 70" stroke="#ff9800" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+                        <text x="135" y="65" font-size="9" fill="#ff9800">延遲</text>
+
+                        <!-- GPIO_IN[1] 波形 (延遲 ~1-2 時鐘) -->
+                        <text x="10" y="150" font-size="10" fill="#16a34a" font-weight="bold">GPIO_IN[1]</text>
+                        <line x1="50" y1="135" x2="650" y2="135" stroke="#ccc" stroke-width="1" stroke-dasharray="5,5"/>
+                        <line x1="50" y1="140" x2="140" y2="140" stroke="#16a34a" stroke-width="2.5"/>
+                        <line x1="140" y1="140" x2="140" y2="130" stroke="#16a34a" stroke-width="2.5"/>
+                        <line x1="140" y1="130" x2="220" y2="130" stroke="#16a34a" stroke-width="2.5"/>
+                        <line x1="220" y1="130" x2="220" y2="140" stroke="#16a34a" stroke-width="2.5"/>
+                        <line x1="220" y1="140" x2="300" y2="140" stroke="#16a34a" stroke-width="2.5"/>
+                        <line x1="300" y1="140" x2="300" y2="130" stroke="#16a34a" stroke-width="2.5"/>
+                        <line x1="300" y1="130" x2="380" y2="130" stroke="#16a34a" stroke-width="2.5"/>
+                        <line x1="380" y1="130" x2="380" y2="140" stroke="#16a34a" stroke-width="2.5"/>
+                        <line x1="380" y1="140" x2="460" y2="140" stroke="#16a34a" stroke-width="2.5"/>
+
+                        <!-- 匹配標記 -->
+                        <text x="145" y="175" font-size="10" fill="#22c55e" font-weight="bold">✓ 環回成功</text>
+                        <text x="225" y="175" font-size="10" fill="#22c55e" font-weight="bold">✓ 環回成功</text>
+                        <text x="305" y="175" font-size="10" fill="#22c55e" font-weight="bold">✓ 環回成功</text>
+
+                        <!-- 圖例 -->
+                        <text x="10" y="195" font-size="9" fill="#666">藍色 = GPIO_OUT[0] 輸出  |  綠色 = GPIO_IN[1] 輸入 (環回)  |  延遲 &lt; 100 ns</text>
+                    </svg>
+                </div>
+
+                <h3>驗收標準</h3>
+                <div class="criterion">
+                    <strong>✓ 環回延遲:</strong> < 100 ns (1-2 個時鐘週期)<br>
+                    <strong>✓ 無毛刺:</strong> 邊緣轉換平滑<br>
+                    <strong>✓ 完整軌跡:</strong> 低→高→低 至少 3 次<br>
+                    <strong>✓ 多位元同時:</strong> GPIO[0,2,4,6] 同時切換，GPIO[1,3,5,7] 跟隨
+                </div>
+
+                <h3>測試程序 (M0 軟體)</h3>
+                <pre>
+// 設置 GPIO 為輸出
+GPIO_OE = 0x0F;  // GPIO[3:0] 為輸出
+
+// 循環測試
+for (int i = 0; i < 8; i++) {
+    GPIO_OUT = 0x05;  // 寫 GPIO[0]=1, GPIO[2]=1
+    __delay_us(10);
+    result[i] = GPIO_IN;  // 讀 GPIO
+
+    GPIO_OUT = 0x00;  // 寫 GPIO[0]=0, GPIO[2]=0
+    __delay_us(10);
+    result[i+8] = GPIO_IN;
+}
+// 預期: result[] = {0x06, 0x00, 0x06, 0x00, ...}
+//       (GPIO_IN[1]=1, GPIO_IN[3]=1 當 OUT 為高)
+                </pre>
+            </section>
+
+            <!-- Section 5: I2C Verification -->
+            <section id="i2c-verification">
+                <h2>5️⃣ I2C 驗證</h2>
+
+                <h3>波形監控點</h3>
+                <div class="probe-item">
+                    <div class="probe-title">Probe6: I2C SDA/SCL (2-bit)</div>
+                    <div class="probe-detail">
+                        <p><strong>位置 0:</strong> I2C_SCL (時鐘，開集輸出)</p>
+                        <p><strong>位置 1:</strong> I2C_SDA (資料，開集輸出)</p>
+                        <p><strong>上拉電阻:</strong> 4.7kΩ (外部)</p>
+                    </div>
+                </div>
+
+                <h3>預期波形 - I2C 寫入序列</h3>
+                <div class="waveform-diagram">
+I2C 訊號序列 (Master → Slave)：
+1. START: SDA 在 SCL 高時下降
+2. ADDRESS: 7-bit 地址 (MSB-first)
+3. R/W: 1 位元 (0=寫, 1=讀)
+4. ACK: Slave 拉低 SDA
+5. DATA: 8 位元數據
+6. ACK: Slave 拉低 SDA
+7. STOP: SDA 在 SCL 高時上升
+
+<svg viewBox="0 0 700 180" xmlns="http://www.w3.org/2000/svg" style="border: 1px solid #667eea; border-radius: 4px; background: white; display: block; margin: 20px 0; width: 100%;">
+                    <!-- 背景 -->
+                    <rect width="700" height="180" fill="white"/>
+
+                    <!-- 標題 -->
+                    <text x="10" y="20" font-size="12" font-weight="bold" fill="#667eea">I2C START / STOP / ACK 條件</text>
+
+                    <!-- 時間軸 -->
+                    <line x1="50" y1="35" x2="680" y2="35" stroke="#999" stroke-width="1"/>
+                    <text x="10" y="50" font-size="9" fill="#666">START</text>
+                    <text x="300" y="50" font-size="9" fill="#666">傳輸中</text>
+                    <text x="600" y="50" font-size="9" fill="#666">STOP</text>
+
+                    <!-- SCL 波形 (時鐘) -->
+                    <text x="10" y="80" font-size="10" fill="#2563eb" font-weight="bold">SCL</text>
+                    <line x1="50" y1="85" x2="680" y2="85" stroke="#ccc" stroke-width="1" stroke-dasharray="3,3"/>
+
+                    <!-- SCL 波形 -->
+                    <line x1="50" y1="75" x2="80" y2="75" stroke="#2563eb" stroke-width="2.5"/>
+                    <line x1="80" y1="75" x2="80" y2="95" stroke="#2563eb" stroke-width="2.5"/>
+                    <line x1="80" y1="95" x2="150" y2="95" stroke="#2563eb" stroke-width="2.5"/>
+                    <line x1="150" y1="95" x2="150" y2="75" stroke="#2563eb" stroke-width="2.5"/>
+                    <line x1="150" y1="75" x2="250" y2="75" stroke="#2563eb" stroke-width="2.5"/>
+                    <line x1="250" y1="75" x2="250" y2="95" stroke="#2563eb" stroke-width="2.5"/>
+                    <line x1="250" y1="95" x2="350" y2="95" stroke="#2563eb" stroke-width="2.5"/>
+                    <line x1="350" y1="95" x2="350" y2="75" stroke="#2563eb" stroke-width="2.5"/>
+                    <line x1="350" y1="75" x2="550" y2="75" stroke="#2563eb" stroke-width="2.5"/>
+                    <line x1="550" y1="75" x2="550" y2="95" stroke="#2563eb" stroke-width="2.5"/>
+                    <line x1="550" y1="95" x2="650" y2="95" stroke="#2563eb" stroke-width="2.5"/>
+                    <line x1="650" y1="95" x2="650" y2="75" stroke="#2563eb" stroke-width="2.5"/>
+                    <line x1="650" y1="75" x2="680" y2="75" stroke="#2563eb" stroke-width="2.5"/>
+
+                    <!-- SDA 波形 (資料) -->
+                    <text x="10" y="135" font-size="10" fill="#16a34a" font-weight="bold">SDA</text>
+                    <line x1="50" y1="140" x2="680" y2="140" stroke="#ccc" stroke-width="1" stroke-dasharray="3,3"/>
+
+                    <!-- SDA 波形 -->
+                    <line x1="50" y1="130" x2="75" y2="130" stroke="#16a34a" stroke-width="2.5"/>
+                    <line x1="75" y1="130" x2="75" y2="150" stroke="#16a34a" stroke-width="2.5" marker-end="url(#arrowhead)"/>
+                    <text x="60" y="165" font-size="8" fill="#ff9800" font-weight="bold">START</text>
+                    <text x="60" y="175" font-size="7" fill="#666">SDA ↓ 時</text>
+
+                    <!-- 中間資料區 -->
+                    <line x1="80" y1="150" x2="150" y2="150" stroke="#16a34a" stroke-width="2.5"/>
+                    <line x1="150" y1="150" x2="150" y2="130" stroke="#16a34a" stroke-width="2.5"/>
+                    <line x1="150" y1="130" x2="550" y2="130" stroke="#16a34a" stroke-width="2.5"/>
+                    <text x="300" y="165" font-size="8" fill="#444">資料位 (地址+R/W+ACK)</text>
+
+                    <!-- STOP 條件 -->
+                    <line x1="550" y1="130" x2="550" y2="150" stroke="#16a34a" stroke-width="2.5"/>
+                    <line x1="550" y1="150" x2="650" y2="150" stroke="#16a34a" stroke-width="2.5"/>
+                    <line x1="650" y1="150" x2="650" y2="130" stroke="#16a34a" stroke-width="2.5" marker-end="url(#arrowhead2)"/>
+                    <line x1="650" y1="130" x2="680" y2="130" stroke="#16a34a" stroke-width="2.5"/>
+                    <text x="630" y="165" font-size="8" fill="#ff9800" font-weight="bold">STOP</text>
+                    <text x="620" y="175" font-size="7" fill="#666">SDA ↑ 時</text>
+
+                    <!-- 箭頭定義 -->
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                            <polygon points="0 0, 10 3, 0 6" fill="#ff9800"/>
+                        </marker>
+                        <marker id="arrowhead2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                            <polygon points="0 0, 10 3, 0 6" fill="#ff9800"/>
+                        </marker>
+                    </defs>
+
+                    <!-- 圖例 -->
+                    <text x="10" y="175" font-size="9" fill="#666">藍色 = SCL (時鐘)  |  綠色 = SDA (資料)  |  START = SDA 在 SCL=1 時下降  |  STOP = SDA 在 SCL=1 時上升</text>
+                </svg>
+                </div>
+
+                <h3>驗收標準</h3>
+                <div class="criterion">
+                    <strong>✓ START/STOP 條件:</strong> SDA 在 SCL 高時轉換<br>
+                    <strong>✓ 位元傳輸:</strong> SCL 高時 SDA 穩定<br>
+                    <strong>✓ ACK 信號:</strong> 第 9 個位元 Slave 拉低<br>
+                    <strong>✓ 時鐘速率:</strong> 100-400 kHz (根據設置)<br>
+                    <strong>✓ 完整訊號:</strong> 地址 + 7 位元地址 + R/W 位元 + ACK + 數據 + ACK
+                </div>
+            </section>
+
+            <!-- Section 6: SPI Verification -->
+            <section id="spi-verification">
+                <h2>6️⃣ SPI 驗證</h2>
+
+                <h3>波形監控點</h3>
+                <table class="signal-table">
+                    <tr>
+                        <th>信號</th>
+                        <th>監控點</th>
+                        <th>說明</th>
+                    </tr>
+                    <tr>
+                        <td>SPI_CLK</td>
+                        <td>Probe7[0]</td>
+                        <td>時鐘 (Master 驅動)</td>
+                    </tr>
+                    <tr>
+                        <td>SPI_MOSI</td>
+                        <td>Probe7[1]</td>
+                        <td>Master → Slave 資料</td>
+                    </tr>
+                    <tr>
+                        <td>SPI_MISO</td>
+                        <td>Probe7[2]</td>
+                        <td>Slave → Master 資料</td>
+                    </tr>
+                    <tr>
+                        <td>SPI_CS</td>
+                        <td>Probe7[3]</td>
+                        <td>片選 (低有效)</td>
+                    </tr>
+                </table>
+
+                <h3>預期波形 - SPI 8 位元傳輸 (0xA5 = 1010_0101)</h3>
+                <div class="waveform-diagram" style="padding: 0; border: none;">
+                    <svg viewBox="0 0 750 220" xmlns="http://www.w3.org/2000/svg" style="border: 1px solid #667eea; border-radius: 4px; background: white;">
+                        <!-- 背景 -->
+                        <rect width="750" height="220" fill="white"/>
+
+                        <!-- 標題 -->
+                        <text x="10" y="20" font-size="12" font-weight="bold" fill="#667eea">SPI 8 位元傳輸 (MSB 優先)</text>
+
+                        <!-- CS 信號 -->
+                        <text x="10" y="50" font-size="10" fill="#c026d3" font-weight="bold">CS</text>
+                        <line x1="50" y1="38" x2="720" y2="38" stroke="#ccc" stroke-width="1" stroke-dasharray="3,3"/>
+                        <line x1="50" y1="45" x2="70" y2="45" stroke="#c026d3" stroke-width="2"/>
+                        <line x1="70" y1="45" x2="70" y2="55" stroke="#c026d3" stroke-width="2"/>
+                        <line x1="70" y1="55" x2="700" y2="55" stroke="#c026d3" stroke-width="2"/>
+                        <line x1="700" y1="55" x2="700" y2="45" stroke="#c026d3" stroke-width="2"/>
+                        <line x1="700" y1="45" x2="720" y2="45" stroke="#c026d3" stroke-width="2"/>
+
+                        <!-- CLK 信號 -->
+                        <text x="10" y="95" font-size="10" fill="#2563eb" font-weight="bold">CLK</text>
+                        <line x1="50" y1="85" x2="720" y2="85" stroke="#ccc" stroke-width="1" stroke-dasharray="3,3"/>
+                        <!-- 8 個時鐘週期 -->
+                        <line x1="80" y1="90" x2="100" y2="90" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="100" y1="90" x2="100" y2="80" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="100" y1="80" x2="120" y2="80" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="120" y1="80" x2="120" y2="90" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="120" y1="90" x2="140" y2="90" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="140" y1="90" x2="140" y2="80" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="140" y1="80" x2="160" y2="80" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="160" y1="80" x2="160" y2="90" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="160" y1="90" x2="180" y2="90" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="180" y1="90" x2="180" y2="80" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="180" y1="80" x2="200" y2="80" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="200" y1="80" x2="200" y2="90" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="200" y1="90" x2="220" y2="90" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="220" y1="90" x2="220" y2="80" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="220" y1="80" x2="240" y2="80" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="240" y1="80" x2="240" y2="90" stroke="#2563eb" stroke-width="2"/>
+                        <line x1="240" y1="90" x2="700" y2="90" stroke="#2563eb" stroke-width="2"/>
+
+                        <!-- MOSI 信號 -->
+                        <text x="10" y="140" font-size="10" fill="#16a34a" font-weight="bold">MOSI</text>
+                        <line x1="50" y1="130" x2="720" y2="130" stroke="#ccc" stroke-width="1" stroke-dasharray="3,3"/>
+                        <!-- 位元: 1 0 1 0 0 1 0 1 -->
+                        <line x1="80" y1="135" x2="100" y2="135" stroke="#16a34a" stroke-width="2"/> <!-- 1 -->
+                        <line x1="100" y1="135" x2="120" y2="125" stroke="#16a34a" stroke-width="2"/> <!-- 0 -->
+                        <line x1="120" y1="125" x2="140" y2="125" stroke="#16a34a" stroke-width="2"/>
+                        <line x1="140" y1="125" x2="160" y2="135" stroke="#16a34a" stroke-width="2"/> <!-- 1 -->
+                        <line x1="160" y1="135" x2="180" y2="135" stroke="#16a34a" stroke-width="2"/>
+                        <line x1="180" y1="135" x2="200" y2="125" stroke="#16a34a" stroke-width="2"/> <!-- 0 -->
+                        <line x1="200" y1="125" x2="220" y2="125" stroke="#16a34a" stroke-width="2"/>
+                        <line x1="220" y1="125" x2="240" y2="125" stroke="#16a34a" stroke-width="2"/> <!-- 0 -->
+                        <line x1="240" y1="125" x2="700" y2="125" stroke="#16a34a" stroke-width="2"/>
+
+                        <!-- MISO 信號 (環回) -->
+                        <text x="10" y="185" font-size="10" fill="#f59e0b" font-weight="bold">MISO</text>
+                        <line x1="50" y1="175" x2="720" y2="175" stroke="#ccc" stroke-width="1" stroke-dasharray="3,3"/>
+                        <!-- 位元: 相反位 (環回延遲一位) -->
+                        <line x1="80" y1="180" x2="100" y2="180" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5,5"/>
+                        <line x1="100" y1="180" x2="120" y2="170" stroke="#f59e0b" stroke-width="2"/> <!-- 1 (前一個) -->
+                        <line x1="120" y1="170" x2="140" y2="170" stroke="#f59e0b" stroke-width="2"/>
+                        <line x1="140" y1="170" x2="160" y2="180" stroke="#f59e0b" stroke-width="2"/> <!-- 0 -->
+                        <line x1="160" y1="180" x2="180" y2="180" stroke="#f59e0b" stroke-width="2"/>
+                        <line x1="180" y1="180" x2="200" y2="170" stroke="#f59e0b" stroke-width="2"/> <!-- 1 -->
+                        <line x1="200" y1="170" x2="220" y2="170" stroke="#f59e0b" stroke-width="2"/>
+                        <line x1="220" y1="170" x2="240" y2="170" stroke="#f59e0b" stroke-width="2"/> <!-- 0 -->
+                        <line x1="240" y1="170" x2="700" y2="170" stroke="#f59e0b" stroke-width="2"/>
+
+                        <!-- 位元標記 -->
+                        <text x="90" y="155" font-size="8" fill="#444" text-anchor="middle">Bit7</text>
+                        <text x="130" y="155" font-size="8" fill="#444" text-anchor="middle">Bit6</text>
+                        <text x="170" y="155" font-size="8" fill="#444" text-anchor="middle">Bit5</text>
+                        <text x="210" y="155" font-size="8" fill="#444" text-anchor="middle">Bit4</text>
+
+                        <!-- 數據值標記 -->
+                        <text x="90" y="210" font-size="9" fill="#16a34a" font-weight="bold">MOSI = 0xA5 (1010 0101)</text>
+                        <text x="300" y="210" font-size="9" fill="#f59e0b" font-weight="bold">MISO = 環回 (前一字節)</text>
+                    </svg>
+                </div>
+
+                <h3>驗收標準</h3>
+                <div class="criterion">
+                    <strong>✓ CS 低電平:</strong> 包圍整個 8 位元傳輸<br>
+                    <strong>✓ 時鐘邊緣:</strong> 8 個上升邊緣 = 8 位元<br>
+                    <strong>✓ MOSI/MISO 採樣:</strong> 在 CLK 邊緣變化，CLK 高時穩定<br>
+                    <strong>✓ MSB 優先:</strong> 第一位元是最高有效位<br>
+                    <strong>✓ 環回:</strong> MOSI 資料在下一次傳輸出現在 MISO 上
+                </div>
+            </section>
+
+            <!-- Section 7: AXI Bus Verification -->
+            <section id="axi-verification">
+                <h2>7️⃣ AXI 匯流排驗證</h2>
+
+                <h3>監控信號層級</h3>
+                <div class="ip-card">
+                    <h4>AXI 寫入交易</h4>
+                    <div class="probe-detail">
+                        <p><strong>監控信號:</strong></p>
+                        <ul>
+                            <li><code>AWVALID/AWREADY</code> - 位址寫有效/就緒</li>
+                            <li><code>WVALID/WREADY</code> - 資料寫有效/就緒</li>
+                            <li><code>BVALID/BREADY</code> - 寫響應有效/就緒</li>
+                        </ul>
+                        <p><strong>預期握手序列:</strong></p>
+                        <div class="waveform-diagram" style="padding: 0; border: none;">
+                            <svg viewBox="0 0 700 220" xmlns="http://www.w3.org/2000/svg" style="border: 1px solid #667eea; border-radius: 4px; background: white; display: block; margin: 10px 0;">
+                                <!-- 背景 -->
+                                <rect width="700" height="220" fill="white"/>
+
+                                <!-- 標題 -->
+                                <text x="10" y="20" font-size="11" font-weight="bold" fill="#667eea">AXI 寫入交易 (Handshake)</text>
+
+                                <!-- 時間軸 -->
+                                <line x1="50" y1="35" x2="680" y2="35" stroke="#999" stroke-width="1"/>
+                                <text x="10" y="50" font-size="9" fill="#666">時間</text>
+                                <text x="50" y="50" font-size="8" fill="#666">0</text>
+                                <text x="150" y="50" font-size="8" fill="#666">10</text>
+                                <text x="250" y="50" font-size="8" fill="#666">20</text>
+                                <text x="350" y="50" font-size="8" fill="#666">30</text>
+                                <text x="450" y="50" font-size="8" fill="#666">40 ns</text>
+
+                                <!-- AWVALID -->
+                                <text x="10" y="80" font-size="9" fill="#2563eb">AWVALID</text>
+                                <line x1="50" y1="85" x2="680" y2="85" stroke="#ccc" stroke-width="0.5"/>
+                                <line x1="50" y1="75" x2="120" y2="75" stroke="#2563eb" stroke-width="1.5"/>
+                                <line x1="120" y1="75" x2="120" y2="90" stroke="#2563eb" stroke-width="1.5"/>
+                                <line x1="120" y1="90" x2="380" y2="90" stroke="#2563eb" stroke-width="1.5"/>
+                                <line x1="380" y1="90" x2="380" y2="75" stroke="#2563eb" stroke-width="1.5"/>
+                                <line x1="380" y1="75" x2="680" y2="75" stroke="#2563eb" stroke-width="1.5"/>
+
+                                <!-- AWREADY -->
+                                <text x="10" y="120" font-size="9" fill="#16a34a">AWREADY</text>
+                                <line x1="50" y1="125" x2="680" y2="125" stroke="#ccc" stroke-width="0.5"/>
+                                <line x1="50" y1="115" x2="680" y2="115" stroke="#16a34a" stroke-width="1.5"/>
+
+                                <!-- WVALID -->
+                                <text x="10" y="150" font-size="9" fill="#f59e0b">WVALID</text>
+                                <line x1="50" y1="155" x2="680" y2="155" stroke="#ccc" stroke-width="0.5"/>
+                                <line x1="50" y1="145" x2="120" y2="145" stroke="#f59e0b" stroke-width="1.5"/>
+                                <line x1="120" y1="145" x2="120" y2="160" stroke="#f59e0b" stroke-width="1.5"/>
+                                <line x1="120" y1="160" x2="380" y2="160" stroke="#f59e0b" stroke-width="1.5"/>
+                                <line x1="380" y1="160" x2="380" y2="145" stroke="#f59e0b" stroke-width="1.5"/>
+                                <line x1="380" y1="145" x2="680" y2="145" stroke="#f59e0b" stroke-width="1.5"/>
+
+                                <!-- WREADY -->
+                                <text x="10" y="190" font-size="9" fill="#c026d3">WREADY</text>
+                                <line x1="50" y1="195" x2="680" y2="195" stroke="#ccc" stroke-width="0.5"/>
+                                <line x1="50" y1="185" x2="680" y2="185" stroke="#c026d3" stroke-width="1.5"/>
+
+                                <!-- BVALID -->
+                                <text x="10" y="220" font-size="9" fill="#dc2626">BVALID</text>
+                                <line x1="50" y1="225" x2="680" y2="225" stroke="#ccc" stroke-width="0.5"/>
+                                <line x1="50" y1="215" x2="250" y2="215" stroke="#dc2626" stroke-width="0.5" stroke-dasharray="2,2"/>
+                                <line x1="250" y1="215" x2="250" y2="230" stroke="#dc2626" stroke-width="1.5"/>
+                                <line x1="250" y1="230" x2="420" y2="230" stroke="#dc2626" stroke-width="1.5"/>
+                                <line x1="420" y1="230" x2="420" y2="215" stroke="#dc2626" stroke-width="1.5"/>
+                                <line x1="420" y1="215" x2="680" y2="215" stroke="#dc2626" stroke-width="0.5" stroke-dasharray="2,2"/>
+
+                                <!-- 註記 -->
+                                <circle cx="250" cy="240" r="2" fill="#999"/>
+                                <text x="260" y="245" font-size="8" fill="#666">握手完成</text>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ip-card">
+                    <h4>AXI 讀取交易</h4>
+                    <div class="probe-detail">
+                        <p><strong>監控信號:</strong></p>
+                        <ul>
+                            <li><code>ARVALID/ARREADY</code> - 位址讀有效/就緒</li>
+                            <li><code>RVALID/RREADY</code> - 資料讀有效/就緒</li>
+                        </ul>
+                        <p><strong>預期握手序列:</strong></p>
+                        <div class="waveform-diagram" style="padding: 0; border: none;">
+                            <svg viewBox="0 0 700 200" xmlns="http://www.w3.org/2000/svg" style="border: 1px solid #667eea; border-radius: 4px; background: white; display: block; margin: 10px 0;">
+                                <!-- 背景 -->
+                                <rect width="700" height="200" fill="white"/>
+
+                                <!-- 標題 -->
+                                <text x="10" y="20" font-size="11" font-weight="bold" fill="#667eea">AXI 讀取交易 (Handshake)</text>
+
+                                <!-- 時間軸 -->
+                                <line x1="50" y1="35" x2="680" y2="35" stroke="#999" stroke-width="1"/>
+                                <text x="10" y="50" font-size="9" fill="#666">時間</text>
+                                <text x="50" y="50" font-size="8" fill="#666">0</text>
+                                <text x="150" y="50" font-size="8" fill="#666">10</text>
+                                <text x="250" y="50" font-size="8" fill="#666">20</text>
+                                <text x="350" y="50" font-size="8" fill="#666">30</text>
+                                <text x="450" y="50" font-size="8" fill="#666">40 ns</text>
+
+                                <!-- ARVALID -->
+                                <text x="10" y="80" font-size="9" fill="#2563eb">ARVALID</text>
+                                <line x1="50" y1="85" x2="680" y2="85" stroke="#ccc" stroke-width="0.5"/>
+                                <line x1="50" y1="75" x2="120" y2="75" stroke="#2563eb" stroke-width="1.5"/>
+                                <line x1="120" y1="75" x2="120" y2="90" stroke="#2563eb" stroke-width="1.5"/>
+                                <line x1="120" y1="90" x2="200" y2="90" stroke="#2563eb" stroke-width="1.5"/>
+                                <line x1="200" y1="90" x2="200" y2="75" stroke="#2563eb" stroke-width="1.5"/>
+                                <line x1="200" y1="75" x2="680" y2="75" stroke="#2563eb" stroke-width="1.5"/>
+
+                                <!-- ARREADY -->
+                                <text x="10" y="120" font-size="9" fill="#16a34a">ARREADY</text>
+                                <line x1="50" y1="125" x2="680" y2="125" stroke="#ccc" stroke-width="0.5"/>
+                                <line x1="50" y1="115" x2="680" y2="115" stroke="#16a34a" stroke-width="1.5"/>
+
+                                <!-- RVALID -->
+                                <text x="10" y="160" font-size="9" fill="#f59e0b">RVALID</text>
+                                <line x1="50" y1="165" x2="680" y2="165" stroke="#ccc" stroke-width="0.5"/>
+                                <line x1="50" y1="155" x2="250" y2="155" stroke="#f59e0b" stroke-width="0.5" stroke-dasharray="2,2"/>
+                                <line x1="250" y1="155" x2="250" y2="170" stroke="#f59e0b" stroke-width="1.5"/>
+                                <line x1="250" y1="170" x2="400" y2="170" stroke="#f59e0b" stroke-width="1.5"/>
+                                <line x1="400" y1="170" x2="400" y2="155" stroke="#f59e0b" stroke-width="1.5"/>
+                                <line x1="400" y1="155" x2="680" y2="155" stroke="#f59e0b" stroke-width="0.5" stroke-dasharray="2,2"/>
+
+                                <!-- RDATA -->
+                                <text x="10" y="195" font-size="9" fill="#c026d3">RDATA</text>
+                                <line x1="50" y1="200" x2="680" y2="200" stroke="#ccc" stroke-width="0.5"/>
+                                <text x="250" y="195" font-size="8" fill="#c026d3" font-weight="bold">[ 32-bit DATA ]</text>
+
+                                <!-- 狀態標記 -->
+                                <text x="150" y="130" font-size="8" fill="#999">位址請求</text>
+                                <text x="300" y="130" font-size="8" fill="#999">位址確認</text>
+                                <text x="300" y="180" font-size="8" fill="#999">資料返回</text>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 8: Capture Procedure -->
+            <section id="capture-procedure">
+                <h2>8️⃣ 波形擷取程序</h2>
+
+                <h3>步驟 1: 連接 ILA</h3>
+                <pre>
+# 在 Vivado 中打開 Hardware Manager
+1. Click: Window → Debug Probes
+2. Click: "Open Hardware Manager"
+3. Auto-connect to Z2 or Manual: "Open target" → Localhost
+4. Device: xc7z020_1
+                </pre>
+
+                <h3>步驟 2: 配置觸發條件</h3>
+                <table class="signal-table">
+                    <tr>
+                        <th>觸發條件</th>
+                        <th>設置</th>
+                        <th>說明</th>
+                    </tr>
+                    <tr>
+                        <td>UART TX 活動</td>
+                        <td>uart_tx == 0 (下降邊緣)</td>
+                        <td>捕獲發送起始位</td>
+                    </tr>
+                    <tr>
+                        <td>GPIO 變化</td>
+                        <td>gpio_out[0] 上升邊緣</td>
+                        <td>捕獲 GPIO 寫入事件</td>
+                    </tr>
+                    <tr>
+                        <td>I2C START</td>
+                        <td>sda 下降 AND scl == 1</td>
+                        <td>捕獲 I2C 開始條件</td>
+                    </tr>
+                    <tr>
+                        <td>SPI 活動</td>
+                        <td>cs 下降邊緣</td>
+                        <td>捕獲 SPI 傳輸開始</td>
+                    </tr>
+                </table>
+
+                <h3>步驟 3: 擷取波形</h3>
+                <pre>
+1. 在 Vivado ILA 窗口中，設置觸發條件
+2. 點擊 "Run" 開始監控
+3. 在 Z2 上執行測試命令
+4. 波形自動捕獲並顯示
+5. 右鍵 → "Save As" → 保存為 .vcd 格式
+                </pre>
+
+                <h3>步驟 4: 分析波形</h3>
+                <pre>
+# 在 GTKWave 中打開
+gtkwave build/fpga/capture_uart.vcd
+
+# 添加信號到檢視
+1. 展開: "Top_Module"
+2. 拖拽以下信號到左側：
+   - uart_tx
+   - uart_rx
+   - gpio_out[7:0]
+   - gpio_in[7:0]
+   - i2c_scl, i2c_sda
+   - axi_wdata[31:0]
+                </pre>
+            </section>
+
+            <!-- Section 9: Acceptance Criteria -->
+            <section id="acceptance-criteria">
+                <h2>9️⃣ 驗收標準</h2>
+
+                <h3>完整驗收清單</h3>
+
+                <div class="ip-card">
+                    <h4>✅ 第 1 階段驗收 (基礎環回)</h4>
+                    <ul class="checklist">
+                        <li>CPU 時鐘穩定 50 MHz ± 1%</li>
+                        <li>CPU 復位正常 (低 → 高)</li>
+                        <li>CPU PC 順序遞增 (非環回)</li>
+                        <li>UART 環回: 100+ 字符無誤差</li>
+                        <li>GPIO 自環: 8 次完整 0→1→0 循環</li>
+                        <li>ILA 波形清晰可讀，無毛刺</li>
+                        <li>24 小時穩定性測試通過</li>
+                    </ul>
+                </div>
+
+                <div class="ip-card">
+                    <h4>✅ 第 2 階段驗收 (通信 IP)</h4>
+                    <ul class="checklist">
+                        <li>I2C: START/STOP 條件正確</li>
+                        <li>I2C: ACK 信號在正確位置</li>
+                        <li>I2C: 100+ 位元組傳輸無誤</li>
+                        <li>SPI: CS 包圍完整交易</li>
+                        <li>SPI: 位元採樣在正確邊緣</li>
+                        <li>SPI: 環回資料正確 (MOSI → MISO)</li>
+                        <li>SPI: 1000+ 位元組無誤</li>
+                    </ul>
+                </div>
+
+                <div class="ip-card">
+                    <h4>✅ 第 3 階段驗收 (匯流排級)</h4>
+                    <ul class="checklist">
+                        <li>AXI 寫入: AWVALID/WVALID 握手</li>
+                        <li>AXI 讀取: ARVALID/RVALID 順序</li>
+                        <li>AXI: 無協議違規 (所有信號時序正確)</li>
+                        <li>APB: PREADY 在 PENABLE 後一個時鐘</li>
+                        <li>APB: 無訊號衝突或毛刺</li>
+                        <li>匯流排: 時序滿足 50 MHz 要求</li>
+                    </ul>
+                </div>
+
+                <div class="ip-card">
+                    <h4>✅ 第 4 階段驗收 (系統級)</h4>
+                    <ul class="checklist">
+                        <li>並發訪問: 無死鎖</li>
+                        <li>並發訪問: 資料一致性</li>
+                        <li>中斷: 正確觸發和清除</li>
+                        <li>中斷: 優先級仲裁正確</li>
+                        <li>長期穩定: 72+ 小時無故障</li>
+                        <li>溫度監控: < 65°C</li>
+                        <li>功耗: 在預期範圍內</li>
+                    </ul>
+                </div>
+
+                <h3>失敗標準 (立即停止)</h3>
+                <div class="warning">
+                    <strong>🛑 任何以下情況表示驗證失敗:</strong><br>
+                    ✗ 比特流生成失敗 (DRC 或時序錯誤)<br>
+                    ✗ CPU 無法啟動 (PC 未遞增)<br>
+                    ✗ 波形中出現未定義信號 (X 或 Z)<br>
+                    ✗ 通信 IP 無回應 (信號卡住)<br>
+                    ✗ 任何 1 分鐘內 > 1% 錯誤率<br>
+                    ✗ 中斷處理延遲 > 10 µs<br>
+                    ✗ 溫度超過 70°C
+                </div>
+            </section>
+        </div>
+
+        <div class="footer">
+            <p><strong>M0 SOC FPGA 波形驗證指南 v1.0</strong></p>
+            <p>此文檔定義了完整的 ILA 探針配置和波形驗收標準</p>
+            <p>用於 PYNQ-Z2 上的第 1-4 階段驗證</p>
+            <p class="timestamp">最後更新: 2026-12-04 | 作者: Magpie 團隊</p>
+        </div>
+    </div>
+</body>
+</html>
