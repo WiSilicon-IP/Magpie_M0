@@ -3,10 +3,10 @@
   "reason_code": "OK",
   "detail": "26/26 flows PASS",
   "evidence": {
-    "vcd": "~/project/SOC/Magpie_skill/wave/out/runs/magpie_m0_fpga-20261204-121141/wave.vcd",
-    "report": "~/project/SOC/Magpie_skill/wave/out/runs/magpie_m0_fpga-20261204-121141-render/report.html",
-    "published": "~/project/SOC/Magpie_M0/docs/waveform.html",
-    "published_json": "~/project/SOC/Magpie_M0/docs/waveform.json"
+    "vcd": "../Magpie_skill/wave/out/runs/magpie_m0_fpga-20261204-121141/wave.vcd",
+    "report": "../Magpie_skill/wave/out/runs/magpie_m0_fpga-20261204-121141-render/report.html",
+    "published": "docs/waveform.html",
+    "published_json": "docs/waveform.json"
   },
   "next_action": "",
   "flows": [
@@ -595,5 +595,5 @@
   "sim_line": "PASS FPGA ROM: 50 MHz UART console, five RX loopbacks, LED and tohost (cycles=113943)",
   "cycles": 113948,
   "target": "magpie_m0_fpga",
-  "generated": "2026-12-04T13:17:30"
+  "generated": "2026-12-04T13:40:02"
 }
