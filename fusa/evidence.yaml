@@ -1,12 +1,12 @@
 # 由 fusa/verify.py publish 產生；以 fusa/verify.py check 核對。
 profile:
   path: fusa/dfmea.yaml
-  sha256: 826558d914bdfe24664e51e2930d29c71af5ab4d51c223b553d8d33f322a76cb
+  sha256: 945e6ea370305c0649b8f2acaf301baf09f86f01e9ede8524060cb8c460b29ec
 evidence:
   dcls:
     path: fusa/evidence/dcls/verify.json
-    sha256: e70504af05f0723ac506904cf0310fdabe486476971c64a21a28f22385def25c
+    sha256: 86e51113aa173b83d5072fbdc17a0f33f305898c1d7525f61e1c14c230b11497
     status: PASS
-    rtl_commit: a2246a8b5f8b10e47336839ab82b29a5ec7d3120
-    generated: '2026-12-04T16:06:27+08:00'
+    rtl_commit: bccdd7db4dc269cd1ff4a5370d4f12c8f331484b
+    generated: '2026-12-04T16:14:42+08:00'
     summary: 13/13 案例 PASS、對照組 2/2 符合預期

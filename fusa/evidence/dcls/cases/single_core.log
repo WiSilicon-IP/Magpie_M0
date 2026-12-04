@@ -11,5 +11,5 @@ PASS ROM boot, RV32IMC, SRAM, UART TX/RX, GPIO, APB timer, CLINT, PLIC priority/
 - dv/soc/tb_m0.sv:58: Verilog $finish
 FUSA_END cycle=3691 err=0 st_ok=0
 - S i m u l a t i o n   R e p o r t: Verilator 5.055 devel
-- Verilator: $finish at 37us; walltime 0.008 s; speed 4.646 ms/s
+- Verilator: $finish at 37us; walltime 0.008 s; speed 4.587 ms/s
 - Verilator: cpu 0.008 s on 1 threads; allocated 4 MB
