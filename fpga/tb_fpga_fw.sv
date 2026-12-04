@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // Exercise the board ROM at its board UART divisor without vendor primitives.
 module tb_fpga_fw;
   localparam int BIT_CYCLES = 16 * 27;

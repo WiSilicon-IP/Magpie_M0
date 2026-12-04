@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 module m0_pynq_z2_reference_top (
   input  wire       sysclk, reset_button,
   output wire       ja_uart_tx, pass_led, fail_led,

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // PL-only PYNQ-Z2 wrapper. The board ROM runs the UART in internal loopback.
 module m0_pynq_z2_top (
   input  wire       sysclk,

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // Adapted from the RV32 repository AXI/APB SoC smoke platform.
 module magpie_m0_top #(parameter integer FPGA_I2C = 0) (
   input  wire        clk, reset_n,

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 module rv32_ifu #(parameter integer C_EXT = 0) (
   input wire clk,
   input wire rst_n,

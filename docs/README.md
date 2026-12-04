@@ -11,7 +11,8 @@
 | [`../fpga/fpga_user_guide.html`](../fpga/fpga_user_guide.html) | FPGA 建構與 PYNQ-Z2 部署指南 |
 | [`FPGA_WAVEFORM_VERIFICATION_GUIDE.html`](FPGA_WAVEFORM_VERIFICATION_GUIDE.html) | FPGA 波形驗證方法 |
 | [`PHASE1_QUICK_START.md`](PHASE1_QUICK_START.md)、[`DEPLOYMENT_EXECUTION_PLAN.md`](DEPLOYMENT_EXECUTION_PLAN.md)、[`VERIFICATION_RESOURCES.md`](VERIFICATION_RESOURCES.md)、[`WAVEFORM_CAPTURE_LOG.md`](WAVEFORM_CAPTURE_LOG.md) | 實板部署計畫、驗證資源與波形擷取紀錄 |
-| [`LICENSE.M1A`](LICENSE.M1A) | 授權條款 |
+| [`../LICENSE`](../LICENSE) | HDL 原始碼授權：Apache License 2.0 |
+| [`LICENSE.M1A`](LICENSE.M1A) | 專有授權條款（適用標示 LicenseRef-WiSilicon-Proprietary 的非 HDL 檔） |
 
 > GitHub 上 HTML 檔只顯示原始碼；本頁的圖片都是由這些報告產生的靜態版本。
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 `timescale 1ns/1ps
 module tb_fpga_reference;
   logic sysclk = 0, reset_button = 1;

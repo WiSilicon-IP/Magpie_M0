@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // rvfi_ports.svh -- RVFI output ports of rv32i (NRET=1).
 // Textually included in the rv32i port list (rv32i.v) under `ifdef RV32_RVFI;
 // starts with a comma because it follows halt_cause_o. Not a standalone file.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // Single-beat 32-bit AXI memory endpoint for the M0 I/D adapters.
 module m0_axi_mem #(parameter integer READ_ONLY = 0) (input wire clk,rst_n,
  input wire [1:0] awid, input wire [31:0] awaddr, input wire awvalid, output wire awready,

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // copy of common/dcls/dcls_cmp.v for the RV32I_S delivery -- do not edit here; edit common/dcls/dcls_cmp.v and recopy (G6 checks that both are identical below this line)
 // dcls_cmp.v -- DCLS comparator: bit-wise compare, latched error, error counter, self-test.
 //

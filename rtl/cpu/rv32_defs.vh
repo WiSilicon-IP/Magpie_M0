@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // 共用 RTL 常數。
 // 僅含區域參數，無 define、ifdef 或 guard；盤點見 docs/rtl_inventory.md。
 

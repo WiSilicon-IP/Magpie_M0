@@ -14,188 +14,220 @@
       "source_path": "ip/bus/axi2apb/rtl/axi2apb.v",
       "copy_path": "rtl/ip/bus/axi2apb/rtl/axi2apb.v",
       "source_sha256": "9b3e77a38db8c12cb6a551627529303a1006b47b7c962aa4c9f1a6da2fbede6a",
-      "copy_sha256": "9b3e77a38db8c12cb6a551627529303a1006b47b7c962aa4c9f1a6da2fbede6a"
+      "copy_sha256": "3a8c351d3cfbbaa7494db000a425c0f2e9e6f13b2320291a799ec6ade3e35f61",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/bus/axi_xbar/rtl/axi_par_lib.v",
       "copy_path": "rtl/ip/bus/axi_xbar/rtl/axi_par_lib.v",
       "source_sha256": "3a2251f28aa907101850372fe1238cbff9335996090bc7bd9de71d97660cef32",
-      "copy_sha256": "3a2251f28aa907101850372fe1238cbff9335996090bc7bd9de71d97660cef32"
+      "copy_sha256": "58f984736f6d940b1bf252774ad54a121653ed5a585e1839b92953fe30136be3",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/bus/axi_xbar/rtl/axi_xbar.v",
       "copy_path": "rtl/ip/bus/axi_xbar/rtl/axi_xbar.v",
       "source_sha256": "d9678ff0862e5feb9a6f5b35513de18b262431176edf48b9bade633104698baa",
-      "copy_sha256": "d9678ff0862e5feb9a6f5b35513de18b262431176edf48b9bade633104698baa"
+      "copy_sha256": "b65b8594c957c70848a66fee79b831efc29cfc128514abc1f55ea0ca9ae973b1",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/bus/axi_xbar/rtl/axi_xbar_decerr.v",
       "copy_path": "rtl/ip/bus/axi_xbar/rtl/axi_xbar_decerr.v",
       "source_sha256": "ef27bab441cfc70922b01d9ceadcb835004dbefe7e4bb3f30f407677fd3342a6",
-      "copy_sha256": "ef27bab441cfc70922b01d9ceadcb835004dbefe7e4bb3f30f407677fd3342a6"
+      "copy_sha256": "3d91068cf990a8b7b16acbd142aacdb05df1e919ea727924d7fd993c2bc76028",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/common/regs/rtl/magpie_fifo.v",
       "copy_path": "rtl/ip/common/regs/rtl/magpie_fifo.v",
       "source_sha256": "b4a019f9f609790d321ba83e6f97f93c198339f9b96fd419cf1dbf3d2d94250e",
-      "copy_sha256": "b4a019f9f609790d321ba83e6f97f93c198339f9b96fd419cf1dbf3d2d94250e"
+      "copy_sha256": "38b9190e55bd51ee9abe24b5c0994aa9b2d163e8ce948ecad1ce6af17b14d36e",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/common/regs/rtl/magpie_sync2.v",
       "copy_path": "rtl/ip/common/regs/rtl/magpie_sync2.v",
       "source_sha256": "8a197313f885033b5cae7f00a6b28b27f462f41892a83ad70e186ead5c287bd6",
-      "copy_sha256": "8a197313f885033b5cae7f00a6b28b27f462f41892a83ad70e186ead5c287bd6"
+      "copy_sha256": "a57f16d493919099676c12904787cca5862d6b492c612f35ee89bde4bf85e8e4",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_can/rtl/apb_can.v",
       "copy_path": "rtl/ip/periph/apb_can/rtl/apb_can.v",
       "source_sha256": "b2eb06929a7c6b23a5475ada1ad496d9be8d6e000e462f0d9cf48e7a8c578403",
-      "copy_sha256": "b2eb06929a7c6b23a5475ada1ad496d9be8d6e000e462f0d9cf48e7a8c578403"
+      "copy_sha256": "d3523698fba37b8da0f86e999b2067b263b652bda06b77ff297ffaff3d09d78b",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_can/rtl/apb_can_bsp.v",
       "copy_path": "rtl/ip/periph/apb_can/rtl/apb_can_bsp.v",
       "source_sha256": "b95de1dfc73b3831e2086aa4ca7b2ff8e08cdee93b206c307b075d602d1b902a",
-      "copy_sha256": "b95de1dfc73b3831e2086aa4ca7b2ff8e08cdee93b206c307b075d602d1b902a"
+      "copy_sha256": "2e5fa39ce22e602e0f72d27b1c0fd9678f795ca3cbb8c0fd31ec2629daa1e2a7",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_can/rtl/apb_can_btl.v",
       "copy_path": "rtl/ip/periph/apb_can/rtl/apb_can_btl.v",
       "source_sha256": "170ad4a05ad00171616acea54367cd711162e436f54517fffe142e54b1a88536",
-      "copy_sha256": "170ad4a05ad00171616acea54367cd711162e436f54517fffe142e54b1a88536"
+      "copy_sha256": "f979e819a00448e1fe2101d20bb56af17430af269af6fb49a1204adc52d2b219",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_can/rtl/apb_can_fifo.v",
       "copy_path": "rtl/ip/periph/apb_can/rtl/apb_can_fifo.v",
       "source_sha256": "e9dcfeff6ce37163704ede3f1fb49d5c4c2fa503a8b1ae75a49c2e6d0fd624cf",
-      "copy_sha256": "e9dcfeff6ce37163704ede3f1fb49d5c4c2fa503a8b1ae75a49c2e6d0fd624cf"
+      "copy_sha256": "1812ca8eacee7120900aeeb4c604d1d31e2a2a3990528ca901f228e5d18a3cbf",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_can/rtl/apb_can_regs.v",
       "copy_path": "rtl/ip/periph/apb_can/rtl/apb_can_regs.v",
       "source_sha256": "ccb92b267179eae9bfdbd7c2dbbf1e14c540bc42ba6f74abe07edb54ab4fcc0f",
-      "copy_sha256": "ccb92b267179eae9bfdbd7c2dbbf1e14c540bc42ba6f74abe07edb54ab4fcc0f"
+      "copy_sha256": "43a8cb406c5adce80775bf8a5e6c3a84af2222de847a56357bb0a885c0bc4272",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_gpio/rtl/apb_gpio.v",
       "copy_path": "rtl/ip/periph/apb_gpio/rtl/apb_gpio.v",
       "source_sha256": "3e3a701b40b6f82b814da4da0e56c445070f8638ca9b9d4b3fffdcb747ac0bb8",
-      "copy_sha256": "3e3a701b40b6f82b814da4da0e56c445070f8638ca9b9d4b3fffdcb747ac0bb8"
+      "copy_sha256": "655e56b1ec00bcdd75b62bef5229e7105f09e2f70505579c4f1cef100ab55875",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_gpio/rtl/apb_gpio_regs.v",
       "copy_path": "rtl/ip/periph/apb_gpio/rtl/apb_gpio_regs.v",
       "source_sha256": "aa2f6c74d7cdc9efc37139d7075ae5f57b96a581b6033ecbdee13939dd94b635",
-      "copy_sha256": "aa2f6c74d7cdc9efc37139d7075ae5f57b96a581b6033ecbdee13939dd94b635"
+      "copy_sha256": "f2dd0eb3829b7f5621784f480eadd30dc383bfb5214c3363916084514aeb4ec3",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_i2c/rtl/apb_i2c.v",
       "copy_path": "rtl/ip/periph/apb_i2c/rtl/apb_i2c.v",
       "source_sha256": "21e542bfc6b53b05c8335715578e7e2067fcc070ff354980d8565b16bf273134",
-      "copy_sha256": "21e542bfc6b53b05c8335715578e7e2067fcc070ff354980d8565b16bf273134"
+      "copy_sha256": "0389e1d14478b5c77fa6f1f0bc8b769ea288c9f00c8dcc3f40969a8694eae845",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_i2c/rtl/apb_i2c_core.v",
       "copy_path": "rtl/ip/periph/apb_i2c/rtl/apb_i2c_core.v",
       "source_sha256": "0c7aa409507532ff82f0f4adbb90471f0b6830aa9fd1336f13a4719537240995",
-      "copy_sha256": "0c7aa409507532ff82f0f4adbb90471f0b6830aa9fd1336f13a4719537240995"
+      "copy_sha256": "a034c056ac1bcde0b8536d1193efb5ac306b457bdcd9587bf4b3621bcb479ea4",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_i2c/rtl/apb_i2c_fifo.v",
       "copy_path": "rtl/ip/periph/apb_i2c/rtl/apb_i2c_fifo.v",
       "source_sha256": "d8a296c61bb9e5277a01b800b1513d88c9a3c2755c00980f2c50ae882377e352",
-      "copy_sha256": "d8a296c61bb9e5277a01b800b1513d88c9a3c2755c00980f2c50ae882377e352"
+      "copy_sha256": "a73b2748696bea06d7b1155c6ffbb32f35f1f56b3fcf1862843c2a3951929708",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_i2c/rtl/apb_i2c_regs.v",
       "copy_path": "rtl/ip/periph/apb_i2c/rtl/apb_i2c_regs.v",
       "source_sha256": "e6f3e667ca69cd3c7cd7ece794b0be573bd807156e6a66753f25a42143108f7f",
-      "copy_sha256": "e6f3e667ca69cd3c7cd7ece794b0be573bd807156e6a66753f25a42143108f7f"
+      "copy_sha256": "1a0e5ec661eba11ad32b4188556ed1cffd18d8c53d80818a6cc4d4ed88a6e2e3",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_spi/rtl/apb_spi.v",
       "copy_path": "rtl/ip/periph/apb_spi/rtl/apb_spi.v",
       "source_sha256": "b1b3129d49cfdde435b9e1f21aa10e0611c4a52bf14b545b93a869630b99c99c",
-      "copy_sha256": "b1b3129d49cfdde435b9e1f21aa10e0611c4a52bf14b545b93a869630b99c99c"
+      "copy_sha256": "05d2f2030f7465f19c1168e5a2833682045a827944952cf1869cc49b18086927",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_spi/rtl/apb_spi_core.v",
       "copy_path": "rtl/ip/periph/apb_spi/rtl/apb_spi_core.v",
       "source_sha256": "116140a8ae87d429f6139a496c0c87aa94ce28f99b67c02ef04feff00b512008",
-      "copy_sha256": "116140a8ae87d429f6139a496c0c87aa94ce28f99b67c02ef04feff00b512008"
+      "copy_sha256": "15d04add84183ccb905bc1d7f99f7448cc7fe24c6f82a144de127dbb715c444e",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_spi/rtl/apb_spi_fifo.v",
       "copy_path": "rtl/ip/periph/apb_spi/rtl/apb_spi_fifo.v",
       "source_sha256": "8743a1566a1f7709a534acf270eaa825287bca44c655c1e9dcf90e7b1c65eba9",
-      "copy_sha256": "8743a1566a1f7709a534acf270eaa825287bca44c655c1e9dcf90e7b1c65eba9"
+      "copy_sha256": "4e53c1aa9468800611d97850ae557dc0eb96da4431b31aba459a679dffa042db",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_spi/rtl/apb_spi_regs.v",
       "copy_path": "rtl/ip/periph/apb_spi/rtl/apb_spi_regs.v",
       "source_sha256": "3c2543b9116c67c621da9c8c7d7f0dafd10c9f46d1877b9b5adb915c93615e6c",
-      "copy_sha256": "3c2543b9116c67c621da9c8c7d7f0dafd10c9f46d1877b9b5adb915c93615e6c"
+      "copy_sha256": "72e069ef819acc89db7e43d8b8a23300b71af2a0ae6b867265e96ab7d509da59",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_timer/rtl/apb_timer.v",
       "copy_path": "rtl/ip/periph/apb_timer/rtl/apb_timer.v",
       "source_sha256": "88959255192867b3c91fd2572396c17d20f3b7212c2a9ca56d15bcbde89d9e92",
-      "copy_sha256": "88959255192867b3c91fd2572396c17d20f3b7212c2a9ca56d15bcbde89d9e92"
+      "copy_sha256": "ed94d445872b9e77d9b5db35c99095792c7b0a294bccbb6b24d4a25a91b2812b",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_timer/rtl/apb_timer_regs.v",
       "copy_path": "rtl/ip/periph/apb_timer/rtl/apb_timer_regs.v",
       "source_sha256": "e191d45e5e1ad186feb319afa33c088602348728c7a8e1001441aef3e1ed0164",
-      "copy_sha256": "e191d45e5e1ad186feb319afa33c088602348728c7a8e1001441aef3e1ed0164"
+      "copy_sha256": "225cda344df6ffb00919c3051cdeb39b70accc040f0a3e00f25bac3949e8731c",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_uart/rtl/apb_uart.v",
       "copy_path": "rtl/ip/periph/apb_uart/rtl/apb_uart.v",
       "source_sha256": "48e302eb82805887f3a75759843eaa74acc87bdc3a3a25d07a92e078ba32bcf4",
-      "copy_sha256": "48e302eb82805887f3a75759843eaa74acc87bdc3a3a25d07a92e078ba32bcf4"
+      "copy_sha256": "0689ec932851edd1e8a4ffb029505456adde05e80fe3c4e34c01ce71865444e1",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_uart/rtl/apb_uart_regs.v",
       "copy_path": "rtl/ip/periph/apb_uart/rtl/apb_uart_regs.v",
       "source_sha256": "72b3dbdde47b1a8eb09c17d6312a5206cb8c4c1d3ae7ac702f8b9f5be65871b8",
-      "copy_sha256": "72b3dbdde47b1a8eb09c17d6312a5206cb8c4c1d3ae7ac702f8b9f5be65871b8"
+      "copy_sha256": "08622c25490d2dab1484ae5fb41552dab7873c8171e9f6ffbb7f20596c7dc633",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_wdt/rtl/apb_wdt.v",
       "copy_path": "rtl/ip/periph/apb_wdt/rtl/apb_wdt.v",
       "source_sha256": "64a106eaea27755ee770f48f1831f0ae8504b08d4f86daf1d3f3c5c342021891",
-      "copy_sha256": "64a106eaea27755ee770f48f1831f0ae8504b08d4f86daf1d3f3c5c342021891"
+      "copy_sha256": "2ca21c7755d1507fcc938df68a171b15dcd49761f3b90de8afc8742c097a359a",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_wdt/rtl/apb_wdt_regs.v",
       "copy_path": "rtl/ip/periph/apb_wdt/rtl/apb_wdt_regs.v",
       "source_sha256": "bbbe7b81a64bbc7b2dbad54059232afa42b4a901d59c83ab09d3df7ab9e5a006",
-      "copy_sha256": "bbbe7b81a64bbc7b2dbad54059232afa42b4a901d59c83ab09d3df7ab9e5a006"
+      "copy_sha256": "019bc9616c7332a693c5cb0590cf330b721567ed5431624346283561cac7c4c3",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "ip/periph/apb_wdt/rtl/apb_wdt_wdom.v",
       "copy_path": "rtl/ip/periph/apb_wdt/rtl/apb_wdt_wdom.v",
       "source_sha256": "713d46d08ea4ae922ce2ab37b49708b807428a708e4ae487985dce8a2937b931",
-      "copy_sha256": "713d46d08ea4ae922ce2ab37b49708b807428a708e4ae487985dce8a2937b931"
+      "copy_sha256": "116ec395836fa1f06b2b7f42c4821e341100eef68ab9b37c646eebb9cd5870a9",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "rtl/soc/clint.v",
       "copy_path": "rtl/ip/sys/clint.v",
       "source_sha256": "5388f24c653d2dbeb3e3b8c8662abcd3315d3074757d229875ea7bebf09b7b17",
-      "copy_sha256": "5388f24c653d2dbeb3e3b8c8662abcd3315d3074757d229875ea7bebf09b7b17"
+      "copy_sha256": "c2510b89abeff0f5bcb88f69dc8bdbdb66a0388887d1de07a4b0b1b67ab57aca",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "soc/rtl/axi4_to_reg.v",
       "copy_path": "rtl/ip/sys/axi4_to_reg.v",
       "source_sha256": "30cbdf0aef58f03310f6b9af9ccfb0ae7460fd7cbd43e6717c9a5ccd31d38807",
-      "copy_sha256": "30cbdf0aef58f03310f6b9af9ccfb0ae7460fd7cbd43e6717c9a5ccd31d38807"
+      "copy_sha256": "bcac6833dfc9829e6b393ae995a63f6dec5545e89bcd632067443166a3f792de",
+      "local_change": "license header -> Apache-2.0"
     },
     {
       "source_path": "soc/rtl/soc_plic.v",
       "copy_path": "rtl/ip/sys/soc_plic.v",
       "source_sha256": "7c6d42ad8e3dbbf84c1921c8a425ce349ca3673a13644a61e90c08224f5860c9",
-      "copy_sha256": "7c6d42ad8e3dbbf84c1921c8a425ce349ca3673a13644a61e90c08224f5860c9"
+      "copy_sha256": "5b9274916b2ede1a5fb66e5b8e38bcfcd0c07f0e05efc53a21b6b81fce78a0c1",
+      "local_change": "license header -> Apache-2.0"
     }
   ],
-  "copy_path_base": "rtl/"
+  "copy_path_base": "rtl/",
+  "local_change": "license header changed to SPDX Apache-2.0 on 2026-12-04; upstream hashes kept for provenance"
 }

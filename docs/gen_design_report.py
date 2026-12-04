@@ -370,7 +370,7 @@ def main():
         ('PHASE1_QUICK_START.md', '第 1 階段（UART/GPIO 環回）快速啟動 · 計畫文件'),
         ('DEPLOYMENT_EXECUTION_PLAN.md', '實板部署執行計畫 · 計畫文件'),
         ('WAVEFORM_CAPTURE_LOG.md', '實板波形擷取紀錄表 · 空白範本'),
-        ('LICENSE.M1A', '沿用 Magpie_M1A IP 的授權條款'),
+        ('LICENSE.M1A', 'Magpie_M1A 專有授權條款（適用標示 LicenseRef-WiSilicon-Proprietary 的非 HDL 檔）'),
     ]
     docs_rows = ''.join('<tr><td>%s</td><td>%s</td></tr>' % (link(os.path.join(DOCS, f), f.replace('../', '')), esc(d))
                         for f, d in md_docs)
@@ -492,7 +492,7 @@ build/                 產物（不納入版控）</code></pre>
 </ul>
 
 <h2>授權</h2>
-<p>WiSilicon 專有 IP（<code>LicenseRef-WiSilicon-Proprietary</code>），條款見 %(lic)s。未經書面授權不得使用、複製或散布。</p>
+<p>HDL 原始碼（<code>rtl/</code>、<code>fpga/</code>、<code>dv/</code> 的 .v/.sv/.vh/.svh）以 <b>Apache License 2.0</b> 授權（<code>SPDX-License-Identifier: Apache-2.0</code>），全文見 %(apache)s。Copyright (c) 2026 WiSilicon。其餘檔案依各檔標頭；標示 <code>LicenseRef-WiSilicon-Proprietary</code> 者適用 %(lic)s。</p>
 <p class="foot">本頁由 <code>docs/gen_design_report.py</code> 依 build/ 與 docs/waveform.json 的證據產生；證據檔不存在時顯示「未產生」。</p>
 </article></div></body></html>
 """ % {'css': CSS, 'now': now, 'soc_svg': SOC_SVG, 'fsm_svg': FSM_SVG, 'mul': mul_c or '—', 'div': div_c or '—',
@@ -500,7 +500,8 @@ build/                 產物（不納入版控）</code></pre>
        'fpga': fpga_table(), 'docs': docs_rows,
        'soc_ev': link(p('build', 'soc', 'summary.json'), '試跑摘要') + ' · ' + link(p('build', 'soc', 'trial.log'), '試跑日誌'),
        'tb': link(p('dv', 'soc', 'tb_m0.sv'), 'SoC testbench'), 'fw': link(p('dv', 'soc', 'fw', 'boot.S'), '韌體'),
-       'lic': link(os.path.join(DOCS, 'LICENSE.M1A'), 'LICENSE.M1A')}
+       'lic': link(os.path.join(DOCS, 'LICENSE.M1A'), 'LICENSE.M1A'),
+       'apache': link(os.path.join(ROOT, 'LICENSE'), 'LICENSE')}
     path = os.path.join(DOCS, 'design_report.html')
     with open(path, 'w', encoding='utf-8') as f:
         f.write(out)
@@ -669,7 +670,7 @@ docs/                  README.md（圖文摘要）· design_report.html · wavef
 
 ## 授權
 
-WiSilicon 專有 IP（`LicenseRef-WiSilicon-Proprietary`），條款見 [`docs/LICENSE.M1A`](docs/LICENSE.M1A)。未經 WiSilicon 書面授權，不得使用、複製、修改或散布。
+HDL 原始碼（`rtl/`、`fpga/`、`dv/` 的 `.v/.sv/.vh/.svh`）以 **Apache License 2.0** 授權（`SPDX-License-Identifier: Apache-2.0`），全文見 [`LICENSE`](LICENSE)。Copyright (c) 2026 WiSilicon.\n\n其餘檔案依各檔標頭；標示 `LicenseRef-WiSilicon-Proprietary` 者（部分腳本與工具檔）適用 [`docs/LICENSE.M1A`](docs/LICENSE.M1A)。
 """.format(
         nw=nw, npw=npw, mul=mul_c or '—', div=div_c or '—',
         wns=('+%s ns' % t_main[0]) if t_main else '—', whs=('+%s ns' % t_main[1]) if t_main else '—',
@@ -742,7 +743,8 @@ def write_docs_readme(wave):
            '| [`../fpga/fpga_user_guide.html`](../fpga/fpga_user_guide.html) | FPGA 建構與 PYNQ-Z2 部署指南 |',
            '| [`FPGA_WAVEFORM_VERIFICATION_GUIDE.html`](FPGA_WAVEFORM_VERIFICATION_GUIDE.html) | FPGA 波形驗證方法 |',
            '| [`PHASE1_QUICK_START.md`](PHASE1_QUICK_START.md)、[`DEPLOYMENT_EXECUTION_PLAN.md`](DEPLOYMENT_EXECUTION_PLAN.md)、[`VERIFICATION_RESOURCES.md`](VERIFICATION_RESOURCES.md)、[`WAVEFORM_CAPTURE_LOG.md`](WAVEFORM_CAPTURE_LOG.md) | 實板部署計畫、驗證資源與波形擷取紀錄 |',
-           '| [`LICENSE.M1A`](LICENSE.M1A) | 授權條款 |',
+           '| [`../LICENSE`](../LICENSE) | HDL 原始碼授權：Apache License 2.0 |',
+           '| [`LICENSE.M1A`](LICENSE.M1A) | 專有授權條款（適用標示 LicenseRef-WiSilicon-Proprietary 的非 HDL 檔） |',
            '',
            '> GitHub 上 HTML 檔只顯示原始碼；本頁的圖片都是由這些報告產生的靜態版本。\n',
            '## 1. 架構\n',

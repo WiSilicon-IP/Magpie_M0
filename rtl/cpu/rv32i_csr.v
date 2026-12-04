@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // rv32i_csr.v -- Zicsr CSR file (with the cycle/instret subset of Zicntr) and M-mode trap
 // state of rv32i (RV32I_Zicsr_S).
 // Instantiated by rv32i.v only when its parameter ZICSR != 0; with ZICSR = 0 this module is

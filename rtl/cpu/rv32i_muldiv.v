@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // rv32i_muldiv.v -- RV32 M-extension multiply/divide unit (IP-1b RV32IMC_S, P0 unit).
 //
 // Fixed-latency, no early-out. The unit is driven by a level request that the core

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // =============================================================================
 // clint.v -- Magpie_M1 single-hart Core-Local Interruptor (ADR-0019)
 // -----------------------------------------------------------------------------

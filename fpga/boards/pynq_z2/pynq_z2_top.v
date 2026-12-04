@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-WiSilicon-Proprietary
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 WiSilicon. All rights reserved.
 // Magpie_M0 — see LICENSE for terms.
 //

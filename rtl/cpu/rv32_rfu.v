@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 module rv32_rfu (
   input wire clk, input wire rst_n, input wire rf_we,
   input wire [4:0] rf_waddr, input wire [31:0] rf_wdata,

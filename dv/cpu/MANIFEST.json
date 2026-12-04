@@ -1,5 +1,27 @@
 {
   "files": {
+    "dcls/dcls_cmp.v": "cf92b8aeb263616e1b776eed22ce9d5e94ad95c5eeae89b04e84d8ef8b4ea4ca",
+    "dcls/dcls_delay.v": "8e06875616f769edd076312ad01e88f235098e234f9357d32490af5251da1fc7",
+    "dcls/dcls_rst.v": "6efa3e89e2a43d52f3a6df5521af133492fc48a148ebec64879768dadd726ff6",
+    "rv32_alu.v": "0c9bf28a3a80d9582a6206bdde0362078170a3c044562bf7fd0aad475212ad50",
+    "rv32_dbg.v": "845af0b511c4aa023c75fba7964e7a75498f198d2fd7cb34517c0b2038484646",
+    "rv32_defs.vh": "c55e14eb30e099616d39a71cde995ddf922c21f7190ae42c1a49eadd9462ef72",
+    "rv32_idu.v": "e5fed47858b947e032ffa5175d92231dea98fc7c412aaf41653d8e3a16b3d592",
+    "rv32_ifu.v": "9560876daa10ababfceb2a6b52a3681b81c1e63127c5887c7d02e0ec1a70f621",
+    "rv32_lsu.v": "73ad9f121c6944f0b3b4e3de3875f87309d6e289ed8e6a797d6ffa2dec26e5d4",
+    "rv32_rfu.v": "5c64c6a391e963a7b0256ec82ac9d6917e871c4b45240a287983823282dbfee6",
+    "rv32_trap.v": "8a42fec3f5352624f7c961c5ca502eb0e246ca9a038b96255bc796edc7733f92",
+    "rv32i.v": "0582013a14074addd3c1cc06cc23152b013e9930f9c5f01ae9cecb1ef18fa6cc",
+    "rv32i_cdec.v": "ad61dc0179f3f956b45f8a8846090928fefea03d22902c97154be86a6eee4042",
+    "rv32i_csr.v": "b19da2298d125a8588613af42097ccc9fe06af363bc4fbf35fd61f9c05b218a8",
+    "rv32i_dcls.v": "2b0d50561631359546ad65fe4f66c51d973169e90cffed725be13858da8d1829",
+    "rv32i_muldiv.v": "0ace8472cc43bebb3e52d0c83bd949f164d2e520532a3956d88d1fbfa052d41f",
+    "rvfi.svh": "e2cf26d1d2b0b9005c8166e21b283a9b50c5376ed3e244782b1bf6c57826df4a",
+    "rvfi_ports.svh": "385969537f983f27d89fdbe61a2bf0929a437541f13c19a3c1730c15ca154e1f"
+  },
+  "gate_G4_inputs_sha256": "2d6d06966a9fa5e3",
+  "source": "RV32/RV32IMC_S/rtl, validated rv32-rtl-split worktree",
+  "upstream_files": {
     "dcls/dcls_cmp.v": "bed214d8c4cb37b080f1bc8ae47a75598de0409e8640b97ece3b57cee6a2f21b",
     "dcls/dcls_delay.v": "3715d978cac5372bd63a26d759184d8298114614864d53e4d8fd93a7f3cdde5e",
     "dcls/dcls_rst.v": "e122d4fe642dc8dbe646921936bde279bc6f329dbd05f5f8e63714bfbe156b2b",
@@ -19,6 +41,5 @@
     "rvfi.svh": "27202cac64fe48315e1cdb48c1ea7934747191697f4ceb27d5eee5cc06aca6fb",
     "rvfi_ports.svh": "0b3d63a9746252c38da3aa11ee833d2cdd5c627ab433ea9efb52ce918dda3bab"
   },
-  "gate_G4_inputs_sha256": "2d6d06966a9fa5e3",
-  "source": "RV32/RV32IMC_S/rtl, validated rv32-rtl-split worktree"
+  "local_change": "license header changed to SPDX Apache-2.0 on 2026-12-04; upstream hashes kept for provenance"
 }

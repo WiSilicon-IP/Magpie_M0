@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // rv32i_dcls.v -- RV32I_SD: dual-core lockstep (DCLS) top for RV32I_S (make DCLS=1).
 //
 // ZICSR selects the same CSR/trap configuration in both cores (default 0).

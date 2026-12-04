@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // M0 uses three APB slots. Model waits and errors independently of the SoC IPs.
 module tb_m0_bridge(input logic clk, reset_n, output logic done = 0);
   localparam logic [31:0] BASE = 32'h10000000;

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 module rv32_trap (
   input wire [2:0] state_q,
   input wire i_rvalid,

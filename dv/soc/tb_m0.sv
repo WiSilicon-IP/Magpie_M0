@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 module tb_m0;
   reg clk = 0;
   reg reset_n = 0;

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 module rv32_lsu (
   input wire [31:0] rs1_val,
   input wire [31:0] rs2_val,

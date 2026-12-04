@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // AXI-Lite to single-beat AXI4, pure wiring. Assumes 32-bit transfers and
 // a compliant slave returning the fixed request ID and RLAST on every response.
 // Return ID and RLAST are intentionally not checked or exposed. AXI-Lite

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 module rv32_idu #(parameter integer M_EXT = 0) (
   input wire [31:0] ir_q,
   output wire [6:0] opc,

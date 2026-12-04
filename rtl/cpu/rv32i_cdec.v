@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // rv32i_cdec.v -- RV32 C (= Zca on RV32 without F/D) 16-bit -> 32-bit expander
 // (IP-1b RV32IMC_S, P0 unit). Pure combinational.
 //

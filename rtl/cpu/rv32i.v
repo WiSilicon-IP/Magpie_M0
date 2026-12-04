@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // rv32i.v -- RV32I_S / RV32I_Zicsr_S / RV32IMC_S core (parameters ZICSR, M_EXT, C_EXT):
 // single-issue multi-cycle (no pipeline),
 // native AXI-Lite master ports (I: read-only, D: read/write), minimal debug

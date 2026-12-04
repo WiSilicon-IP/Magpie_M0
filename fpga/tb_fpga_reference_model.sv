@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 `timescale 1ns/1ps
 // Portable smoke for the driver, M0 ROM and serial wiring. XSim covers vendor IP.
 module tb_fpga_reference_model;

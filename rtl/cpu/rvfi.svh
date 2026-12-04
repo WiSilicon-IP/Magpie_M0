@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // rvfi.svh -- RVFI retirement record logic of rv32i (NRET=1).
 // Textually included inside the rv32i module body (rv32i.v) under `ifdef RV32_RVFI.
 // Uses core signals (state_q, pc_q, ir_q, retire_ev, core_we, ret_wdata, ...) and

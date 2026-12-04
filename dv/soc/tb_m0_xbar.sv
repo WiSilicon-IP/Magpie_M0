@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // Two AXI read masters contend for a single SRAM window.
 module tb_m0_xbar(input logic clk, reset_n, output logic done = 0);
   localparam logic [31:0] I_ADDR = 32'h80000100, D_ADDR = 32'h80000040;

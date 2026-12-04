@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // copy of common/dcls/dcls_rst.v for the RV32I_S delivery -- do not edit here; edit common/dcls/dcls_rst.v and recopy (G6 checks that both are identical below this line)
 // dcls_rst.v -- DCLS shadow reset and comparator enable, released N cycles after main.
 //   rst_ni        external active-low reset (the same net that resets the main core).

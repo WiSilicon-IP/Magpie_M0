@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
 // Self-contained AXI4-Lite master for the Xilinx reference IP in PL.
 module m0_reference_driver (
   input logic clk, reset_n,

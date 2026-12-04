@@ -108,4 +108,6 @@ docs/                  README.md（圖文摘要）· design_report.html · wavef
 
 ## 授權
 
-WiSilicon 專有 IP（`LicenseRef-WiSilicon-Proprietary`），條款見 [`docs/LICENSE.M1A`](docs/LICENSE.M1A)。未經 WiSilicon 書面授權，不得使用、複製、修改或散布。
+HDL 原始碼（`rtl/`、`fpga/`、`dv/` 的 `.v/.sv/.vh/.svh`）以 **Apache License 2.0** 授權（`SPDX-License-Identifier: Apache-2.0`），全文見 [`LICENSE`](LICENSE)。Copyright (c) 2026 WiSilicon.
+
+其餘檔案依各檔標頭；標示 `LicenseRef-WiSilicon-Proprietary` 者（部分腳本與工具檔）適用 [`docs/LICENSE.M1A`](docs/LICENSE.M1A)。
