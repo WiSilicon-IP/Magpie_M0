@@ -98,8 +98,8 @@ SOC_SVG = r"""
 <text x="490" y="22" class="ttl" text-anchor="middle">magpie_m0_top（單 hart · 單時脈 · M-mode）</text>
 <!-- CPU -->
 <rect x="20" y="150" width="190" height="170" rx="8" class="blk cpu"/>
-<text x="115" y="176" class="bt" text-anchor="middle">rv32i</text>
-<text x="115" y="196" class="bs" text-anchor="middle">RV32IMC_S</text>
+<text x="115" y="176" class="bt" text-anchor="middle">rv32i ｜ rv32i_dcls</text>
+<text x="115" y="196" class="bs" text-anchor="middle">RV32IMC_S · M0_DCLS 選雙核</text>
 <text x="115" y="216" class="bs" text-anchor="middle">ZICSR=1 · M_EXT=1 · C_EXT=1</text>
 <text x="115" y="236" class="bs" text-anchor="middle">多週期 FSM（無管線）</text>
 <text x="115" y="262" class="bm" text-anchor="middle">I 埠 AXI-Lite（唯讀）</text>
@@ -147,6 +147,13 @@ SOC_SVG = r"""
  <line x1="730" y1="440" x2="788" y2="440" class="ln" marker-end="url(#ar)"/>
  <rect x="790" y="422" width="170" height="36" rx="6" class="blk sys"/><text x="875" y="439" class="bt3" text-anchor="middle">PLIC 0x0C00_0000</text><text x="875" y="453" class="bs" text-anchor="middle">src1=UART · src2=GPIO</text>
 </g>
+<!-- DCLS 埠 -->
+<line x1="150" y1="320" x2="150" y2="378" class="ln dash" marker-end="url(#ar)"/>
+<rect x="80" y="380" width="200" height="78" rx="6" class="blk cpu dashb"/>
+<text x="180" y="399" class="bt3" text-anchor="middle">DCLS 埠（M0_DCLS）</text>
+<text x="180" y="416" class="bs" text-anchor="middle">dcls_err_o · dcls_st_ok_o</text>
+<text x="180" y="432" class="bs" text-anchor="middle">dcls_selftest_i · dcls_err_clr_i</text>
+<text x="180" y="448" class="bs" text-anchor="middle">FPGA：接 GPIO bit 16–18</text>
 <!-- IRQ -->
 <path d="M960,486 L60,486 L60,322" class="irq" marker-end="url(#ai)"/>
 <text x="912" y="350" class="bs" text-anchor="middle">* 僅 FPGA_I2C=1</text>
@@ -154,6 +161,53 @@ SOC_SVG = r"""
 <path d="M875,458 L875,486" class="irq"/>
 <path d="M960,180 L975,180 L975,486" class="irq"/>
 <path d="M960,226 L975,226" class="irq"/><path d="M960,272 L975,272" class="irq"/><path d="M960,380 L975,380" class="irq"/>
+</svg>"""
+
+DCLS_SVG = r"""
+<svg viewBox="0 0 980 340" role="img" aria-label="rv32i_dcls 雙核 lockstep：u_main 驅動 SoC 輸出；SoC 輸入延遲 2 cycle 送 u_shadow；main 的 187 個輸出延遲 2 cycle 後與 shadow 輸出在 dcls_cmp 逐位元比對，產生 dcls_err_o" class="fig">
+<defs><marker id="da" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<text x="490" y="20" class="ttl" text-anchor="middle">rv32i_dcls（DELAY = 2）</text>
+<rect x="20" y="128" width="150" height="74" rx="6" class="blk"/>
+<text x="95" y="150" class="bt2" text-anchor="middle">SoC 輸入</text>
+<text x="95" y="168" class="bs" text-anchor="middle">AXI R/B 回應 · ready</text>
+<text x="95" y="184" class="bs" text-anchor="middle">IRQ · debug</text>
+<rect x="240" y="40" width="190" height="64" rx="8" class="blk cpu"/>
+<text x="335" y="66" class="bt2" text-anchor="middle">u_main · rv32i</text>
+<text x="335" y="86" class="bs" text-anchor="middle">驅動 SoC 的所有輸出</text>
+<rect x="800" y="40" width="160" height="64" rx="6" class="blk"/>
+<text x="880" y="66" class="bt2" text-anchor="middle">SoC 輸出</text>
+<text x="880" y="86" class="bs" text-anchor="middle">I／D AXI-Lite 請求</text>
+<line x1="430" y1="72" x2="798" y2="72" class="ln" marker-end="url(#da)"/>
+<rect x="520" y="120" width="190" height="50" rx="6" class="blk"/>
+<text x="615" y="141" class="bt3" text-anchor="middle">dcls_delay（N=2）</text>
+<text x="615" y="158" class="bs" text-anchor="middle">main 的 187 個輸出</text>
+<path d="M470,72 L470,145 L518,145" class="ln" marker-end="url(#da)"/>
+<path d="M170,165 L205,165 L205,72 L238,72" class="ln" marker-end="url(#da)"/>
+<path d="M205,165 L205,258 L238,258" class="ln" marker-end="url(#da)"/>
+<rect x="240" y="233" width="190" height="50" rx="6" class="blk"/>
+<text x="335" y="254" class="bt3" text-anchor="middle">dcls_delay（N=2）</text>
+<text x="335" y="271" class="bs" text-anchor="middle">129 bit 輸入 + 3 IRQ</text>
+<line x1="430" y1="258" x2="446" y2="258" class="ln"/>
+<rect x="448" y="240" width="62" height="36" rx="5" class="st hot dashb"/>
+<text x="479" y="256" class="bs" text-anchor="middle">DCLS_FI</text>
+<text x="479" y="270" class="bs" text-anchor="middle">翻 1 bit</text>
+<line x1="510" y1="258" x2="518" y2="258" class="ln" marker-end="url(#da)"/>
+<rect x="520" y="222" width="190" height="72" rx="8" class="blk cpu"/>
+<text x="615" y="246" class="bt2" text-anchor="middle">u_shadow · rv32i</text>
+<text x="615" y="264" class="bs" text-anchor="middle">晚 2 cycle 執行同一程式</text>
+<text x="615" y="280" class="bs" text-anchor="middle">reset 由 dcls_rst 延後釋放</text>
+<path d="M710,145 L733,145 L733,186 L748,186" class="ln" marker-end="url(#da)"/>
+<path d="M710,258 L733,258 L733,226 L748,226" class="ln" marker-end="url(#da)"/>
+<rect x="750" y="160" width="210" height="92" rx="8" class="blk sys"/>
+<text x="855" y="182" class="bt2" text-anchor="middle">dcls_cmp</text>
+<text x="855" y="200" class="bs" text-anchor="middle">逐位元比對 187 bits</text>
+<text x="855" y="216" class="bs" text-anchor="middle">不一致 → dcls_err_o（latch）</text>
+<text x="855" y="232" class="bs" text-anchor="middle">自測：反相 1 bit 走真實路徑</text>
+<line x1="855" y1="128" x2="855" y2="158" class="ln" marker-end="url(#da)"/>
+<text x="855" y="122" class="lbl" text-anchor="middle">dcls_selftest_i · dcls_err_clr_i</text>
+<line x1="855" y1="252" x2="855" y2="290" class="ln" marker-end="url(#da)"/>
+<text x="855" y="306" class="lbl" text-anchor="middle">dcls_err_o · dcls_st_ok_o</text>
+<text x="490" y="328" class="lbl" text-anchor="middle">main 與 shadow 相差固定 2 cycle；比較器看到的是同一時刻的 main 輸出（延遲後）與 shadow 輸出。紅色虛線＝驗證用故障注入，預設不編入</text>
 </svg>"""
 
 FSM_SVG = r"""
@@ -466,6 +520,9 @@ FPGA 指南：<a href="../fpga/fpga_user_guide.html"><code>fpga_user_guide.html<
 <li><b>其他 IP</b>：SPI、I²C、CAN、WDT 已通過模組展開檢查，尚未接入 SoC（I²C 只在 FPGA 互通設計使用）。</li>
 <li><b>DCLS</b>：編譯時定義 <code>M0_DCLS</code> 即以 <code>rv32i_dcls</code>（main + shadow 延遲 2 cycle、逐位元比對 187 個輸出）取代單核；SoC 頂層提供 <code>dcls_err_o</code>、<code>dcls_st_ok_o</code>、<code>dcls_selftest_i</code>、<code>dcls_err_clr_i</code>，FPGA 頂層接到 GPIO bit 16–18。</li>
 </ul>
+<h3>DCLS 微架構 — 雙核 lockstep（<code>M0_DCLS</code>）</h3>
+%(dcls_svg)s
+<p class="cap"><code>u_main</code> 驅動 SoC 輸出；<code>u_shadow</code> 收延遲 2 cycle 的輸入與延後釋放的 reset；main 的 187 個輸出延遲 2 cycle 後與 shadow 輸出在 <code>dcls_cmp</code> 逐位元比對，不一致即 latch <code>dcls_err_o</code>。自測反相 1 bit 走真實錯誤路徑；<code>DCLS_FI</code>（紅色虛線）為驗證用故障注入，預設不編入。驗證結果見下方 DCLS 里程碑與 README。</p>
 %(card)s
 
 <h3>位址配置</h3>
@@ -556,7 +613,7 @@ build/                 產物（不納入版控）</code></pre>
 <p>HDL 原始碼（<code>rtl/</code>、<code>fpga/</code>、<code>dv/</code> 的 .v/.sv/.vh/.svh）以 <b>Apache License 2.0</b> 授權（<code>SPDX-License-Identifier: Apache-2.0</code>），全文見 %(apache)s。Copyright (c) 2026 WiSilicon。其餘檔案依各檔標頭；標示 <code>LicenseRef-WiSilicon-Proprietary</code> 者適用 %(lic)s。</p>
 <p class="foot">本頁由 <code>docs/gen_design_report.py</code> 依 build/ 與 docs/waveform.json 的證據產生；證據檔不存在時顯示「未產生」。</p>
 </article></div></body></html>
-""" % {'css': CSS, 'now': now, 'soc_svg': SOC_SVG, 'fsm_svg': FSM_SVG, 'mul': mul_c or '—', 'div': div_c or '—',
+""" % {'css': CSS, 'now': now, 'soc_svg': SOC_SVG, 'fsm_svg': FSM_SVG, 'dcls_svg': DCLS_SVG, 'mul': mul_c or '—', 'div': div_c or '—',
        'card': ('<p>%s</p>' % card_txt) if card_txt else '', 'ms': ms, 'wave': wave_index(wave), 'lat': lat,
        'fpga': fpga_table(), 'docs': docs_rows,
        'soc_ev': link(p('build', 'soc', 'summary.json'), '試跑摘要') + ' · ' + link(p('build', 'soc', 'trial.log'), '試跑日誌'),
@@ -589,7 +646,7 @@ text{font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",He
 def write_svgs():
     """GitHub 以 <img> 顯示 SVG，不吃頁面 CSS：輸出內嵌樣式、白底的獨立檔。"""
     os.makedirs(os.path.join(DOCS, 'img'), exist_ok=True)
-    for name, svg in (('soc_toplevel.svg', SOC_SVG), ('cpu_fsm.svg', FSM_SVG)):
+    for name, svg in (('soc_toplevel.svg', SOC_SVG), ('cpu_fsm.svg', FSM_SVG), ('cpu_dcls.svg', DCLS_SVG)):
         svg = svg.strip().replace(' class="fig"', ' xmlns="http://www.w3.org/2000/svg"', 1)
         vb = re.search(r'viewBox="0 0 (\d+) (\d+)"', svg)
         svg = svg.replace('<defs>', SVG_STYLE + '<rect class="bgr" width="%s" height="%s"/><defs>' % vb.groups(), 1)
@@ -618,6 +675,9 @@ def write_readme(soc, fpga, ref, wave, links, t_main, mul_c, div_c, board_log):
     def uu(u, k):
         return '%d（%s%%）' % (u[k][0], u[k][2]) if k in u else '—'
 
+    def cnum(u, k):
+        return '{:,}'.format(u[k][0]) if k in u else '—'
+
     steps = (soc or {}).get('steps', [])
     board = ('✅ 見實板日誌' if board_passed(board_log) else
              '⏳ 未執行（bitstream 已備妥、板子可 SSH；但 M0 UART 在 PMOD JA，板上沒有 USB-UART 可讀，JTAG 在 WSL 不可見）')
@@ -645,18 +705,36 @@ FPGA 指南：[`fpga/fpga_user_guide.html`](fpga/fpga_user_guide.html)
 
 ### SoC 頂層架構圖
 
-![Magpie_M0 SoC 頂層架構圖 — rv32i → axil2axi4 ×2 → axi_xbar 2×5 → Boot ROM / SRAM / axi2apb（UART·TIMER·GPIO）/ CLINT / PLIC](docs/img/soc_toplevel.svg)
+![Magpie_M0 SoC 頂層架構圖 — rv32i／rv32i_dcls → axil2axi4 ×2 → axi_xbar 2×5 → Boot ROM / SRAM / axi2apb（UART·TIMER·GPIO）/ CLINT / PLIC](docs/img/soc_toplevel.svg)
+
+- **資料路徑**：CPU 的 I 埠（取指、唯讀）與 D 埠（load/store）都是 AXI-Lite，各經 `axil2axi4` 轉成 single-beat AXI4，成為 `axi_xbar` 的 M0／M1。
+- **位址解碼**：xbar 依 `S_BASE/S_MASK` 分到 5 個 slave；`CONN=10'b11111_00101` 讓 I 埠只連 SRAM（S0）與 Boot ROM（S2），對周邊取指回 DECERR → instruction access fault。未映射位址由 xbar 內建 slave 回 DECERR。
+- **記憶體**：Boot ROM 64 KiB（寫入回 SLVERR）；SRAM 64 KiB（FPGA 推成 BRAM，最後一字為 tohost）。
+- **週邊**：`axi2apb` 把 S1 轉成 APB4，slot 0–2 為 UART／TIMER／GPIO，空 slot 回 DECERR；I²C 只在 `FPGA_I2C=1` 的互通設計接上。CLINT、PLIC 經 `axi4_to_reg` 轉成暫存器介面。
+- **中斷**（橘色虛線）：MEIP ← PLIC（UART src1、GPIO src2）；MTIP ← APB TIMER ∨ CLINT mtip；MSIP ← CLINT msip。
+- **時脈／重置**：單一時脈；`reset_n` 非同步拉低，經 2 級同步器同步釋放為 `rst_n`。
+- **DCLS 埠**（藍色虛線框）：`dcls_err_o`、`dcls_st_ok_o`、`dcls_selftest_i`、`dcls_err_clr_i`；單核組態下輸出固定為 0。FPGA 頂層接到 GPIO bit 16–18，讓韌體觸發自測並讀回告警。
 
 ### CPU 微架構 — 多週期控制狀態機
 
 ![rv32i 控制狀態機：BOOT → FETCH_AR → FETCH_R → EXEC → MEM_RD / MEM_WR](docs/img/cpu_fsm.svg)
 
-- **核心**：`rv32i`，RV32IMC_S（`ZICSR=1 M_EXT=1 C_EXT=1`），single-issue **多週期、無管線**，一次執行一條指令。
-- **週期數**（零等待）：ALU/分支 3、load/store 5；MUL 的 EXEC 4、DIV/REM 34 cycles（波形實測 MUL {mul}、DIV {div}）。
-- **例外與中斷**：匯流排錯誤 → access fault（mcause 1/5/7）；MEIP ← PLIC（UART src1、GPIO src2）、MTIP ← APB TIMER ∨ CLINT、MSIP ← CLINT。
-- **互連**：`axil2axi4` ×2 → `axi_xbar`（2M×5S、MAXO=1，I 埠只連 ROM/SRAM）；`axi2apb`（APB4，空 slot → DECERR）；`axi4_to_reg` → CLINT / PLIC。
-- **週邊 IP**：UART · GPIO · TIMER 已整合；SPI · I²C · CAN · WDT 通過模組展開檢查（I²C 用於 FPGA 互通設計）。
-- **DCLS**：`M0_DCLS` 編譯開關把 CPU 換成雙核 lockstep `rv32i_dcls`（shadow 延遲 2 cycle、比對 187 個輸出）；告警、自測、清除經 SoC 頂層埠，FPGA 版接到 GPIO bit 16–18。
+- **核心**：`rv32i`，RV32IMC_S（`ZICSR=1 M_EXT=1 C_EXT=1`），single-issue **單級、無管線的多週期 CPU**，一次只執行一條指令。
+- **週期數**（零等待）：ALU／分支／CSR 3 cycles（FETCH_AR → FETCH_R → EXEC 即 retire）；load／store 5；MUL 的 EXEC 4、DIV／REM 34（波形實測 MUL {mul}、DIV {div}）。
+- **壓縮指令**：FETCH_R 展開 C 指令並處理跨字邊界的 32-bit 指令，`ir_q` 保存展開後的指令。
+- **例外**：AXI 錯誤回應轉成 access fault（mcause 1/5/7，mtval＝位址），錯誤回應後 1 cycle 進入 mtvec。
+- **除錯**：保留 DEBUG 狀態與 `halt_cause_o`；SoC 未接 Debug Module（輸入接 0）。
+
+### DCLS 微架構 — 雙核 lockstep（`M0_DCLS`）
+
+![rv32i_dcls：u_main 驅動 SoC 輸出；輸入延遲 2 cycle 送 u_shadow；main 輸出延遲 2 cycle 後與 shadow 輸出逐位元比對](docs/img/cpu_dcls.svg)
+
+- **結構**：`rv32i_dcls` 內含兩顆相同的 `rv32i`。`u_main` 驅動所有 SoC 輸出；`u_shadow` 收到延遲 2 cycle 的同一組輸入（AXI 回應、IRQ、debug）與延後釋放的 reset，執行同一程式。
+- **比對**：main 的 187 個輸出（I／D 埠位址與 valid/ready、寫資料、strobe、debug、halt）經 2 cycle 延遲線，與 shadow 輸出在 `dcls_cmp` 逐位元比對；不一致時下一 cycle `dcls_err_o` 拉高並 latch，直到 `dcls_err_clr_i` 或 reset。
+- **自測**：`dcls_selftest_i` 上升沿把 shadow 側一個位元反相 1 cycle，走真實的比對與 latch 路徑；通過時 `dcls_err_o` 只出現 1-cycle 脈衝並由硬體還原，`dcls_st_ok_o` 置 1。
+- **重置保護**：`dcls_rst` 以兩條獨立鏈產生 shadow reset 與比較致能並交叉檢查；任一條卡住都會告警，不會默默停止比對。
+- **故障注入**（紅色虛線，`DCLS_FI`，預設不編入）：翻轉 shadow 下一次取指的 `i_rdata[1]`，用來在 FPGA 上證明告警路徑有效。
+- **成本**：FPGA 上 LUT {lut_s} → {lut_d}、FF {ff_s} → {ff_d}、DSP {dsp_s} → {dsp_d}，50 MHz WNS {dwns}；main 直接驅動匯流排，SoC 測試 cycle 數與單核相同。
 
 | 位址 | 用途 |
 |---|---|
@@ -763,7 +841,9 @@ HDL 原始碼（`rtl/`、`fpga/`、`dv/` 的 `.v/.sv/.vh/.svh`）以 **Apache Li
         dcls=di[1] if di else '未產生（`make dcls`）', dcls_md=di[2] if di else '',
         ok_dbit=ok(t_d and float(t_d[0]) >= 0), dwns=('+%s ns' % t_d[0]) if t_d else '—',
         dwhs=('+%s ns' % t_d[1]) if t_d else '—', dlut=uu(u_d, 'Slice LUTs'), dreg=uu(u_d, 'Slice Registers'),
-        dbram=uu(u_d, 'Block RAM Tile'), ddsp=uu(u_d, 'DSPs'))
+        dbram=uu(u_d, 'Block RAM Tile'), ddsp=uu(u_d, 'DSPs'),
+        lut_s=cnum(u_main, 'Slice LUTs'), lut_d=cnum(u_d, 'Slice LUTs'), ff_s=cnum(u_main, 'Slice Registers'),
+        ff_d=cnum(u_d, 'Slice Registers'), dsp_s=cnum(u_main, 'DSPs'), dsp_d=cnum(u_d, 'DSPs'))
     global ROOT_MD
     ROOT_MD = md
     path = os.path.join(ROOT, 'README.md')
@@ -834,7 +914,11 @@ def write_docs_readme(wave):
            '### CPU 控制狀態機\n',
            '![CPU FSM](img/cpu_fsm.svg)\n',
            '`rv32i` 是單級（無 pipeline）多週期 CPU：每條指令依序經 FETCH_AR → FETCH_R → EXEC，'
-           'load/store 再進 MEM_RD / MEM_WR。下方波形中的 `cpu.state_q` 列即為此狀態機。\n']
+           'load/store 再進 MEM_RD / MEM_WR。下方波形中的 `cpu.state_q` 列即為此狀態機。\n',
+           '### DCLS 雙核 lockstep（`M0_DCLS`）\n',
+           '![DCLS 微架構](img/cpu_dcls.svg)\n',
+           '`u_main` 驅動 SoC 輸出；`u_shadow` 晚 2 cycle 執行同一程式；main 的 187 個輸出延遲 2 cycle 後與 shadow 輸出逐位元比對，'
+           '不一致即 latch `dcls_err_o`。自測反相 1 bit 走真實錯誤路徑；紅色虛線 `DCLS_FI` 為驗證用故障注入（預設不編入）。\n']
     st = _section(ROOT_MD, '## 現況 · 里程碑', '## 使用')
     if st:
         out += ['## 2. 驗證與實作結果\n', st.replace('## 現況 · 里程碑\n', '').replace('### FPGA 實作', '#### FPGA 實作')]

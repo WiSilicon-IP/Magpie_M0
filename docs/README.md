@@ -30,6 +30,12 @@ CPU 的 I／D 兩個 AXI-Lite 埠經 `axil2axi4` 轉成 AXI4，進入 2 master �
 
 `rv32i` 是單級（無 pipeline）多週期 CPU：每條指令依序經 FETCH_AR → FETCH_R → EXEC，load/store 再進 MEM_RD / MEM_WR。下方波形中的 `cpu.state_q` 列即為此狀態機。
 
+### DCLS 雙核 lockstep（`M0_DCLS`）
+
+![DCLS 微架構](img/cpu_dcls.svg)
+
+`u_main` 驅動 SoC 輸出；`u_shadow` 晚 2 cycle 執行同一程式；main 的 187 個輸出延遲 2 cycle 後與 shadow 輸出逐位元比對，不一致即 latch `dcls_err_o`。自測反相 1 bit 走真實錯誤路徑；紅色虛線 `DCLS_FI` 為驗證用故障注入（預設不編入）。
+
 ## 2. 驗證與實作結果
 
 
