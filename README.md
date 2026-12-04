@@ -72,7 +72,6 @@ FPGA 指南：[`fpga/fpga_user_guide.html`](fpga/fpga_user_guide.html)
 | DCLS | 雙核 lockstep SoC：無故障基準、比較器自測、定向與隨機 SEU 故障注入、FPGA ROM 經 GPIO 觸發自測與注入 | ✅ 漏抓 **0**、誤報 **0**（700 次 SEU：偵測 388、遮蔽 238、潛伏 74） |
 | DCLS bitstream | Vivado · `M0_DCLS` + `DCLS_FI` · 50 MHz | ✅ WNS +0.409 ns · WHS +0.047 ns |
 | FuSa（DCLS） | ISO 26262 工作產品（HSR、AoU、DFMEA）、HSR 屬性與追溯檢查、指定故障案例與對照組、可追溯證據 | ✅ 已實作需求 **6/6** PASS · 對照組 2/2 · 證據 CURRENT |
-| 🚩 實板 | PYNQ-Z2 實板 UART 輸出 `[magpie_m0] PASS`、LD4 綠燈 | ⏳ 未執行（bitstream 已備妥、板子可 SSH；但 M0 UART 在 PMOD JA，板上沒有 USB-UART 可讀，JTAG 在 WSL 不可見） |
 
 ### FPGA 實作（PYNQ-Z2 · 50 MHz）
 

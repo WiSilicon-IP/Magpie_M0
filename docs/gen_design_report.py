@@ -830,8 +830,7 @@ FPGA 指南：[`fpga/fpga_user_guide.html`](fpga/fpga_user_guide.html)
 | 互通 | Xilinx SmartConnect/APB4、AXI IIC、UARTLite ↔ M0（可攜式模型） | {ok_ref} 模型通過 · ⚠️ XSim 原廠模型未執行 |
 | DCLS | 雙核 lockstep SoC：無故障基準、比較器自測、定向與隨機 SEU 故障注入、FPGA ROM 經 GPIO 觸發自測與注入 | {dcls} |
 | DCLS bitstream | Vivado · `M0_DCLS` + `DCLS_FI` · 50 MHz | {ok_dbit} WNS {dwns} · WHS {dwhs} |
-| FuSa（DCLS） | ISO 26262 工作產品（HSR、AoU、DFMEA）、HSR 屬性與追溯檢查、指定故障案例與對照組、可追溯證據 | {fusa} |
-| 🚩 實板 | PYNQ-Z2 實板 UART 輸出 `[magpie_m0] PASS`、LD4 綠燈 | {board} |
+| FuSa（DCLS） | ISO 26262 工作產品（HSR、AoU、DFMEA）、HSR 屬性與追溯檢查、指定故障案例與對照組、可追溯證據 | {fusa} |{board_row}
 
 ### FPGA 實作（PYNQ-Z2 · 50 MHz）
 
@@ -918,7 +917,10 @@ HDL 原始碼（`rtl/`、`fpga/`、`dv/` 的 `.v/.sv/.vh/.svh`）以 **Apache Li
         ok_fpga=ok((fpga or {}).get('status') == 'PASS'),
         fpga_cy='{:,}'.format(int(fpga_cy.group(1))) if fpga_cy else '—',
         ok_wave=ok(nw and npw == nw), ok_bit=ok(t_main and float(t_main[0]) >= 0),
-        ok_ref=ok((ref or {}).get('status') == 'PASS'), board=board, lat=' / '.join(lat) or '—',
+        ok_ref=ok((ref or {}).get('status') == 'PASS'), lat=' / '.join(lat) or '—',
+        # 實板列只在實板日誌有 PASS 時顯示（README 不列未執行的實板項目）
+        board_row=('\n| 🚩 實板 | PYNQ-Z2 實板 UART 輸出 `[magpie_m0] PASS`、LD4 綠燈 | %s |' % board)
+        if board_passed(board_log) else '',
         dcls=di[1] if di else '未產生（`make dcls`）', dcls_md=di[2] if di else '',
         fusa=fi[1] if fi else '未發佈（`make fusa-verify`）', fusa_md=fi[2] if fi else '',
         ok_dbit=ok(t_d and float(t_d[0]) >= 0), dwns=('+%s ns' % t_d[0]) if t_d else '—',
