@@ -783,6 +783,10 @@ make fpga-reference-model fpga-reference      # Xilinx IP 互通設計
 make dcls
 make fpga-dcls-bit
 
+# FuSa：DCLS 指定案例驗證與可追溯證據（fusa/README.md）
+make fusa-verify
+make fusa-check
+
 # 流程波形 → docs/waveform.html（需 Magpie_skill/wave，內部工具）
 make fpga-wave
 

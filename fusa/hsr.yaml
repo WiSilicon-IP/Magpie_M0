@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 WiSilicon. All rights reserved.
+# Magpie_M0 DCLS 硬體安全需求（HSR）。欄位沿用 Magpie_M1A safety/requirements/hsr.yaml：
+#   id / sg / block / text / status / verify（fusa/verify.py 的案例 ID）
+# M0 以 SEooC（脫離情境的安全元件）方式開發：安全目標與 ASIL 為假設值，須由整合者確認（見 aou.yaml）。
+# 時間以時脈 cycle 計，定義見 params；數值為工程規格，尚未經安全審核核准（review: pending）。
+design: Magpie_M0
+top: magpie_m0_top
+config: {M0_DCLS: 1, DELAY: 2}
+review: pending
+assumed_target: {asil: B, spfm_min: 0.90, lfm_min: 0.60}   # P2/P3 使用；P1 不計算指標
+
+safety_goals:
+  - id: SG-M0-1
+    text: CPU 的隨機硬體故障若可能改變匯流排存取或程式執行結果，必須在影響傳出前以 dcls_err_o 通報。
+    assumed: true
+
+params:
+  t_cmp: 1          # 比較邊界任一位元不一致 → dcls_err_o 拉高：告警 cycle − 注入 cycle ≤ t_cmp
+  t_core: 24        # 核心內部故障的指定案例觀察窗（工程測試上限，不是 FTTI）
+  hold: 16          # latch 檢查：告警後至少保持的 cycle 數（期間不得清除）
+  t_clear: 1        # dcls_err_clr_i 後告警須在 t_clear cycle 內清除
+  post: 8           # 清除後的觀察 cycle 數（暫態故障不得再次告警）
+  t_selftest: 4     # 自測請求 → 告警脈衝出現的上限
+  t_rst: 5          # reset 釋放 → reset 鏈故障告警的上限（DELAY + 3）
+
+requirements:
+  - id: HSR-M0-DCLS-01
+    sg: [SG-M0-1]
+    block: rv32i_dcls / dcls_cmp
+    text: >-
+      M0_DCLS=1 時，main（延遲 DELAY 後）與 shadow 在比較邊界的 187 個輸出任一位元不一致，
+      dcls_err_o 必須在 t_cmp cycle 內拉高；shadow 核心內部故障傳到比較邊界時同樣告警。
+    status: implemented
+    verify: [cmp_a_b0, cmp_a_b93, cmp_a_b186, cmp_b_b0, cmp_b_b93, cmp_b_b186, core_pc_b3]
+
+  - id: HSR-M0-DCLS-02
+    sg: [SG-M0-1]
+    block: dcls_cmp
+    text: >-
+      dcls_err_o 一旦拉高必須保持，直到 dcls_err_clr_i 或 reset；清除後在 t_clear cycle 內回到 0，
+      暫態故障清除後不得再次告警。
+    status: implemented
+    verify: [cmp_a_b0, cmp_a_b93, cmp_a_b186, cmp_b_b0, cmp_b_b93, cmp_b_b186]
+
+  - id: HSR-M0-DCLS-03
+    sg: [SG-M0-1]
+    block: dcls_cmp
+    text: >-
+      dcls_selftest_i 上升沿啟動比較器自測：反相一個比較位元走真實錯誤路徑，在 t_selftest cycle 內
+      產生恰好 1 cycle 的 dcls_err_o 脈衝並設 dcls_st_ok_o；自測不得留下告警，也不得影響 SoC 功能。
+    status: implemented
+    verify: [selftest]
+
+  - id: HSR-M0-DCLS-04
+    sg: [SG-M0-1]
+    block: dcls_rst
+    text: >-
+      shadow reset 鏈（chain A）或比較致能鏈（chain B）任一條、或兩條同時卡在 0，dcls_err_o 必須在
+      reset 釋放後 t_rst cycle 內拉高，比較不得在無告警下停止。
+    status: implemented
+    verify: [rst_a, rst_b, rst_ab]
+
+  - id: HSR-M0-DCLS-05
+    sg: [SG-M0-1]
+    block: rv32i_dcls
+    text: 無故障時整個 SoC 測試期間 dcls_err_o 不得拉高（無誤報），且比較在 reset 釋放後啟用。
+    status: implemented
+    verify: [baseline]
+
+  - id: HSR-M0-DCLS-06
+    sg: []
+    block: magpie_m0_top
+    text: >-
+      未定義 M0_DCLS 時，dcls_err_o 與 dcls_st_ok_o 固定為 0，SoC 測試的 cycle 數與 DCLS 組態相同
+      （DCLS 不改變 main 核心的匯流排時序）。
+    status: implemented
+    verify: [single_core]
+
+  - id: HSR-M0-DCLS-07
+    sg: [SG-M0-1]
+    block: rv32i / rv32i_dcls
+    text: 核心隨機硬體故障的單點故障指標（SPFM）不得低於 assumed_target.spfm_min（統計式故障注入）。
+    status: planned        # P2
+    verify: []
+
+  - id: HSR-M0-DCLS-08
+    sg: [SG-M0-1]
+    block: dcls_cmp / dcls_delay / dcls_rst
+    text: 安全機制本身的潛伏故障指標（LFM）不得低於 assumed_target.lfm_min（統計式故障注入）。
+    status: planned        # P3
+    verify: []

@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 WiSilicon. All rights reserved.
+# Magpie_M0 DCLS DFMEA。欄位沿用 Magpie_M1A DFMEA/magpie_m1a_dfmea.yaml；
+# acceptance 為驗收方式，cases 為 fusa/verify.py 的案例 ID。S/O/D 評分與工程核准待審（review: pending）。
+design: Magpie_M0
+top: magpie_m0_top
+hsr_path: fusa/hsr.yaml
+aou_path: fusa/aou.yaml
+scope: CPU／DCLS 分區初版。P1 驗證比較、告警、自測與 reset 鏈；核心隨機故障指標（P2）與潛伏故障指標（P3）待執行。
+rows:
+  - id: DFMEA-M0-DCLS-001
+    subsystem: CPU／DCLS
+    function: 比對 main 與 shadow 的輸出並告警
+    failure: 輸出不一致後未產生 dcls_err_o
+    cause: 單一位元暫態故障，或比較器 XOR／OR 歸約／latch 路徑失效
+    local_effect: 比較結果異常未被通報
+    system_effect: 錯誤的匯流排存取或執行結果可能傳出
+    controls: DCLS 逐位元比較、dcls_err_o latch、開機自測
+    hsr: [HSR-M0-DCLS-01, HSR-M0-DCLS-02]
+    config: {M0_DCLS: 1, DELAY: 2}
+    review: pending
+    acceptance: >-
+      在比較邊界 a 側（main 延遲線末級）與 b 側（shadow 輸出）各翻轉第 0、93、186 位元：
+      t_cmp 內告警、保持 hold cycles、清除後 t_clear 內回到 0 且不再告警。shadow PC 翻轉在 t_core 內告警。
+      對照組：關閉比較致能時必須判 FAIL；未施加故障時必須判 BLOCKED。
+    cases: [cmp_a_b0, cmp_a_b93, cmp_a_b186, cmp_b_b0, cmp_b_b93, cmp_b_b186, core_pc_b3]
+  - id: DFMEA-M0-DCLS-002
+    subsystem: CPU／DCLS
+    function: 開機時證明比較與告警路徑有效
+    failure: 比較器或告警路徑失效但自測仍通過（潛伏）
+    cause: 自測注入點、XOR、OR 歸約、latch 或 st_ok 邏輯失效
+    local_effect: 比較器失效未被發現
+    system_effect: 之後的真實不一致可能未被通報（多點故障）
+    controls: 輪轉位元的端到端自測、st_ok 旗標
+    hsr: [HSR-M0-DCLS-03]
+    config: {M0_DCLS: 1, DELAY: 2}
+    review: pending
+    acceptance: 自測請求後 t_selftest 內出現恰好 1 cycle 的告警脈衝、st_ok=1、SoC 測試照常通過且結束時無告警。
+    cases: [selftest]
+  - id: DFMEA-M0-DCLS-003
+    subsystem: CPU／DCLS
+    function: 產生 shadow reset 與比較致能
+    failure: shadow 停在 reset 或比較被關閉而無告警
+    cause: dcls_rst 的 chain A／chain B 暫存器卡在 0
+    local_effect: shadow 不執行或比較器停用
+    system_effect: DCLS 失去偵測能力（潛伏）
+    controls: 兩條獨立鏈交叉比較、釋放 watchdog
+    hsr: [HSR-M0-DCLS-04]
+    config: {M0_DCLS: 1, DELAY: 2}
+    review: pending
+    acceptance: 從 reset 起分別讓 chain A、chain B、兩者末級卡 0：reset 釋放後 t_rst 內告警。
+    cases: [rst_a, rst_b, rst_ab]
+  - id: DFMEA-M0-DCLS-004
+    subsystem: CPU／DCLS
+    function: 無故障時維持系統可用
+    failure: 無故障時誤報 dcls_err_o
+    cause: main／shadow 輸入延遲不一致、reset 釋放時序錯誤
+    local_effect: 告警誤觸發
+    system_effect: 不必要的安全反應（可用性）
+    controls: 輸入／reset 同步延遲 DELAY、比較致能延後
+    hsr: [HSR-M0-DCLS-05]
+    config: {M0_DCLS: 1, DELAY: 2}
+    review: pending
+    acceptance: 完整 SoC 測試期間無告警，比較在 reset 釋放後啟用。
+    cases: [baseline]
+  - id: DFMEA-M0-DCLS-005
+    subsystem: CPU／DCLS
+    function: 單核組態不受 DCLS 影響
+    failure: 單核組態輸出非 0 的告警，或 DCLS 改變匯流排時序
+    cause: 組態開關接線錯誤
+    local_effect: 告警埠浮動或功能時序不同
+    system_effect: 整合者誤判
+    controls: M0_DCLS 編譯開關、輸出接 0
+    hsr: [HSR-M0-DCLS-06]
+    config: {M0_DCLS: 0}
+    review: pending
+    acceptance: 單核建置跑完整 SoC 測試，告警與 st_ok 全程為 0，cycle 數與 DCLS 組態相同。
+    cases: [single_core]
+  - id: DFMEA-M0-DCLS-006
+    subsystem: CPU／DCLS
+    function: 避免兩核同時受同一故障影響
+    failure: 共因故障使兩核產生相同錯誤而不告警
+    cause: 時脈毛刺、reset 故障、電源擾動
+    controls: DELAY=2 時間錯開（部分）；其餘依 AOU-M0-3
+    hsr: []
+    review: pending
+    acceptance: 待分析（共因故障分析與時脈毛刺注入列於後續階段）。
+    cases: []
+  - id: DFMEA-M0-DCLS-007
+    subsystem: CPU／DCLS
+    function: 偵測核心隨機硬體故障
+    failure: 核心暫存器故障造成錯誤結果而不告警（殘餘故障）
+    cause: main／shadow 任一 flop 的暫態或永久故障
+    controls: DCLS 比較
+    hsr: [HSR-M0-DCLS-07]
+    review: pending
+    acceptance: P2：全 flop 清單、SEU 與 stuck-at 分層抽樣，計算 SPFM 與 95% 信賴下限。
+    cases: []
+  - id: DFMEA-M0-DCLS-008
+    subsystem: CPU／DCLS
+    function: 安全機制本身的潛伏故障可被發現
+    failure: 比較器、延遲線或 dcls_rst 故障長期未被發現
+    controls: 開機自測、reset 鏈交叉比較
+    hsr: [HSR-M0-DCLS-08]
+    review: pending
+    acceptance: P3：對安全機制 flop 注入，計算 LFM。
+    cases: []

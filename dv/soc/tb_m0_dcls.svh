@@ -5,6 +5,8 @@
 // 模式（plusargs）：
 //   （無）                   無故障基準：整個 SoC 測試期間 dcls_err 不得拉高
 //   +st=<N>                  比較器自測 N 次：每次 dcls_err 恰好 1 cycle 脈衝、dcls_st_ok=1，且不影響韌體
+//   +fusa                    FuSa 外部判定（fusa/probe/fusa_dcls_probe.sv）：告警只記錄不判定，
+//                            SoC 測試完成時輸出 PASS SoC test (fusa harness)，由 fusa/verify.py 依 FUSA_* 觀察判定
 //   +fi_core=<c> +fi_tgt=<t> +fi_bit=<b> +fi_cycle=<k> [+fi_recover=1]
 //                            在第 k cycle（negedge）翻轉一個暫存器位元（SEU），觀察 DCLS 是否告警
 //     c = 0 main 核心、1 shadow 核心、2 DCLS 輸出延遲線（main→比較器）、3 DCLS 輸入延遲線（→shadow）
@@ -20,6 +22,7 @@
 //   silent     無告警，但 SoC 功能失敗 —— DCLS 漏抓，必須為 0
 //   false_alarm 注入前就告警
 
+bit fusa_ext = 0;
 int fi_core = -1, fi_tgt = 0, fi_bit = 0, fi_cycle = 0, st_n = 0, fi_recover = 0;
 int alarm_cycle = -1, fail_cycle = -1, pass_cycle = -1, clr_cycle = -1;
 int st_done = 0, st_pulses = 0, err_len = 0, err_max_len = 0;
@@ -40,6 +43,7 @@ initial begin
   void'($value$plusargs("fi_cycle=%d", fi_cycle));
   void'($value$plusargs("fi_recover=%d", fi_recover));
   void'($value$plusargs("st=%d", st_n));
+  fusa_ext = $test$plusargs("fusa");
   $display("DCLS_CONFIG delay=%0d fi_core=%0d fi_tgt=%0d fi_bit=%0d fi_cycle=%0d recover=%0d st=%0d",
            DLY, fi_core, fi_tgt, fi_bit, fi_cycle, fi_recover, st_n);
 end
@@ -130,6 +134,8 @@ always @(posedge clk) if (reset_n) begin
           finish_with($sformatf("FI_RESULT detected latency=%0d inject=%0d alarm=%0d", cycles - fi_cycle, fi_cycle, cycles));
       end else if (clr_cycle >= 0)
         finish_with($sformatf("FI_RESULT realarm cycle=%0d (告警清除後再次出現)", cycles));
+    end else if (fusa_ext) begin
+      ;              // FuSa 外部判定：告警由 probe 記錄
     end else if (st_done > 0) begin
       st_pulses++;   // 自測脈衝
     end else begin
@@ -140,7 +146,7 @@ always @(posedge clk) if (reset_n) begin
 end
 
 // 自測：每次 dcls_err 必須是 1 cycle 脈衝（自測通過後硬體還原告警）
-always @(posedge clk) if (reset_n && !dcls_fi_mode() && st_n > 0 && err_len > 1)
+always @(posedge clk) if (reset_n && !dcls_fi_mode() && !fusa_ext && st_n > 0 && err_len > 1)
   $fatal(1, "DCLS self-test left dcls_err asserted (len=%0d) at cycle %0d", err_len, cycles);
 
 initial if (st_n > 0) begin
@@ -158,7 +164,7 @@ end
 always @(negedge clk) if (reset_n && fi_recover && alarm_cycle >= 0 && clr_cycle < 0 && cycles == alarm_cycle + 4) begin
   dcls_clr = 1;
   clr_cycle = cycles;
-end else if (dcls_clr) begin
+end else if (dcls_clr && !fusa_ext) begin
   dcls_clr = 0;
   if (dcls_err) finish_with($sformatf("FI_RESULT clear_failed cycle=%0d", cycles));
 end
@@ -183,7 +189,9 @@ always @(negedge clk) if (reset_n && !finished) begin
     finish_with($sformatf("FI_RESULT silent fail_cycle=%0d msg=timeout", cycles));
   // SoC 測試完成後再跑 16 cycle（讓落後 DELAY 的 shadow 跟上），再比較狀態
   if (pass_cycle >= 0 && cycles >= pass_cycle + 16) begin
-    if (!dcls_fi_mode()) begin
+    if (fusa_ext) begin
+      finish_with($sformatf("PASS SoC test (fusa harness) cycles=%0d", pass_cycle));
+    end else if (!dcls_fi_mode()) begin
       if (dcls_err) $fatal(1, "dcls_err asserted at end of no-fault run");
       if (st_n > 0) begin
         if (st_pulses != st_n || !dcls_st_ok || err_max_len != 1)

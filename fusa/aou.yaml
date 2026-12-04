@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 WiSilicon. All rights reserved.
+# Magpie_M0 DCLS 使用前提（Assumptions of Use）。M0 只產生告警，安全反應由整合者負責。
+# 這些前提不在 M0 的驗證範圍內；整合者須在其系統層級提供對應證據。
+review: pending
+aou:
+  - id: AOU-M0-1
+    text: >-
+      整合者必須在系統的故障容許時間（FTTI）內處理 dcls_err_o（例如觸發 reset、切換安全狀態或停止輸出）。
+      M0 SoC 內部沒有把 dcls_err_o 接到 reset、中斷或任何暫存器。
+    related: [HSR-M0-DCLS-01, HSR-M0-DCLS-02]
+  - id: AOU-M0-2
+    text: >-
+      開機時（及依系統的診斷週期）必須執行比較器自測，並在自測後確認 dcls_st_ok_o = 1；
+      自測期間 dcls_err_o 會出現 1 cycle 脈衝，告警處理邏輯必須容許此脈衝。
+    related: [HSR-M0-DCLS-03, HSR-M0-DCLS-08]
+  - id: AOU-M0-3
+    text: >-
+      main 與 shadow 共用時脈與 reset（rst_n）。DELAY=2 的時間錯開可降低同一暫態同時影響兩核的機率，
+      但時脈與 reset 本身的故障屬共因故障，須由整合者以獨立的時脈監控與 reset 監控涵蓋。
+    related: [HSR-M0-DCLS-04]
+  - id: AOU-M0-4
+    text: >-
+      合成與佈局時必須保留 dcls_rst 兩條鏈與 watchdog 的獨立暫存器（keep / dont_touch），且不得把 main 與
+      shadow 的等效邏輯合併。FPGA 版以 DSP 數量加倍確認 shadow 核心被實作。
+    related: [HSR-M0-DCLS-04]
+  - id: AOU-M0-5
+    text: >-
+      dcls_err_clr_i 只應在系統完成故障處理後使用；比較器自測與清除介面在安全鎖定後是否停用由整合者決定
+      （M0 沒有鎖定暫存器）。
+    related: [HSR-M0-DCLS-02]
+  - id: AOU-M0-6
+    text: DCLS_FI 故障注入掛勾僅供驗證，量產組態不得定義 DCLS_FI。
+    related: []

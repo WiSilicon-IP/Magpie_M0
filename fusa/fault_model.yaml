@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 WiSilicon. All rights reserved.
+# 統計式故障注入的故障模型（P2 單點故障指標、P3 潛伏故障指標）。P1 不使用本檔。
+status: planned
+partitions:            # 依 rv32i_dcls 階層分區；flop 清單由 Verilator 自動抽取（P2 實作 fusa/flops.py）
+  main:     {scope: u_main,   role: function,       metric: spfm}
+  shadow:   {scope: u_shadow, role: safety_mechanism, metric: lfm}
+  dly_in:   {scope: u_dly_in u_dly_irq, role: safety_mechanism, metric: lfm}
+  dly_out:  {scope: u_dly_out, role: safety_mechanism, metric: lfm}
+  cmp:      {scope: u_cmp,    role: safety_mechanism, metric: lfm}
+  rst:      {scope: u_rst,    role: safety_mechanism, metric: lfm}
+fault_types:
+  seu:      {kind: transient, model: 在隨機 cycle 翻轉 1 位元}
+  stuck0:   {kind: permanent, model: 從 reset 起強制為 0}
+  stuck1:   {kind: permanent, model: 從 reset 起強制為 1}
+sampling:
+  method: 依分區位元數加權的分層隨機抽樣（固定種子）
+  min_per_partition: 30
+  confidence: 0.95     # Clopper-Pearson 單側下限
+observation:
+  window: 完整 SoC 測試 + 16 cycles
+  end_state_compare: [regfile, csr, pc]   # 測試結束時 main/shadow 不一致者再延長執行以判定 detected 或 safe
+classification:        # ISO 26262-5 用語
+  safe:      無告警，SoC 功能正確，結束時 main/shadow 狀態一致
+  detected:  告警（dcls_err_o）
+  residual:  無告警且 SoC 功能錯誤（單點／殘餘故障，計入 SPFM 分母扣除項）
+  latent:    安全機制故障且未被偵測，也未造成功能錯誤（計入 LFM）

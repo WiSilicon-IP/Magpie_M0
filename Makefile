@@ -18,7 +18,7 @@ $(1)
 endef
 
 .NOTPARALLEL:
-.PHONY: trial rom cpu-link ip-link fpga-rom fpga-trial fpga-wave design-report design-figs dcls fpga-dcls-rom fpga-dcls-bit fpga-bit fpga-probe fpga-reference fpga-reference-rom fpga-reference-trial fpga-reference-model fpga-deploy fpga-deploy-run
+.PHONY: trial rom cpu-link ip-link fpga-rom fpga-trial fpga-wave design-report design-figs dcls fpga-dcls-rom fpga-dcls-bit fpga-bit fpga-probe fpga-reference fpga-reference-rom fpga-reference-trial fpga-reference-model fpga-deploy fpga-deploy-run fusa-verify fusa-verify-dev fusa-check
 trial:
 	@$(call run_dv,$(PY) dv/soc/run_trial.py)
 
@@ -79,3 +79,15 @@ fpga-deploy:
 fpga-deploy-run:
 	@if [ -z "$(BOARD_IP)" ]; then echo "usage: make fpga-deploy-run BOARD_IP=<ip>"; exit 1; fi
 	@bash fpga/pynq/deploy.sh run $(BOARD_IP)
+
+# FuSa（fusa/README.md）：固定 commit 的 DCLS 指定案例驗證；-dev 用工作目錄（非正式證據）
+FUSA_REV ?= HEAD
+fusa-verify:
+	@$(call run_dv,$(PY) fusa/verify.py run --rev $(FUSA_REV))
+
+fusa-verify-dev:
+	@$(call run_dv,$(PY) fusa/verify.py run --worktree)
+
+fusa-check:
+	@$(PY) fusa/verify.py check
+
