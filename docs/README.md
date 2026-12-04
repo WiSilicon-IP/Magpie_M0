@@ -39,7 +39,7 @@ CPU 的 I／D 兩個 AXI-Lite 埠經 `axil2axi4` 轉成 AXI4，進入 2 master �
 ## 2. 驗證與實作結果
 
 
-| # | 里程碑 | 狀態 |
+| # | 項目 | 結果 |
 |---|---|---|
 | RTL | CPU 與 7 個 APB IP 獨立展開檢查 | ✅ **8/8** |
 | SoC | Verilator 冷啟動整合（ROM 開機、SRAM、UART TX/RX、GPIO、TIMER、CLINT、PLIC 優先權、IRQ 延遲、存取錯誤） | ✅ **5/5 步驟** · 3,691 cycles |
@@ -51,6 +51,8 @@ CPU 的 I／D 兩個 AXI-Lite 埠經 `axil2axi4` 轉成 AXI4，進入 2 master �
 | DCLS bitstream | Vivado · `M0_DCLS` + `DCLS_FI` · 50 MHz | ✅ WNS +0.409 ns · WHS +0.047 ns |
 | FuSa（DCLS） | ISO 26262 工作產品（HSR、AoU、DFMEA）、HSR 屬性與追溯檢查、指定故障案例與對照組、可追溯證據 | ✅ 已實作需求 **6/6** PASS · 對照組 2/2 · 證據 CURRENT |
 
+<details><summary><b>FPGA 實作明細</b>（PYNQ-Z2 · 50 MHz，含 Xilinx IP 互通設計）</summary>
+
 #### FPGA 實作（PYNQ-Z2 · 50 MHz）
 
 | 設計 | Setup WNS | Hold WHS | Slice LUT | Register | BRAM Tile | DSP |
@@ -58,6 +60,12 @@ CPU 的 I／D 兩個 AXI-Lite 埠經 `axil2axi4` 轉成 AXI4，進入 2 master �
 | 板上自測 `m0_pynq_z2` | +0.610 ns | +0.093 ns | 4834（9.09%） | 2766（2.60%） | 16（11.43%） | 2（0.91%） |
 | DCLS `m0_pynq_z2_dcls` | +0.409 ns | +0.047 ns | 8290（15.58%） | 4956（4.66%） | 16（11.43%） | 4（1.82%） |
 | Xilinx IP 互通 | +0.669 ns | +0.037 ns | 6173（11.60%） | 4045（3.80%） | 16（11.43%） | 2（0.91%） |
+
+</details>
+
+- 驗證範圍：SoC 整合（UART TX/RX、PLIC 優先權與重觸發、SRAM 取指、AXI crossbar 競爭、AXI→APB 等待／背壓／錯誤、CPU 存取錯誤）；
+  CPU 負載下 IRQ 延遲（MEIP → claim，門檻 128）35 / 57 / 39 / 43 cycles；每個波形流程 ≥ 48 cycles 並附自動檢查。
+- 不在本次範圍：SPI/I²C/CAN/WDT 的 CPU 整合、隨機化協定回歸、形式驗證、實板驗證、DCLS 的 SPFM/LFM 量化（FuSa P2/P3）與共因故障分析。
 
 #### DCLS（雙核 lockstep）SoC 驗證與故障注入
 
@@ -114,6 +122,8 @@ CPU 的 I／D 兩個 AXI-Lite 埠經 `axil2axi4` 轉成 AXI4，進入 2 master �
 `fusa/` 以 SEooC（脫離情境的安全元件）方式整理 DCLS 的功能安全工作產品，並以 Verilator 重現驗證。
 假設的安全目標 **SG-M0-1（ASIL B）**：CPU 的隨機硬體故障若可能改變匯流排存取或執行結果，必須在影響傳出前以 `dcls_err_o` 通報。
 M0 只產生告警，安全反應由整合者負責（使用前提 AOU-M0-1）。
+
+<p align="center"><img src="img/fusa_flow.svg" width="820" alt="FuSa 驗證流程：工作產品 → hsr_check → 固定 commit 匯出 → probe 注入 → verify.py 判定 → verify.json → publish → fusa-check"></p>
 
 | 工作產品 | 內容 |
 |---|---|

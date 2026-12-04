@@ -1,79 +1,55 @@
 # Magpie_M0 — RISC-V SoC with Dual-Core Lockstep FuSa
 
-一顆可合成的 **RISC-V RV32IMC_S** 處理器與其參考 SoC，並提供以**雙核 lockstep（DCLS）**為安全機制的功能安全（FuSa）選項。
-名稱中的三個部分：
+<p align="center">
+  <a href="#特色"><img alt="ISA: RV32IMC" src="https://img.shields.io/badge/ISA-RV32IMC-2f6fdf"></a>
+  <a href="#驗證現況"><img alt="SoC trial: PASS" src="https://img.shields.io/badge/SoC%20trial-PASS-brightgreen"></a>
+  <a href="docs/README.md"><img alt="waveforms: 26/26" src="https://img.shields.io/badge/waveforms-26%2F26-brightgreen"></a>
+  <a href="#dcls雙核-lockstepsoc-驗證與故障注入"><img alt="DCLS SEU: 700 runs, 0 silent" src="https://img.shields.io/badge/DCLS%20SEU-700%20runs%2C%200%20silent-brightgreen"></a>
+  <a href="fusa/README.md"><img alt="FuSa HSR: 6/6 PASS" src="https://img.shields.io/badge/FuSa%20HSR-6%2F6%20PASS-brightgreen"></a>
+  <a href="#組態"><img alt="FPGA: PYNQ-Z2 50 MHz" src="https://img.shields.io/badge/FPGA-PYNQ--Z2%2050%20MHz-6f42c1"></a>
+  <a href="LICENSE"><img alt="license: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
+</p>
 
-- **RISC-V SoC**：單 hart、單時脈、M-mode 的**多週期 CPU**（Zicsr / M / C），I／D 兩個 AXI-Lite 埠經 **2×5 AXI4 crossbar**
-  接到 Boot ROM、SRAM、**AXI→APB 橋**（UART / TIMER / GPIO）與 **CLINT / PLIC**。
-- **Dual-Core Lockstep**：編譯時定義 `M0_DCLS`，CPU 換成 main + shadow 兩顆相同核心，shadow 晚 2 cycle 執行同一程式，
-  比較器逐位元比對 187 個輸出，不一致即拉高 `dcls_err_o`；另有開機自測與 reset 鏈監控。不定義時就是單核，硬體與時序不變。
-- **FuSa**：[`fusa/`](fusa/) 依 ISO 26262 整理 DCLS 的工作產品（硬體安全需求、使用前提、DFMEA），並以可重現的故障注入
-  產生綁定 commit 與雜湊的驗證證據。目前 6/6 條已實作的安全需求通過，對照組 2/2 符合預期，證據狀態 CURRENT。
+Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並提供**雙核 lockstep（DCLS）**功能安全選項：
+編譯時定義 `M0_DCLS`，CPU 就換成 main + shadow 兩顆核心逐 cycle 比對，任何不一致都以 `dcls_err_o` 告警。
+[`fusa/`](fusa/) 依 ISO 26262 整理 DCLS 的工作產品，並以可重現的故障注入產生綁定 commit 的驗證證據。
 
-驗證與實作：Verilator SoC 冷啟動整合、**26 個流程的波形驗證**、DCLS 故障注入（700 次隨機 SEU 漏抓 0、誤報 0），
-Vivado 2025.1 產出單核與 DCLS 兩版 **PYNQ-Z2 50 MHz** bitstream（時序收斂，WNS +0.610 ns／+0.409 ns）。
+> A synthesizable **RISC-V RV32IMC** SoC with an optional **dual-core lockstep (DCLS)** safety mechanism and
+> ISO 26262-style FuSa work products backed by reproducible fault-injection evidence.
+> RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.
 
-> A synthesizable **RISC-V RV32IMC** SoC (multi-cycle core, AXI4 crossbar, APB UART/TIMER/GPIO, CLINT/PLIC) with an optional
-> **dual-core lockstep (DCLS)** safety mechanism and ISO 26262-style FuSa work products backed by reproducible
-> fault-injection evidence. RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.
+<p align="center"><img src="docs/img/soc_toplevel.svg" width="820" alt="Magpie_M0 SoC 頂層架構圖 — rv32i／rv32i_dcls → axil2axi4 ×2 → axi_xbar 2×5 → Boot ROM / SRAM / axi2apb（UART·TIMER·GPIO）/ CLINT / PLIC"></p>
 
-> **FuSa 範圍**：本專案提供工程驗證證據。安全目標與 ASIL B 為 SEooC 假設，時間上限與評分待安全審核；
-> SPFM／LFM 量化仍在規劃中。這**不是** ISO 26262 認證或安全核准；安全反應（告警後的處理）由整合者負責。
+## 特色
 
-設計報告：[`docs/design_report.html`](docs/design_report.html) · 流程波形：[`docs/waveform.html`](docs/waveform.html)（26 個流程，可縮放）·
-FPGA 指南：[`fpga/fpga_user_guide.html`](fpga/fpga_user_guide.html)
+- **CPU**：RV32IMC_S（Zicsr / M / C），單 hart、M-mode，單級無管線的多週期 CPU；ALU 3、load／store 5、MUL 4、DIV 34 cycles
+- **互連**：I／D 兩個 AXI-Lite 埠 → 2×5 AXI4 crossbar；AXI→APB4 橋；未映射位址回 DECERR、ROM 寫入回 SLVERR
+- **記憶體與週邊**：64 KiB Boot ROM、64 KiB SRAM、UART、TIMER、GPIO、CLINT、PLIC（另有 SPI / I²C / CAN / WDT IP）
+- **DCLS（`M0_DCLS`）**：shadow 晚 2 cycle、逐位元比對 187 個輸出、告警 latch 與清除、開機自測、reset 鏈交叉監控
+- **FuSa**：8 條硬體安全需求、6 條使用前提、DFMEA；HSR 屬性與追溯檢查、指定故障案例、對照組、可追溯證據
+- **FPGA**：PYNQ-Z2（xc7z020）50 MHz，單核與 DCLS 兩版 bitstream 皆時序收斂
 
-> HTML 文件在 GitHub 上只顯示原始碼，請 clone 後以瀏覽器開啟。
+## 組態
 
----
+| 組態 | 單核 | DCLS |
+|---|---|---|
+| CPU 模組 | `rv32i` | `rv32i_dcls`（2 × `rv32i`） |
+| 編譯開關 | （預設） | `M0_DCLS` |
+| 安全機制 | — | 187 位元比對、告警 latch／清除、開機自測、reset 鏈監控 |
+| SoC 測試（cycles） | 3,691 | 3,691（與單核相同） |
+| FPGA LUT／FF／DSP | 4,834／2,766／2 | 8,290／4,956／4 |
+| 50 MHz Setup WNS | +0.610 ns | +0.409 ns |
+| 故障注入 | — | 700 次隨機 SEU 漏抓 0、誤報 0 |
+| FuSa 證據 | — | HSR 6/6 PASS · 對照組 2/2 · 證據 CURRENT · ASIL B（假設） |
+| 驗證狀態 | 🟢 Green | 🟢 Green（模擬、故障注入）· 🟡 Amber（SPFM／LFM 規劃中） |
 
-## 架構
+- SoC 測試為同一套 directed 冷啟動整合測試（Verilator）；目前沒有 CoreMark 等標準效能數據。
+- FPGA 數字取自 Vivado 2025.1、xc7z020clg400-1 的實作報告。
+- 驗證狀態：🟢 主要驗證完成；🟡 部分完成，仍有規劃中項目；🔴 驗證很少。實際投產前請自行評估驗證完整度。
 
-### SoC 頂層架構圖
+## 驗證現況
 
-![Magpie_M0 SoC 頂層架構圖 — rv32i／rv32i_dcls → axil2axi4 ×2 → axi_xbar 2×5 → Boot ROM / SRAM / axi2apb（UART·TIMER·GPIO）/ CLINT / PLIC](docs/img/soc_toplevel.svg)
-
-- **資料路徑**：CPU 的 I 埠（取指、唯讀）與 D 埠（load/store）都是 AXI-Lite，各經 `axil2axi4` 轉成 single-beat AXI4，成為 `axi_xbar` 的 M0／M1。
-- **位址解碼**：xbar 依 `S_BASE/S_MASK` 分到 5 個 slave；`CONN=10'b11111_00101` 讓 I 埠只連 SRAM（S0）與 Boot ROM（S2），對周邊取指回 DECERR → instruction access fault。未映射位址由 xbar 內建 slave 回 DECERR。
-- **記憶體**：Boot ROM 64 KiB（寫入回 SLVERR）；SRAM 64 KiB（FPGA 推成 BRAM，最後一字為 tohost）。
-- **週邊**：`axi2apb` 把 S1 轉成 APB4，slot 0–2 為 UART／TIMER／GPIO，空 slot 回 DECERR；I²C 只在 `FPGA_I2C=1` 的互通設計接上。CLINT、PLIC 經 `axi4_to_reg` 轉成暫存器介面。
-- **中斷**（橘色虛線）：MEIP ← PLIC（UART src1、GPIO src2）；MTIP ← APB TIMER ∨ CLINT mtip；MSIP ← CLINT msip。
-- **時脈／重置**：單一時脈；`reset_n` 非同步拉低，經 2 級同步器同步釋放為 `rst_n`。
-- **DCLS 埠**（藍色虛線框）：`dcls_err_o`、`dcls_st_ok_o`、`dcls_selftest_i`、`dcls_err_clr_i`；單核組態下輸出固定為 0。FPGA 頂層接到 GPIO bit 16–18，讓韌體觸發自測並讀回告警。
-
-### CPU 微架構 — 多週期控制狀態機
-
-![rv32i 控制狀態機：BOOT → FETCH_AR → FETCH_R → EXEC → MEM_RD / MEM_WR](docs/img/cpu_fsm.svg)
-
-- **核心**：`rv32i`，RV32IMC_S（`ZICSR=1 M_EXT=1 C_EXT=1`），single-issue **單級、無管線的多週期 CPU**，一次只執行一條指令。
-- **週期數**（零等待）：ALU／分支／CSR 3 cycles（FETCH_AR → FETCH_R → EXEC 即 retire）；load／store 5；MUL 的 EXEC 4、DIV／REM 34（波形實測 MUL 4、DIV 34）。
-- **壓縮指令**：FETCH_R 展開 C 指令並處理跨字邊界的 32-bit 指令，`ir_q` 保存展開後的指令。
-- **例外**：AXI 錯誤回應轉成 access fault（mcause 1/5/7，mtval＝位址），錯誤回應後 1 cycle 進入 mtvec。
-- **除錯**：保留 DEBUG 狀態與 `halt_cause_o`；SoC 未接 Debug Module（輸入接 0）。
-
-### DCLS 微架構 — 雙核 lockstep（`M0_DCLS`）
-
-![rv32i_dcls：u_main 驅動 SoC 輸出；輸入延遲 2 cycle 送 u_shadow；main 輸出延遲 2 cycle 後與 shadow 輸出逐位元比對](docs/img/cpu_dcls.svg)
-
-- **結構**：`rv32i_dcls` 內含兩顆相同的 `rv32i`。`u_main` 驅動所有 SoC 輸出；`u_shadow` 收到延遲 2 cycle 的同一組輸入（AXI 回應、IRQ、debug）與延後釋放的 reset，執行同一程式。
-- **比對**：main 的 187 個輸出（I／D 埠位址與 valid/ready、寫資料、strobe、debug、halt）經 2 cycle 延遲線，與 shadow 輸出在 `dcls_cmp` 逐位元比對；不一致時下一 cycle `dcls_err_o` 拉高並 latch，直到 `dcls_err_clr_i` 或 reset。
-- **自測**：`dcls_selftest_i` 上升沿把 shadow 側一個位元反相 1 cycle，走真實的比對與 latch 路徑；通過時 `dcls_err_o` 只出現 1-cycle 脈衝並由硬體還原，`dcls_st_ok_o` 置 1。
-- **重置保護**：`dcls_rst` 以兩條獨立鏈產生 shadow reset 與比較致能並交叉檢查；任一條卡住都會告警，不會默默停止比對。
-- **故障注入**（紅色虛線，`DCLS_FI`，預設不編入）：翻轉 shadow 下一次取指的 `i_rdata[1]`，用來在 FPGA 上證明告警路徑有效。
-- **成本**：FPGA 上 LUT 4,834 → 8,290、FF 2,766 → 4,956、DSP 2 → 4，50 MHz WNS +0.409 ns；main 直接驅動匯流排，SoC 測試 cycle 數與單核相同。
-
-| 位址 | 用途 |
-|---|---|
-| `0x0000_0000` | Boot ROM 64 KiB（寫入 → SLVERR） |
-| `0x8000_0000` | SRAM 64 KiB（最後一字為 tohost） |
-| `0x1000_0000` / `_1000` / `_2000` | UART / APB TIMER / GPIO（APB slot 0–2） |
-| `0x0200_0000` | CLINT（msip、mtimecmp、mtime） |
-| `0x0C00_0000` | PLIC |
-| 其他 | 未映射 → DECERR |
-
-## 現況 · 里程碑
-
-| # | 里程碑 | 狀態 |
+| # | 項目 | 結果 |
 |---|---|---|
 | RTL | CPU 與 7 個 APB IP 獨立展開檢查 | ✅ **8/8** |
 | SoC | Verilator 冷啟動整合（ROM 開機、SRAM、UART TX/RX、GPIO、TIMER、CLINT、PLIC 優先權、IRQ 延遲、存取錯誤） | ✅ **5/5 步驟** · 3,691 cycles |
@@ -85,6 +61,8 @@ FPGA 指南：[`fpga/fpga_user_guide.html`](fpga/fpga_user_guide.html)
 | DCLS bitstream | Vivado · `M0_DCLS` + `DCLS_FI` · 50 MHz | ✅ WNS +0.409 ns · WHS +0.047 ns |
 | FuSa（DCLS） | ISO 26262 工作產品（HSR、AoU、DFMEA）、HSR 屬性與追溯檢查、指定故障案例與對照組、可追溯證據 | ✅ 已實作需求 **6/6** PASS · 對照組 2/2 · 證據 CURRENT |
 
+<details><summary><b>FPGA 實作明細</b>（PYNQ-Z2 · 50 MHz，含 Xilinx IP 互通設計）</summary>
+
 ### FPGA 實作（PYNQ-Z2 · 50 MHz）
 
 | 設計 | Setup WNS | Hold WHS | Slice LUT | Register | BRAM Tile | DSP |
@@ -93,9 +71,24 @@ FPGA 指南：[`fpga/fpga_user_guide.html`](fpga/fpga_user_guide.html)
 | DCLS `m0_pynq_z2_dcls` | +0.409 ns | +0.047 ns | 8290（15.58%） | 4956（4.66%） | 16（11.43%） | 4（1.82%） |
 | Xilinx IP 互通 | +0.669 ns | +0.037 ns | 6173（11.60%） | 4045（3.80%） | 16（11.43%） | 2（0.91%） |
 
-## 使用
+</details>
 
-工具：Verilator 5、RISC-V GCC、Python 3；FPGA 需 Vivado 2025.1。路徑可用 `PY`、`RISCV_BIN`、`VERILATOR_BIN`、`HOST_CXX_BIN`、`VIVADO` 覆寫。
+- 驗證範圍：SoC 整合（UART TX/RX、PLIC 優先權與重觸發、SRAM 取指、AXI crossbar 競爭、AXI→APB 等待／背壓／錯誤、CPU 存取錯誤）；
+  CPU 負載下 IRQ 延遲（MEIP → claim，門檻 128）35 / 57 / 39 / 43 cycles；每個波形流程 ≥ 48 cycles 並附自動檢查。
+- 不在本次範圍：SPI/I²C/CAN/WDT 的 CPU 整合、隨機化協定回歸、形式驗證、實板驗證、DCLS 的 SPFM/LFM 量化（FuSa P2/P3）與共因故障分析。
+
+## 快速開始
+
+需要 Verilator 5、RISC-V GCC、Python 3（FPGA 另需 Vivado 2025.1）。工具路徑可用 `RISCV_BIN`、`VERILATOR_BIN`、`VIVADO` 等變數覆寫。
+
+```bash
+make trial          # SoC 冷啟動整合（Verilator）
+make dcls           # DCLS：無故障基準、自測、定向與 700 次隨機 SEU 故障注入
+make fusa-verify    # FuSa：HSR 檢查 + 指定故障案例 + 對照組 → verify.json
+make fusa-check     # 核對已發佈證據的雜湊，以及設計是否變更（CURRENT／STALE）
+```
+
+<details><summary><b>全部指令</b></summary>
 
 ```bash
 # RTL：CPU/IP 展開檢查 + SoC 冷啟動整合
@@ -105,18 +98,18 @@ make cpu-link ip-link rom trial
 make fpga-trial fpga-bit
 make fpga-reference-model fpga-reference      # Xilinx IP 互通設計
 
-# DCLS：雙核 lockstep SoC 驗證與故障注入 → build/dcls/summary.json；DCLS bitstream
+# DCLS：雙核 lockstep SoC 驗證與故障注入；DCLS bitstream
 make dcls
 make fpga-dcls-bit
 
-# FuSa：DCLS 指定案例驗證與可追溯證據（fusa/README.md）
-make fusa-verify
-make fusa-check
+# FuSa（fusa/README.md）
+make fusa-lint fusa-test                      # HSR 屬性與追溯檢查、單元測試
+make fusa-verify fusa-check
 
 # 流程波形 → docs/waveform.html（需 Magpie_skill/wave，內部工具）
 make fpga-wave
 
-# 由 build/ 證據重新產生 docs/design_report.html 與本 README
+# 由 build/ 與 fusa/evidence 重新產生 docs/design_report.html 與本 README
 make design-report
 
 # 實板（需 JTAG / SSH）
@@ -124,30 +117,60 @@ make fpga-probe
 make fpga-deploy-run BOARD_IP=<board-ip>
 ```
 
-## 目錄結構
+</details>
 
-```
-rtl/
-  cpu/                 rv32i（RV32IMC_S）、RVFI、DCLS、axil2axi4
-  ip/bus/              axi_xbar、axi2apb
-  ip/periph/           UART · GPIO · TIMER · SPI · I²C · CAN · WDT
-  ip/sys/              CLINT · PLIC · axi4_to_reg
-  ip/common/           FIFO、同步器
-  soc/                 magpie_m0_top、m0_axi_mem（ROM/SRAM）
-dv/
-  cpu/  ip/            展開檢查與來源雜湊清單
-  soc/                 SoC testbench（含 DCLS 故障注入 tb_m0_dcls.svh）、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py、run_dcls.py
-fpga/                  板級頂層、Xilinx IP 互通設計、Vivado 建構、PYNQ 部署、wave/
-fusa/                  DCLS FuSa：HSR、AoU、DFMEA、故障模型、probe、verify.py、hsr_check.py、metrics.py、evidence/
-docs/                  README.md（圖文摘要）· design_report.html · waveform.html/json · img/ · 指南
-```
+## 架構
 
-## 驗證
+### CPU 微架構 — 多週期控制狀態機
 
-- **SoC 整合（Verilator directed）**：UART TX/RX、PLIC 優先權與重觸發、SRAM 取指、AXI crossbar 競爭、AXI→APB 等待/背壓/錯誤、CPU 存取錯誤。
-- **CPU 負載下 IRQ 延遲**（MEIP → claim，門檻 128）：35 / 57 / 39 / 43 cycles。
-- **流程波形**：每個流程視窗 ≥ 48 cycles，附握手／trap 標記與回應碼、資料、延遲的自動檢查，見 [`docs/waveform.html`](docs/waveform.html)。
-- **不在本次範圍**：SPI/I²C/CAN/WDT 的 CPU 整合、隨機化協定回歸、形式驗證、實板驗證、DCLS 的 SPFM/LFM 量化（FuSa P2/P3）與共因故障分析。
+<p align="center"><img src="docs/img/cpu_fsm.svg" width="820" alt="rv32i 控制狀態機：BOOT → FETCH_AR → FETCH_R → EXEC → MEM_RD / MEM_WR"></p>
+
+一次只執行一條指令：ALU／分支／CSR 在 EXEC 即 retire（3 cycles），load／store 多走 MEM_RD／MEM_WR（5 cycles）。
+
+<details><summary><b>SoC 與 CPU 說明</b></summary>
+
+- **資料路徑**：CPU 的 I 埠（取指、唯讀）與 D 埠（load/store）都是 AXI-Lite，各經 `axil2axi4` 轉成 single-beat AXI4，成為 `axi_xbar` 的 M0／M1。
+- **位址解碼**：xbar 依 `S_BASE/S_MASK` 分到 5 個 slave；`CONN=10'b11111_00101` 讓 I 埠只連 SRAM（S0）與 Boot ROM（S2），對周邊取指回 DECERR → instruction access fault。未映射位址由 xbar 內建 slave 回 DECERR。
+- **記憶體**：Boot ROM 64 KiB（寫入回 SLVERR）；SRAM 64 KiB（FPGA 推成 BRAM，最後一字為 tohost）。
+- **週邊**：`axi2apb` 把 S1 轉成 APB4，slot 0–2 為 UART／TIMER／GPIO，空 slot 回 DECERR；I²C 只在 `FPGA_I2C=1` 的互通設計接上。CLINT、PLIC 經 `axi4_to_reg` 轉成暫存器介面。
+- **中斷**（橘色虛線）：MEIP ← PLIC（UART src1、GPIO src2）；MTIP ← APB TIMER ∨ CLINT mtip；MSIP ← CLINT msip。
+- **時脈／重置**：單一時脈；`reset_n` 非同步拉低，經 2 級同步器同步釋放為 `rst_n`。
+- **DCLS 埠**（藍色虛線框）：`dcls_err_o`、`dcls_st_ok_o`、`dcls_selftest_i`、`dcls_err_clr_i`；單核組態下輸出固定為 0。FPGA 頂層接到 GPIO bit 16–18，讓韌體觸發自測並讀回告警。
+- **核心**：`rv32i`，RV32IMC_S（`ZICSR=1 M_EXT=1 C_EXT=1`），single-issue **單級、無管線的多週期 CPU**，一次只執行一條指令。
+- **週期數**（零等待）：ALU／分支／CSR 3 cycles（FETCH_AR → FETCH_R → EXEC 即 retire）；load／store 5；MUL 的 EXEC 4、DIV／REM 34（波形實測 MUL 4、DIV 34）。
+- **壓縮指令**：FETCH_R 展開 C 指令並處理跨字邊界的 32-bit 指令，`ir_q` 保存展開後的指令。
+- **例外**：AXI 錯誤回應轉成 access fault（mcause 1/5/7，mtval＝位址），錯誤回應後 1 cycle 進入 mtvec。
+- **除錯**：保留 DEBUG 狀態與 `halt_cause_o`；SoC 未接 Debug Module（輸入接 0）。
+
+| 位址 | 用途 |
+|---|---|
+| `0x0000_0000` | Boot ROM 64 KiB（寫入 → SLVERR） |
+| `0x8000_0000` | SRAM 64 KiB（最後一字為 tohost） |
+| `0x1000_0000` / `_1000` / `_2000` | UART / APB TIMER / GPIO（APB slot 0–2） |
+| `0x0200_0000` | CLINT（msip、mtimecmp、mtime） |
+| `0x0C00_0000` | PLIC |
+| 其他 | 未映射 → DECERR |
+
+</details>
+
+### DCLS 微架構 — 雙核 lockstep（`M0_DCLS`）
+
+<p align="center"><img src="docs/img/cpu_dcls.svg" width="820" alt="rv32i_dcls：u_main 驅動 SoC 輸出；輸入延遲 2 cycle 送 u_shadow；main 輸出延遲 2 cycle 後與 shadow 輸出逐位元比對"></p>
+
+`u_main` 驅動 SoC；`u_shadow` 晚 2 cycle 執行同一程式。main 的 187 個輸出延遲 2 cycle 後與 shadow 輸出逐位元比對，不一致即 latch `dcls_err_o`。
+
+<details><summary><b>DCLS 說明</b></summary>
+
+- **結構**：`rv32i_dcls` 內含兩顆相同的 `rv32i`。`u_main` 驅動所有 SoC 輸出；`u_shadow` 收到延遲 2 cycle 的同一組輸入（AXI 回應、IRQ、debug）與延後釋放的 reset，執行同一程式。
+- **比對**：main 的 187 個輸出（I／D 埠位址與 valid/ready、寫資料、strobe、debug、halt）經 2 cycle 延遲線，與 shadow 輸出在 `dcls_cmp` 逐位元比對；不一致時下一 cycle `dcls_err_o` 拉高並 latch，直到 `dcls_err_clr_i` 或 reset。
+- **自測**：`dcls_selftest_i` 上升沿把 shadow 側一個位元反相 1 cycle，走真實的比對與 latch 路徑；通過時 `dcls_err_o` 只出現 1-cycle 脈衝並由硬體還原，`dcls_st_ok_o` 置 1。
+- **重置保護**：`dcls_rst` 以兩條獨立鏈產生 shadow reset 與比較致能並交叉檢查；任一條卡住都會告警，不會默默停止比對。
+- **故障注入**（紅色虛線，`DCLS_FI`，預設不編入）：翻轉 shadow 下一次取指的 `i_rdata[1]`，用來在 FPGA 上證明告警路徑有效。
+- **成本**：FPGA 上 LUT 4,834 → 8,290、FF 2,766 → 4,956、DSP 2 → 4，50 MHz WNS +0.409 ns；main 直接驅動匯流排，SoC 測試 cycle 數與單核相同。
+
+</details>
+
+## DCLS 驗證與 FuSa
 
 ### DCLS（雙核 lockstep）SoC 驗證與故障注入
 
@@ -205,6 +228,8 @@ docs/                  README.md（圖文摘要）· design_report.html · wavef
 假設的安全目標 **SG-M0-1（ASIL B）**：CPU 的隨機硬體故障若可能改變匯流排存取或執行結果，必須在影響傳出前以 `dcls_err_o` 通報。
 M0 只產生告警，安全反應由整合者負責（使用前提 AOU-M0-1）。
 
+<p align="center"><img src="docs/img/fusa_flow.svg" width="820" alt="FuSa 驗證流程：工作產品 → hsr_check → 固定 commit 匯出 → probe 注入 → verify.py 判定 → verify.json → publish → fusa-check"></p>
+
 | 工作產品 | 內容 |
 |---|---|
 | [`fusa/hsr.yaml`](fusa/hsr.yaml) | 硬體安全需求 HSR-M0-DCLS-01…08：類型、ASIL、分配的 RTL 模組、驗證方法、判定用的時間上限 |
@@ -231,8 +256,38 @@ M0 只產生告警，安全反應由整合者負責（使用前提 AOU-M0-1）�
 - 本節為工程驗證證據；安全目標與 ASIL 為假設值，時間上限與 S/O/D 評分待安全審核，不構成 ISO 26262 認證或安全核准。
 
 
+## 文件
+
+| 文件 | 內容 |
+|---|---|
+| [`docs/README.md`](docs/README.md) | 報告圖表與關鍵流程波形截圖（GitHub 可直接瀏覽） |
+| [`docs/design_report.html`](docs/design_report.html) | 設計與驗證彙整報告：架構、位址、里程碑、波形索引、FPGA 時序與資源 |
+| [`docs/waveform.html`](docs/waveform.html) | 26 個完整流程的 RTL 波形（可縮放、逐 cycle 讀值）與自動檢查 |
+| [`fusa/README.md`](fusa/README.md) | FuSa 工作產品、驗證案例、HSR 檢查規則、證據格式 |
+| [`fpga/fpga_user_guide.html`](fpga/fpga_user_guide.html) | FPGA 建構、部署與除錯指南 |
+
+> HTML 文件在 GitHub 上只顯示原始碼，請 clone 後以瀏覽器開啟。
+
+<details><summary><b>目錄結構</b></summary>
+
+```
+rtl/
+  cpu/                 rv32i（RV32IMC_S）、RVFI、DCLS、axil2axi4
+  ip/bus/              axi_xbar、axi2apb
+  ip/periph/           UART · GPIO · TIMER · SPI · I²C · CAN · WDT
+  ip/sys/              CLINT · PLIC · axi4_to_reg
+  ip/common/           FIFO、同步器
+  soc/                 magpie_m0_top、m0_axi_mem（ROM/SRAM）
+dv/
+  cpu/  ip/            展開檢查與來源雜湊清單
+  soc/                 SoC testbench（含 DCLS 故障注入 tb_m0_dcls.svh）、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py、run_dcls.py
+fpga/                  板級頂層、Xilinx IP 互通設計、Vivado 建構、PYNQ 部署、wave/
+fusa/                  DCLS FuSa：HSR、AoU、DFMEA、故障模型、probe、verify.py、hsr_check.py、metrics.py、evidence/
+docs/                  README.md（圖文摘要）· design_report.html · waveform.html/json · img/ · 指南
+```
+
+</details>
+
 ## 授權
 
-HDL 原始碼（`rtl/`、`fpga/`、`dv/` 的 `.v/.sv/.vh/.svh`）以 **Apache License 2.0** 授權（`SPDX-License-Identifier: Apache-2.0`），全文見 [`LICENSE`](LICENSE)。Copyright (c) 2026 WiSilicon.
-
-其餘檔案依各檔標頭；標示 `LicenseRef-WiSilicon-Proprietary` 者（部分腳本與工具檔）適用 [`docs/LICENSE.M1A`](docs/LICENSE.M1A)。
+HDL 原始碼（`rtl/`、`fpga/`、`dv/` 的 `.v/.sv/.vh/.svh`）以 **Apache License 2.0** 授權（`SPDX-License-Identifier: Apache-2.0`），全文見 [`LICENSE`](LICENSE)。Copyright (c) 2026 WiSilicon.\n\n其餘檔案依各檔標頭；標示 `LicenseRef-WiSilicon-Proprietary` 者（部分腳本與工具檔）適用 [`docs/LICENSE.M1A`](docs/LICENSE.M1A)。

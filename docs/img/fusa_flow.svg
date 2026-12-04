@@ -1,0 +1,61 @@
+<svg viewBox="0 0 980 300" role="img" aria-label="FuSa 驗證流程：HSR／DFMEA／AoU → hsr_check → 固定 commit 匯出 → Verilator 建置 → probe 執行案例與對照組 → 依 hsr.yaml 判定 → verify.json → 發佈證據 → fusa-check" xmlns="http://www.w3.org/2000/svg">
+<style>
+text{font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",Helvetica,Arial,sans-serif}
+.bgr{fill:#ffffff}.ttl{font-size:14px;font-weight:600;fill:#1f2328}
+.blk{fill:#f6f8fa;stroke:#8c959f;stroke-width:1.2}.cpu{fill:#ddf4ff;stroke:#54aeff}.xbar{fill:#f6f8fa;stroke:#1f2328}
+.mem{fill:#fff8c5;stroke:#d4a72c}.per{fill:#dafbe1;stroke:#4ac26b}.sys{fill:#fbefff;stroke:#c297ff}.dashb{stroke-dasharray:5 3}
+.st{fill:#f6f8fa;stroke:#54aeff;stroke-width:1.4}.hot{fill:#ffebe9;stroke:#ff8182}
+.bt{font-size:15px;font-weight:700;fill:#1f2328}.bt2{font-size:13px;font-weight:600;fill:#1f2328}
+.bt3{font-size:12.5px;font-weight:600;fill:#1f2328}.bs{font-size:11px;fill:#59636e}.bm{font-size:11.5px;fill:#1f2328}
+.lbl{font-size:11px;fill:#59636e}.ln{stroke:#1f2328;stroke-width:1.4;fill:none}.dash{stroke-dasharray:5 3}.ah{fill:#1f2328}
+.irq{stroke:#bc4c00;stroke-width:1.4;fill:none;stroke-dasharray:6 3}.ahi{fill:#bc4c00}.irqt{font-size:11.5px;fill:#bc4c00}
+</style><rect class="bgr" width="980" height="300"/><defs><marker id="fa2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker></defs>
+<text x="490" y="22" class="ttl" text-anchor="middle">DCLS FuSa 驗證與證據流程（make fusa-verify → publish → fusa-check）</text>
+<rect x="20" y="48" width="170" height="78" rx="8" class="blk mem"/>
+<text x="105" y="70" class="bt2" text-anchor="middle">工作產品</text>
+<text x="105" y="88" class="bs" text-anchor="middle">hsr.yaml · aou.yaml</text>
+<text x="105" y="104" class="bs" text-anchor="middle">dfmea.yaml</text>
+<text x="105" y="118" class="bs" text-anchor="middle">fault_model.yaml</text>
+<rect x="230" y="48" width="170" height="78" rx="8" class="blk"/>
+<text x="315" y="70" class="bt2" text-anchor="middle">hsr_check.py</text>
+<text x="315" y="88" class="bs" text-anchor="middle">HC-01…12 屬性與追溯</text>
+<text x="315" y="104" class="bs" text-anchor="middle">ASIL · 模組 · 方法 · 門檻</text>
+<text x="315" y="118" class="bs" text-anchor="middle">ERROR → BLOCKED</text>
+<rect x="440" y="48" width="170" height="78" rx="8" class="blk"/>
+<text x="525" y="70" class="bt2" text-anchor="middle">固定 commit 匯出</text>
+<text x="525" y="88" class="bs" text-anchor="middle">git archive rtl/ dv/ fusa/</text>
+<text x="525" y="104" class="bs" text-anchor="middle">建 ROM · Verilator</text>
+<text x="525" y="118" class="bs" text-anchor="middle">DCLS 與單核兩個模擬器</text>
+<rect x="650" y="48" width="310" height="78" rx="8" class="blk cpu"/>
+<text x="805" y="70" class="bt2" text-anchor="middle">fusa_dcls_probe（獨立頂層）</text>
+<text x="805" y="88" class="bs" text-anchor="middle">比較邊界 a/b 翻轉 · shadow PC 翻轉 · 自測</text>
+<text x="805" y="104" class="bs" text-anchor="middle">reset 鏈卡 0 · 無故障基準 · 單核</text>
+<text x="805" y="118" class="bs" text-anchor="middle">只注入與輸出 FUSA_* 觀察，不下結論</text>
+<line x1="190" y1="87" x2="228" y2="87" class="ln" marker-end="url(#fa2)"/>
+<line x1="400" y1="87" x2="438" y2="87" class="ln" marker-end="url(#fa2)"/>
+<line x1="610" y1="87" x2="648" y2="87" class="ln" marker-end="url(#fa2)"/>
+<path d="M805,126 L805,160 L805,166" class="ln" marker-end="url(#fa2)"/>
+<rect x="650" y="168" width="310" height="80" rx="8" class="blk sys"/>
+<text x="805" y="190" class="bt2" text-anchor="middle">verify.py 判定</text>
+<text x="805" y="208" class="bs" text-anchor="middle">依 hsr.yaml params（t_cmp、t_clear、t_rst…）</text>
+<text x="805" y="224" class="bs" text-anchor="middle">PASS／FAIL／BLOCKED</text>
+<text x="805" y="240" class="bs" text-anchor="middle">對照組：關比較致能 → FAIL、不注入 → BLOCKED</text>
+<rect x="410" y="168" width="200" height="80" rx="8" class="blk mem"/>
+<text x="510" y="190" class="bt2" text-anchor="middle">verify.json</text>
+<text x="510" y="208" class="bs" text-anchor="middle">commit · 工具版本</text>
+<text x="510" y="224" class="bs" text-anchor="middle">輸入與 log 的 sha256</text>
+<text x="510" y="240" class="bs" text-anchor="middle">HSR／DFMEA 彙整</text>
+<rect x="170" y="168" width="200" height="80" rx="8" class="blk"/>
+<text x="270" y="190" class="bt2" text-anchor="middle">publish</text>
+<text x="270" y="208" class="bs" text-anchor="middle">fusa/evidence/dcls/</text>
+<text x="270" y="224" class="bs" text-anchor="middle">fusa/evidence.yaml</text>
+<text x="270" y="240" class="bs" text-anchor="middle">只接受固定 commit 的結果</text>
+<rect x="20" y="168" width="120" height="80" rx="8" class="st hot"/>
+<text x="80" y="196" class="bt2" text-anchor="middle">fusa-check</text>
+<text x="80" y="214" class="bs" text-anchor="middle">重算雜湊</text>
+<text x="80" y="230" class="bs" text-anchor="middle">CURRENT／STALE</text>
+<line x1="650" y1="208" x2="612" y2="208" class="ln" marker-end="url(#fa2)"/>
+<line x1="410" y1="208" x2="372" y2="208" class="ln" marker-end="url(#fa2)"/>
+<line x1="170" y1="208" x2="142" y2="208" class="ln" marker-end="url(#fa2)"/>
+<text x="490" y="282" class="lbl" text-anchor="middle">設計（rtl/、dv/、fusa/probe、runner、規格檔）自證據 commit 後一有變更，fusa-check 即判 STALE，須重跑並重新發佈</text>
+</svg>
