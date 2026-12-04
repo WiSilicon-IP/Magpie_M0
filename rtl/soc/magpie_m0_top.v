@@ -8,7 +8,13 @@ module magpie_m0_top #(parameter integer FPGA_I2C = 0) (
   input  wire [31:0] gpio_i,
   output wire [31:0] gpio_o, gpio_oe,
   input  wire        i2c_scl_i, i2c_sda_i,
-  output wire        i2c_scl_pull, i2c_sda_pull
+  output wire        i2c_scl_pull, i2c_sda_pull,
+  // DCLS（編譯時定義 M0_DCLS 才有作用；否則 dcls_err_o/dcls_st_ok_o 固定為 0、輸入不使用）
+  output wire        dcls_err_o,       // lockstep 比對不一致（latched，直到 dcls_err_clr_i 或 reset）
+  output wire        dcls_st_ok_o,     // 比較器自測通過（sticky）
+  input  wire        dcls_selftest_i,  // 上升沿啟動一次比較器自測
+  input  wire        dcls_err_clr_i,   // 清除告警
+  input  wire        dcls_fi_i         // 故障注入（僅在另定義 DCLS_FI 時編入，驗證用）
 );
   reg [1:0] reset_sync;
   always @(posedge clk or negedge reset_n)
@@ -128,7 +134,19 @@ wire [1:0] c_d_bresp;
 wire  c_d_bvalid;
 wire  c_d_bready;
 wire timer_irq, uart_irq, gpio_irq, clint_mtip, clint_msip, plic_meip;
+`ifdef M0_DCLS
+// 雙核 lockstep：main 驅動所有輸出，shadow 延遲 DELAY cycle 執行並逐位元比對 187 個輸出
+rv32i_dcls #(.RESET_PC(32'h0), .ZICSR(1), .M_EXT(1), .C_EXT(1), .DELAY(2)) cpu (
+.dcls_err_o(dcls_err_o),
+.dcls_st_ok_o(dcls_st_ok_o),
+.dcls_selftest_i(dcls_selftest_i),
+.dcls_err_clr_i(dcls_err_clr_i),
+`ifdef DCLS_FI
+.dcls_fi_i(dcls_fi_i),
+`endif
+`else
 rv32i #(.RESET_PC(32'h0), .ZICSR(1), .M_EXT(1), .C_EXT(1)) cpu (
+`endif
 .clk(clk),
 .rst_n(rst_n),
 .i_araddr(c_i_araddr),
@@ -173,6 +191,20 @@ rv32i #(.RESET_PC(32'h0), .ZICSR(1), .M_EXT(1), .C_EXT(1)) cpu (
 .irq_m_ext_i(plic_meip),
 .halt_o(),
 .halt_cause_o());
+`ifndef M0_DCLS
+assign dcls_err_o = 1'b0;
+assign dcls_st_ok_o = 1'b0;
+`endif
+`ifndef DCLS_FI
+/* verilator lint_off UNUSEDSIGNAL */
+wire unused_dcls_fi = dcls_fi_i;
+/* verilator lint_on UNUSEDSIGNAL */
+`endif
+`ifndef M0_DCLS
+/* verilator lint_off UNUSEDSIGNAL */
+wire unused_dcls_ctl = dcls_selftest_i | dcls_err_clr_i;
+/* verilator lint_on UNUSEDSIGNAL */
+`endif
 wire [31:0] c_i_awaddr = 'b0;
 wire [2:0] c_i_awprot = 'b0;
 wire  c_i_awvalid = 'b0;

@@ -7,6 +7,13 @@ set bitstream m0_pynq_z2.bit
 set_param general.maxThreads 2
 set mode [lindex $argv 0]
 set reference [expr {$mode eq "reference" || $mode eq "reference-sim"}]
+# dcls：雙核 lockstep CPU（M0_DCLS）＋驗證用故障注入點（DCLS_FI）＋DCLS 板用韌體
+set defines {}
+if {$mode eq "dcls"} {
+    set image build/dcls/fpga/generated/m0_boot_image.v
+    set bitstream m0_pynq_z2_dcls.bit
+    set defines {-verilog_define M0_DCLS -verilog_define DCLS_FI}
+}
 if {$reference} {
     set top m0_pynq_z2_reference_top
     set image build/fpga/reference/generated/m0_boot_image.v
@@ -49,7 +56,7 @@ if {$mode eq "reference-sim"} {
     return
 }
 
-synth_design -top $top -part $part -include_dirs [file join $root rtl/cpu]
+synth_design -top $top -part $part -include_dirs [file join $root rtl/cpu] {*}$defines
 report_utilization -file post_synth_utilization.rpt
 set ram_count [llength [get_cells -hier -filter {REF_NAME =~ RAMB*}]]
 if {$ram_count == 0} { error "M0 SRAM did not infer block RAM" }

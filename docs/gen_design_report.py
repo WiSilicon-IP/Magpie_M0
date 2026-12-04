@@ -266,13 +266,15 @@ def wave_index(w):
 
 def fpga_table():
     rows = []
-    for name, d in (('板上自測（m0_pynq_z2）', p('build', 'fpga')), ('Xilinx IP 互通（reference）', p('build', 'fpga', 'reference'))):
+    for name, d in (('板上自測（m0_pynq_z2）', p('build', 'fpga')), ('DCLS 雙核 lockstep（m0_pynq_z2_dcls）', p('build', 'fpga', 'dcls')),
+                    ('Xilinx IP 互通（reference）', p('build', 'fpga', 'reference'))):
         t = timing(os.path.join(d, 'timing_summary.rpt'))
         u = util(os.path.join(d, 'utilization.rpt'))
 
         def uu(k):
             return '%d / %d（%s%%）' % u[k] if k in u else '—'
-        bit = 'm0_pynq_z2.bit' if 'reference' not in d else 'm0_pynq_z2_reference.bit'
+        bit = ('m0_pynq_z2_reference.bit' if 'reference' in d else 'm0_pynq_z2_dcls.bit' if d.endswith('dcls')
+               else 'm0_pynq_z2.bit')
         rows.append('<tr><td>%s</td><td class="num %s">%s</td><td class="num">%s</td><td class="num">%s</td>'
                     '<td class="num">%s</td><td class="num">%s</td><td class="num">%s</td><td>%s · %s · %s</td></tr>'
                     % (name, 'ok' if t and float(t[0]) >= 0 else 'bad', ('+%s ns' % t[0]) if t else '—',
@@ -282,6 +284,60 @@ def fpga_table():
     return ('<table><tr><th>設計</th><th class="num">Setup WNS</th><th class="num">Hold WHS</th><th class="num">Slice LUT</th>'
             '<th class="num">Register</th><th class="num">BRAM Tile</th><th class="num">DSP</th><th>證據</th></tr>%s</table>'
             % ''.join(rows))
+
+
+def board_passed(path):
+    """實板日誌必須含板上執行器的 PASS 判定（只有檔案存在不算）。"""
+    try:
+        txt = open(path, errors='replace').read()
+    except OSError:
+        return False
+    return bool(re.search(r'^\[m0_pynq_z2\w*\] PASS', txt, re.M)) and 'Traceback' not in txt
+
+
+def dcls_info():
+    """build/dcls/summary.json → (狀態字串, markdown 區塊, html 區塊)；未產生時回傳提示。"""
+    d = load_json(p('build', 'dcls', 'summary.json'))
+    if not d:
+        return None
+    st = {x['name']: x for x in d.get('steps', [])}
+    c = d.get('campaign') or {}
+    cnt = c.get('counts', {})
+    lat = c.get('latency') or {}
+    ok = d.get('status') == 'PASS'
+    head = ('%s 漏抓 **%d**、誤報 **%d**（%d 次 SEU：偵測 %d、遮蔽 %d、潛伏 %d）' % (
+        '✅' if ok else '❌', cnt.get('silent', 0), cnt.get('false_alarm', 0), c.get('runs', 0),
+        cnt.get('detected', 0), cnt.get('masked', 0), cnt.get('latent', 0)))
+    rows = ['| 目標 | 暫存器 | 注入 | 偵測 | 遮蔽 | 潛伏 |', '|---|---|---:|---:|---:|---:|']
+    for r in c.get('by_target', []):
+        rows.append('| %s | %s | %d | %d | %d | %d |' % (r['core'], r['target'], r['n'], r['detected'], r['masked'], r['latent']))
+    md = """### DCLS（雙核 lockstep）SoC 驗證與故障注入
+
+`make dcls`：以 `M0_DCLS` 把 CPU 換成 `rv32i_dcls`（main + shadow，DELAY=2，逐位元比對 187 個輸出），跑同一套 SoC 測試並做故障注入。
+
+| 步驟 | 結果 |
+|---|---|
+| 無故障基準 | {base} |
+| 比較器自測 | {st} |
+| 定向故障 | {dir} |
+| 隨機 SEU（種子 {seed}） | {camp} |
+| FPGA ROM（GPIO 觸發） | {fpga} |
+
+- **判定**：偵測＝`dcls_err` 告警；遮蔽＝無告警、SoC 測試通過、main/shadow 狀態一致；潛伏＝無告警、測試通過，但 regfile/CSR 不一致（尚未傳到輸出）；**漏抓＝無告警但 SoC 功能失敗，必須為 0**。
+- 偵測延遲 min / median / max：{lat} cycles。延遲線（main→比較器）的暫態故障在告警後以 `dcls_err_clr_i` 清除，SoC 測試照常完成。
+- FPGA：韌體經 GPIO（out[16] 自測、[18] 故障注入；in[16] 告警、[17] 自測 OK）觸發比較器自測與 shadow 取指位元翻轉（`DCLS_FI`，預設不編入），讀回告警後回報 `DCLS self-test OK, fault injection detected`。
+
+<details><summary>各暫存器注入結果</summary>
+
+{rows}
+
+</details>
+""".format(base=st.get('baseline', {}).get('detail', '—'), st=st.get('self-test', {}).get('detail', '—'),
+           dir=st.get('directed', {}).get('detail', '—'), camp=st.get('campaign', {}).get('detail', '—'),
+           fpga=st.get('fpga', {}).get('detail', '—'), seed=c.get('seed', '—'),
+           lat=('%s / %s / %s' % (lat.get('min'), lat.get('median'), lat.get('max'))) if lat else '—',
+           rows='\n'.join(rows))
+    return ok, head, md
 
 
 def soc_checks(s):
@@ -350,9 +406,12 @@ def main():
          '<span class="%s">%s</span> <b>%s</b> · <a href="waveform.html">waveform.html</a>'
          % ('ok' if wave_ok else 'bad', '✅' if wave_ok else '❌',
             '%d/%d' % (sum(f['status'] == 'PASS' for f in wave['flows']), len(wave['flows'])) if wave else '未產生')),
+        ('DCLS 雙核 lockstep', '同一套 SoC 測試在 main + shadow 下執行；比較器自測、定向與隨機 SEU 故障注入；FPGA ROM 經 GPIO 觸發自測與注入',
+         (lambda di: '<span class="%s">%s</span>' % ('ok' if di[0] else 'bad', esc(di[1]).replace('**', ''))
+          if di else '<span class="muted">未產生（make dcls）</span>')(dcls_info())),
         ('🚩 Z2 實板', 'PYNQ-Z2 下載 bitstream，UART 輸出 <code>[magpie_m0] PASS</code>、LD4 綠燈',
-         ('%s' % link(board_log, '實板日誌')) if os.path.exists(board_log) else
-         '<span class="warn">⏳ 未執行</span>：WSL 未看到 USB/JTAG 裝置、hw_server 無法建立 3121 socket（%s）'
+         ('%s' % link(board_log, '實板日誌')) if board_passed(board_log) else
+         '<span class="warn">⏳ 未執行</span>：板子可經 SSH 連線，但 M0 UART 在 PMOD JA、板上沒有 USB-UART 可讀；JTAG 在 WSL 不可見（%s）'
          % link(p('build', 'fpga', 'jtag.log'), 'JTAG 探測日誌')),
     ]
     ms = ''.join('<tr><td><b>%s</b></td><td>%s</td><td>%s</td></tr>' % m for m in milestones)
@@ -404,7 +463,8 @@ FPGA 指南：<a href="../fpga/fpga_user_guide.html"><code>fpga_user_guide.html<
 <li><b>例外</b>：匯流排錯誤回應轉成 access fault（mcause 1/5/7，mtval＝位址），經 mtvec 進入 trap；量測從錯誤回應到 PC 進入 trap 為 1 cycle。</li>
 <li><b>中斷</b>：MEIP ← PLIC（UART src1、GPIO src2）；MTIP ← APB TIMER ∨ CLINT mtip；MSIP ← CLINT msip。</li>
 <li><b>互連</b>：<code>axil2axi4</code> ×2 → <code>axi_xbar</code>（2M×5S、MAXO=1）；APB 經 <code>axi2apb</code>（APB4，空 slot 回 DECERR）；CLINT/PLIC 經 <code>axi4_to_reg</code>。</li>
-<li><b>其他 IP</b>：SPI、I²C、CAN、WDT 已通過模組展開檢查，尚未接入 SoC（I²C 只在 FPGA 互通設計使用）；另有 DCLS（雙核鎖步）CPU 變體。</li>
+<li><b>其他 IP</b>：SPI、I²C、CAN、WDT 已通過模組展開檢查，尚未接入 SoC（I²C 只在 FPGA 互通設計使用）。</li>
+<li><b>DCLS</b>：編譯時定義 <code>M0_DCLS</code> 即以 <code>rv32i_dcls</code>（main + shadow 延遲 2 cycle、逐位元比對 187 個輸出）取代單核；SoC 頂層提供 <code>dcls_err_o</code>、<code>dcls_st_ok_o</code>、<code>dcls_selftest_i</code>、<code>dcls_err_clr_i</code>，FPGA 頂層接到 GPIO bit 16–18。</li>
 </ul>
 %(card)s
 
@@ -472,7 +532,7 @@ make fpga-deploy-run BOARD_IP=$BOARD_IP</code></pre>
   soc/                 magpie_m0_top、m0_axi_mem（ROM/SRAM）
 dv/
   cpu/  ip/            展開檢查與來源雜湊清單
-  soc/                 SoC testbench、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py
+  soc/                 SoC testbench（含 DCLS 故障注入 tb_m0_dcls.svh）、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py、run_dcls.py
 fpga/
   m0_pynq_z2_top.v     板級頂層（MMCM、LED、UART）
   m0_pynq_z2_reference_top.sv / reference_ip.tcl   Xilinx IP 互通設計
@@ -487,7 +547,8 @@ build/                 產物（不納入版控）</code></pre>
 <h2>驗證範圍</h2>
 <ul>
 <li>結果來自 Verilator directed RTL 模擬；交叉開關競爭與 APB 等待由獨立主端／從端模型產生，整合測試走實際 CPU 與周邊。</li>
-<li>DCLS 與 7 個 APB IP 通過展開檢查；SPI、I²C、CAN、WDT 的 CPU 整合、隨機化協定回歸、架構 lockstep 與形式驗證不在本次結果內。</li>
+<li>7 個 APB IP 通過展開檢查；SPI、I²C、CAN、WDT 的 CPU 整合、隨機化協定回歸、架構 lockstep 與形式驗證不在本次結果內。</li>
+<li>DCLS：功能驗證與故障注入（模擬與 FPGA ROM 模擬）已完成；ISO 26262 的 SPFM/LFM 量化、共因故障（時脈、重置、匯流排）分析不在本次結果內。</li>
 <li>Xilinx 原廠模型的 XSim 執行與 PYNQ-Z2 實板驗證尚未完成（見里程碑）。</li>
 </ul>
 
@@ -558,8 +619,11 @@ def write_readme(soc, fpga, ref, wave, links, t_main, mul_c, div_c, board_log):
         return '%d（%s%%）' % (u[k][0], u[k][2]) if k in u else '—'
 
     steps = (soc or {}).get('steps', [])
-    board = ('✅ 見實板日誌' if os.path.exists(board_log) else
-             '⏳ 未執行（WSL 尚未接上 USB/JTAG；bitstream 已備妥）')
+    board = ('✅ 見實板日誌' if board_passed(board_log) else
+             '⏳ 未執行（bitstream 已備妥、板子可 SSH；但 M0 UART 在 PMOD JA，板上沒有 USB-UART 可讀，JTAG 在 WSL 不可見）')
+    di = dcls_info()
+    t_d = timing(p('build', 'fpga', 'dcls', 'timing_summary.rpt'))
+    u_d = util(p('build', 'fpga', 'dcls', 'utilization.rpt'))
     md = """# Magpie_M0 — RV32IMC Embedded SoC
 
 一顆可合成的 **RV32IMC_S** 處理器 IP 與其參考 SoC：單 hart、單時脈、M-mode 的**多週期 CPU**（Zicsr / M / C），
@@ -591,7 +655,8 @@ FPGA 指南：[`fpga/fpga_user_guide.html`](fpga/fpga_user_guide.html)
 - **週期數**（零等待）：ALU/分支 3、load/store 5；MUL 的 EXEC 4、DIV/REM 34 cycles（波形實測 MUL {mul}、DIV {div}）。
 - **例外與中斷**：匯流排錯誤 → access fault（mcause 1/5/7）；MEIP ← PLIC（UART src1、GPIO src2）、MTIP ← APB TIMER ∨ CLINT、MSIP ← CLINT。
 - **互連**：`axil2axi4` ×2 → `axi_xbar`（2M×5S、MAXO=1，I 埠只連 ROM/SRAM）；`axi2apb`（APB4，空 slot → DECERR）；`axi4_to_reg` → CLINT / PLIC。
-- **週邊 IP**：UART · GPIO · TIMER 已整合；SPI · I²C · CAN · WDT 通過模組展開檢查（I²C 用於 FPGA 互通設計）；另有 DCLS（雙核鎖步）CPU 變體。
+- **週邊 IP**：UART · GPIO · TIMER 已整合；SPI · I²C · CAN · WDT 通過模組展開檢查（I²C 用於 FPGA 互通設計）。
+- **DCLS**：`M0_DCLS` 編譯開關把 CPU 換成雙核 lockstep `rv32i_dcls`（shadow 延遲 2 cycle、比對 187 個輸出）；告警、自測、清除經 SoC 頂層埠，FPGA 版接到 GPIO bit 16–18。
 
 | 位址 | 用途 |
 |---|---|
@@ -612,6 +677,8 @@ FPGA 指南：[`fpga/fpga_user_guide.html`](fpga/fpga_user_guide.html)
 | 波形 | {nw} 個完整流程的 RTL 波形與自動檢查（AXI/APB 交易、例外、中斷、UART frame） | {ok_wave} **{npw}/{nw}** |
 | Bitstream | Vivado 2025.1 · xc7z020clg400-1 · 50 MHz | {ok_bit} WNS {wns} · WHS {whs} |
 | 互通 | Xilinx SmartConnect/APB4、AXI IIC、UARTLite ↔ M0（可攜式模型） | {ok_ref} 模型通過 · ⚠️ XSim 原廠模型未執行 |
+| DCLS | 雙核 lockstep SoC：無故障基準、比較器自測、定向與隨機 SEU 故障注入、FPGA ROM 經 GPIO 觸發自測與注入 | {dcls} |
+| DCLS bitstream | Vivado · `M0_DCLS` + `DCLS_FI` · 50 MHz | {ok_dbit} WNS {dwns} · WHS {dwhs} |
 | 🚩 實板 | PYNQ-Z2 實板 UART 輸出 `[magpie_m0] PASS`、LD4 綠燈 | {board} |
 
 ### FPGA 實作（PYNQ-Z2 · 50 MHz）
@@ -619,6 +686,7 @@ FPGA 指南：[`fpga/fpga_user_guide.html`](fpga/fpga_user_guide.html)
 | 設計 | Setup WNS | Hold WHS | Slice LUT | Register | BRAM Tile | DSP |
 |---|---:|---:|---:|---:|---:|---:|
 | 板上自測 `m0_pynq_z2` | {wns} | {whs} | {lut} | {reg} | {bram} | {dsp} |
+| DCLS `m0_pynq_z2_dcls` | {dwns} | {dwhs} | {dlut} | {dreg} | {dbram} | {ddsp} |
 | Xilinx IP 互通 | {rwns} | {rwhs} | {rlut} | {rreg} | {rbram} | {rdsp} |
 
 ## 使用
@@ -632,6 +700,10 @@ make cpu-link ip-link rom trial
 # FPGA：板用 ROM 模擬 → bitstream
 make fpga-trial fpga-bit
 make fpga-reference-model fpga-reference      # Xilinx IP 互通設計
+
+# DCLS：雙核 lockstep SoC 驗證與故障注入 → build/dcls/summary.json；DCLS bitstream
+make dcls
+make fpga-dcls-bit
 
 # 流程波形 → docs/waveform.html（需 Magpie_skill/wave，內部工具）
 make fpga-wave
@@ -656,7 +728,7 @@ rtl/
   soc/                 magpie_m0_top、m0_axi_mem（ROM/SRAM）
 dv/
   cpu/  ip/            展開檢查與來源雜湊清單
-  soc/                 SoC testbench、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py
+  soc/                 SoC testbench（含 DCLS 故障注入 tb_m0_dcls.svh）、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py、run_dcls.py
 fpga/                  板級頂層、Xilinx IP 互通設計、Vivado 建構、PYNQ 部署、wave/
 docs/                  README.md（圖文摘要）· design_report.html · waveform.html/json · img/ · 指南
 ```
@@ -666,7 +738,9 @@ docs/                  README.md（圖文摘要）· design_report.html · wavef
 - **SoC 整合（Verilator directed）**：UART TX/RX、PLIC 優先權與重觸發、SRAM 取指、AXI crossbar 競爭、AXI→APB 等待/背壓/錯誤、CPU 存取錯誤。
 - **CPU 負載下 IRQ 延遲**（MEIP → claim，門檻 128）：{lat} cycles。
 - **流程波形**：每個流程視窗 ≥ 48 cycles，附握手／trap 標記與回應碼、資料、延遲的自動檢查，見 [`docs/waveform.html`](docs/waveform.html)。
-- **不在本次範圍**：SPI/I²C/CAN/WDT 的 CPU 整合、隨機化協定回歸、架構 lockstep、形式驗證、實板驗證。
+- **不在本次範圍**：SPI/I²C/CAN/WDT 的 CPU 整合、隨機化協定回歸、形式驗證、實板驗證、DCLS 的 SPFM/LFM 量化與共因故障分析。
+
+{dcls_md}
 
 ## 授權
 
@@ -685,7 +759,11 @@ HDL 原始碼（`rtl/`、`fpga/`、`dv/` 的 `.v/.sv/.vh/.svh`）以 **Apache Li
         ok_fpga=ok((fpga or {}).get('status') == 'PASS'),
         fpga_cy='{:,}'.format(int(fpga_cy.group(1))) if fpga_cy else '—',
         ok_wave=ok(nw and npw == nw), ok_bit=ok(t_main and float(t_main[0]) >= 0),
-        ok_ref=ok((ref or {}).get('status') == 'PASS'), board=board, lat=' / '.join(lat) or '—')
+        ok_ref=ok((ref or {}).get('status') == 'PASS'), board=board, lat=' / '.join(lat) or '—',
+        dcls=di[1] if di else '未產生（`make dcls`）', dcls_md=di[2] if di else '',
+        ok_dbit=ok(t_d and float(t_d[0]) >= 0), dwns=('+%s ns' % t_d[0]) if t_d else '—',
+        dwhs=('+%s ns' % t_d[1]) if t_d else '—', dlut=uu(u_d, 'Slice LUTs'), dreg=uu(u_d, 'Slice Registers'),
+        dbram=uu(u_d, 'Block RAM Tile'), ddsp=uu(u_d, 'DSPs'))
     global ROOT_MD
     ROOT_MD = md
     path = os.path.join(ROOT, 'README.md')
@@ -760,6 +838,9 @@ def write_docs_readme(wave):
     st = _section(ROOT_MD, '## 現況 · 里程碑', '## 使用')
     if st:
         out += ['## 2. 驗證與實作結果\n', st.replace('## 現況 · 里程碑\n', '').replace('### FPGA 實作', '#### FPGA 實作')]
+    di = dcls_info()
+    if di:
+        out += [di[2].replace('### DCLS（雙核 lockstep）SoC 驗證與故障注入', '#### DCLS（雙核 lockstep）SoC 驗證與故障注入'), '']
     out += ['## 3. 關鍵流程波形\n',
             '以下波形直接取自 RTL 模擬的 VCD（Verilator，板用 ROM 韌體），每張圖為一個完整流程、至少 48 cycles。'
             '橘色虛線是自動標記的事件（握手、狀態轉換、trap），標題下一行是自動檢查的量測值。'

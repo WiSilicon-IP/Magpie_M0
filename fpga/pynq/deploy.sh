@@ -24,6 +24,9 @@ package() {
   for b in "$SRC"/*.bit; do
     cp "$b" "$PKG/bit/"
   done
+  # DCLS 版（make fpga-dcls-bit）存在時一起部署
+  DCLS_BIT="$ROOT/build/fpga/dcls/m0_pynq_z2_dcls.bit"
+  if [ -f "$DCLS_BIT" ]; then cp "$DCLS_BIT" "$PKG/bit/"; fi
   cp "$ROOT/fpga/pynq/m0_pynq_run.py" "$ROOT/fpga/pynq/run.sh" "$PKG/"
   (cd "$PKG/.." && tar czf m0_pynq.tar.gz m0_pynq)
   echo "$PKG ($(ls "$PKG/bit"/*.bit | wc -l) bitstreams), $(du -h "$PKG.tar.gz" | cut -f1) tarball"

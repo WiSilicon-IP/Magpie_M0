@@ -16,6 +16,8 @@ module m0_pynq_z2_top (
 
   wire clk, locked;
   wire [31:0] gpio_o, gpio_oe;
+  wire dcls_err, dcls_st_ok;
+  wire [31:0] gpio_drv = gpio_o & gpio_oe;
 
   m0_pynq_z2_clock #(.CLK_DIV(CLK_DIV)) board_clock(
     .sysclk(sysclk), .clk(clk), .locked(locked)
@@ -24,8 +26,11 @@ module m0_pynq_z2_top (
   magpie_m0_top soc (
     .clk(clk), .reset_n(locked & ~reset_button),
     .uart_rx_i(ja_uart_rx), .uart_tx_o(ja_uart_tx),
-    .gpio_i(32'h000000a5), .gpio_o(gpio_o), .gpio_oe(gpio_oe),
-    .i2c_scl_i(1'b1), .i2c_sda_i(1'b1), .i2c_scl_pull(), .i2c_sda_pull()
+    .gpio_i({14'd0, dcls_st_ok, dcls_err, 16'h00a5}), .gpio_o(gpio_o), .gpio_oe(gpio_oe),
+    .i2c_scl_i(1'b1), .i2c_sda_i(1'b1), .i2c_scl_pull(), .i2c_sda_pull(),
+    // DCLS 控制／狀態經 GPIO 交給韌體：out[16] 自測、[17] 清除、[18] 故障注入；in[16] 告警、[17] 自測 OK
+    .dcls_err_o(dcls_err), .dcls_st_ok_o(dcls_st_ok),
+    .dcls_selftest_i(gpio_drv[16]), .dcls_err_clr_i(gpio_drv[17]), .dcls_fi_i(gpio_drv[18])
   );
 
   assign led = gpio_o[3:0] & gpio_oe[3:0];

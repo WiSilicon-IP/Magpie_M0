@@ -18,7 +18,7 @@ $(1)
 endef
 
 .NOTPARALLEL:
-.PHONY: trial rom cpu-link ip-link fpga-rom fpga-trial fpga-wave design-report design-figs fpga-bit fpga-probe fpga-reference fpga-reference-rom fpga-reference-trial fpga-reference-model fpga-deploy fpga-deploy-run
+.PHONY: trial rom cpu-link ip-link fpga-rom fpga-trial fpga-wave design-report design-figs dcls fpga-dcls-rom fpga-dcls-bit fpga-bit fpga-probe fpga-reference fpga-reference-rom fpga-reference-trial fpga-reference-model fpga-deploy fpga-deploy-run
 trial:
 	@$(call run_dv,$(PY) dv/soc/run_trial.py)
 
@@ -36,6 +36,9 @@ fpga-rom:
 
 fpga-trial:
 	@$(call run_dv,$(PY) dv/soc/run_trial.py --fpga)
+# DCLS（雙核 lockstep）SoC：無故障基準、比較器自測、定向與隨機 SEU 故障注入、FPGA ROM（GPIO 觸發自測與注入）
+dcls:
+	@$(call run_dv,$(PY) dv/soc/run_dcls.py)
 
 fpga-wave:
 	@bash fpga/wave/run_wave.sh
@@ -50,6 +53,11 @@ design-figs:
 fpga-bit: fpga-rom
 	@$(call run_dv,bash "$(CURDIR)/fpga/build.sh" pynq_z2 bit)
 
+# DCLS 板用 ROM（MAGPIE_DCLS 韌體）→ bitstream build/fpga/dcls/m0_pynq_z2_dcls.bit
+fpga-dcls-rom:
+	@$(call run_dv,$(PY) dv/soc/run_trial.py --fpga --dcls --rom-only)
+fpga-dcls-bit: fpga-dcls-rom
+	@$(call run_dv,mkdir -p build/fpga/dcls && cd build/fpga/dcls && "$(VIVADO)" -mode batch -nojournal -log vivado.log -source "$(CURDIR)/fpga/build.tcl" -tclargs dcls)
 fpga-probe:
 	@$(call run_dv,mkdir -p build/fpga && cd build/fpga && "$(VIVADO)" -mode batch -nojournal -log jtag.log -source "$(CURDIR)/fpga/probe.tcl" -tclargs "$(HW_SERVER)")
 

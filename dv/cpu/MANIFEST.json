@@ -14,7 +14,7 @@
     "rv32i.v": "0582013a14074addd3c1cc06cc23152b013e9930f9c5f01ae9cecb1ef18fa6cc",
     "rv32i_cdec.v": "ad61dc0179f3f956b45f8a8846090928fefea03d22902c97154be86a6eee4042",
     "rv32i_csr.v": "b19da2298d125a8588613af42097ccc9fe06af363bc4fbf35fd61f9c05b218a8",
-    "rv32i_dcls.v": "2b0d50561631359546ad65fe4f66c51d973169e90cffed725be13858da8d1829",
+    "rv32i_dcls.v": "1e8cbfe8cd0a9796a4b902590044c2243a49524da0011d18c61c812c0e3f8410",
     "rv32i_muldiv.v": "0ace8472cc43bebb3e52d0c83bd949f164d2e520532a3956d88d1fbfa052d41f",
     "rvfi.svh": "e2cf26d1d2b0b9005c8166e21b283a9b50c5376ed3e244782b1bf6c57826df4a",
     "rvfi_ports.svh": "385969537f983f27d89fdbe61a2bf0929a437541f13c19a3c1730c15ca154e1f"
@@ -41,5 +41,5 @@
     "rvfi.svh": "27202cac64fe48315e1cdb48c1ea7934747191697f4ceb27d5eee5cc06aca6fb",
     "rvfi_ports.svh": "0b3d63a9746252c38da3aa11ee833d2cdd5c627ab433ea9efb52ce918dda3bab"
   },
-  "local_change": "license header changed to SPDX Apache-2.0 on 2026-12-04; upstream hashes kept for provenance"
+  "local_change": "license header changed to SPDX Apache-2.0 on 2026-12-04; upstream hashes kept for provenance; rv32i_dcls.v: optional `ifdef DCLS_FI fault-injection hook (shadow fetch bit flip), off by default"
 }

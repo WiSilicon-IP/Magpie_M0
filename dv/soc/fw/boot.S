@@ -257,6 +257,9 @@ next_case:
   bne s8, t0, latency_case
   li t0, 7
   bne s9, t0, fail
+#ifdef MAGPIE_DCLS
+  jal dcls_check
+#endif
 #ifdef MAGPIE_FPGA
   la a0, board_pass
   li a1, 0x15a
@@ -400,9 +403,61 @@ board_result:
 3:
   ret
 board_pass:
+#ifdef MAGPIE_DCLS
+  .ascii "[magpie_m0] DCLS self-test OK, fault injection detected\r\n"
+#endif
   .asciz "[magpie_m0] PASS\r\n"
 board_fail:
   .asciz "[magpie_m0] FAIL\r\n"
+#endif
+
+#ifdef MAGPIE_DCLS
+# DCLS 檢查（FPGA 頂層把 DCLS 接到 GPIO）：out[16] 自測、[17] 清除、[18] 故障注入；
+# in[16] 告警 dcls_err、in[17] 自測通過 dcls_st_ok。
+# 故障注入翻轉 shadow 下一次取指的 i_rdata[1]；本段以 norvc 編譯，被翻轉的一定是 32-bit 指令，
+# shadow 的下一個 PC 必然與 main 不同，比較器必須告警。main 不受影響，韌體可繼續回報結果。
+# 獨立 section：連結使用 --no-relax，同一 section 內的 .balign 不保證對齊；input section 的對齊則一定生效。
+# 指令必須 4-byte 對齊，每次取指的字才剛好是一條完整的 32-bit 指令。
+.section .text.dcls,"ax",@progbits
+.option push
+.option norvc
+.balign 4
+dcls_check:
+  li t0, 0x10002000
+  lw t1, 20(t0)
+  li t2, 0x70000
+  or t1, t1, t2
+  sw t1, 20(t0)          # OE |= bit 16..18
+  lw t1, 0(t0)
+  srli t1, t1, 16
+  andi t1, t1, 3
+  bnez t1, fail          # 1) 無故障：不得已有告警，也尚未自測
+  li t2, 0x10000
+  sw t2, 8(t0)           # 2) 比較器自測：bit16 上升沿
+  sw t2, 12(t0)
+  li t3, 64
+1:
+  addi t3, t3, -1
+  bnez t3, 1b
+  lw t1, 0(t0)
+  srli t1, t1, 16
+  andi t1, t1, 3
+  li t2, 2
+  bne t1, t2, fail       #    st_ok=1，且自測造成的 1-cycle 告警已還原
+  li t2, 0x40000
+  sw t2, 8(t0)           # 3) 故障注入：bit18 上升沿
+  sw t2, 12(t0)
+  li t3, 64
+2:
+  addi t3, t3, -1
+  bnez t3, 2b
+  lw t1, 0(t0)
+  srli t1, t1, 16
+  andi t1, t1, 1
+  beqz t1, fail          #    必須告警（latched）
+  ret
+.option pop
+.text
 #endif
 
 .section .text.sram_work,"ax",@progbits

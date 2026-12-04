@@ -106,6 +106,10 @@ module rv32i_dcls #(
   input  wire        dcls_selftest_i,
   input  wire        dcls_err_clr_i,
   output wire        dcls_st_ok_o
+`ifdef DCLS_FI
+  // 僅供驗證（FPGA／模擬故障注入）：上升沿後，在 shadow 下一次 I 埠 R 握手翻轉 i_rdata[1]
+  , input wire       dcls_fi_i
+`endif
 `ifdef RV32_RVFI
 `include "rvfi_ports.svh"
 `endif
@@ -186,11 +190,29 @@ module rv32i_dcls #(
   wire        s_i_arvalid, s_i_rready, s_d_arvalid, s_d_rready, s_d_awvalid, s_d_wvalid, s_d_bready;
   wire        s_hart_halted, s_debug_mode, s_acc_err, s_halt;
 
+`ifdef DCLS_FI
+  // 故障注入（預設不編入）：模擬 shadow 取指路徑的單一位元翻轉。翻轉 bit 1 會把 32-bit 指令
+  // 變成 16-bit（或改變壓縮指令的象限），shadow 的下一個取指位址或行為必然與 main 不同，
+  // 比較器應在 DELAY 之後告警。只影響 shadow，main 與 SoC 功能不受影響。
+  reg fi_q, fi_arm;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) begin
+      fi_q <= 1'b0; fi_arm <= 1'b0;
+    end else begin
+      fi_q <= dcls_fi_i;
+      if (dcls_fi_i && !fi_q) fi_arm <= 1'b1;
+      else if (fi_arm && s_i_rvalid && s_i_rready) fi_arm <= 1'b0;
+    end
+  wire [31:0] s_i_rdata_c = s_i_rdata ^ {30'd0, fi_arm & s_i_rvalid, 1'b0};
+`else
+  wire [31:0] s_i_rdata_c = s_i_rdata;
+`endif
+
   rv32i #(.RESET_PC(RESET_PC), .ZICSR(ZICSR), .M_EXT(M_EXT), .C_EXT(C_EXT)) u_shadow (
     .clk(clk), .rst_n(s_rst_n),
     .irq_m_soft_i(s_irq[0]), .irq_m_timer_i(s_irq[1]), .irq_m_ext_i(s_irq[2]),
     .i_araddr(s_i_araddr), .i_arprot(s_i_arprot), .i_arvalid(s_i_arvalid), .i_arready(s_i_arready),
-    .i_rdata(s_i_rdata), .i_rresp(s_i_rresp), .i_rvalid(s_i_rvalid), .i_rready(s_i_rready),
+    .i_rdata(s_i_rdata_c), .i_rresp(s_i_rresp), .i_rvalid(s_i_rvalid), .i_rready(s_i_rready),
     .d_araddr(s_d_araddr), .d_arprot(s_d_arprot), .d_arvalid(s_d_arvalid), .d_arready(s_d_arready),
     .d_rdata(s_d_rdata), .d_rresp(s_d_rresp), .d_rvalid(s_d_rvalid), .d_rready(s_d_rready),
     .d_awaddr(s_d_awaddr), .d_awprot(s_d_awprot), .d_awvalid(s_d_awvalid), .d_awready(s_d_awready),

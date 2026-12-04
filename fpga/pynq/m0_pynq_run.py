@@ -76,6 +76,10 @@ class M0PYNQ:
         if fail_found:
             print(f"[{self.name}] FAIL")
             return False
+        elif pass_found and "dcls" in self.name and "DCLS self-test OK, fault injection detected" not in output:
+            # DCLS bitstream：韌體必須回報比較器自測通過且故障注入被偵測
+            print(f"[{self.name}] FAIL (missing DCLS self-test / fault-injection line)")
+            return False
         elif pass_found:
             print(f"[{self.name}] PASS")
             return True

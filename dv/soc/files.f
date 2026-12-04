@@ -10,6 +10,10 @@ rtl/cpu/rv32i.v
 rtl/cpu/rv32i_cdec.v
 rtl/cpu/rv32i_csr.v
 rtl/cpu/rv32i_muldiv.v
+rtl/cpu/rv32i_dcls.v
+rtl/cpu/dcls/dcls_cmp.v
+rtl/cpu/dcls/dcls_delay.v
+rtl/cpu/dcls/dcls_rst.v
 rtl/ip/bus/axi2apb/rtl/axi2apb.v
 rtl/ip/bus/axi_xbar/rtl/axi_par_lib.v
 rtl/ip/bus/axi_xbar/rtl/axi_xbar.v
