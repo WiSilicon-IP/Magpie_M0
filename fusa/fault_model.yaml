@@ -20,8 +20,15 @@ sampling:
 observation:
   window: 完整 SoC 測試 + 16 cycles
   end_state_compare: [regfile, csr, pc]   # 測試結束時 main/shadow 不一致者再延長執行以判定 detected 或 safe
-classification:        # ISO 26262-5 用語
-  safe:      無告警，SoC 功能正確，結束時 main/shadow 狀態一致
-  detected:  告警（dcls_err_o）
-  residual:  無告警且 SoC 功能錯誤（單點／殘餘故障，計入 SPFM 分母扣除項）
-  latent:    安全機制故障且未被偵測，也未造成功能錯誤（計入 LFM）
+classification:        # ISO 26262-5 用語；對應與公式實作在 fusa/metrics.py（classify／metrics）
+  S:      safe：無告警、功能正確、結束時 main/shadow 狀態一致
+  SPF:    single-point：無安全機制涵蓋的分區中違反安全目標的故障（DCLS 組態下 main 受涵蓋，預期為 0）
+  RF:     residual：受涵蓋但未被偵測且違反安全目標；function 分區的「潛伏狀態」保守計入 RF
+  MPF_D:  multiple-point detected：dcls_err_o 告警
+  MPF_L:  multiple-point latent：安全機制分區的故障未被偵測，留下潛伏狀態
+metrics:
+  spfm: 1 − Σ(λ_SPF+λ_RF)/Σλ，保守下限用 Clopper-Pearson 單側上界
+  lfm:  1 − Σλ_MPF_L/Σ(λ−λ_SPF−λ_RF)
+  pmhf: 第一階 Σ(λ_SPF+λ_RF)，未含雙點故障項；需要 fit_per_bit
+fit_per_bit: null       # 每個 flop 位元的故障率（FIT）；須由製程資料或 ISO 26262-11 方法提供，未提供則不計算 PMHF
+targets_from: fusa/hsr.yaml assumed_target（fusa/hsr_check.py HC-12 確認不低於 ISO 門檻）

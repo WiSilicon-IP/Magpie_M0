@@ -12,6 +12,7 @@ run 流程：
      --worktree 複製工作目錄（開發用，formal=false，不可 publish）。
   2. 在匯出目錄內建 ROM（dv/soc/run_trial.py --rom-only），以 Verilator 建兩個模擬器：
      DCLS（+define+M0_DCLS）與單核，頂層皆為 fusa/probe/fusa_dcls_probe.sv 的 fusa_dcls_top。
+  2b. fusa/hsr_check.py 檢查 HSR／DFMEA／AoU 的屬性與追溯；有 ERROR 即 BLOCKED。
   3. 執行 hsr.yaml 列出的案例與兩組對照組；probe 只輸出 FUSA_* 觀察，判定在本檔依 hsr.yaml params。
   4. 輸出 verify.json（commit、工具版本、所有輸入與 log 的 sha256、逐案觀察與判定、HSR 彙整）。
 
@@ -36,8 +37,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 PATHS = ['rtl', 'dv', 'fusa', 'docs/LICENSE.M1A']   # 匯出的設計範圍（LICENSE.M1A 供 IP manifest 檢查）
-DESIGN_PATHS = ['rtl', 'dv/soc', 'dv/cpu', 'fusa/probe', 'fusa/verify.py', 'fusa/hsr.yaml',
-                'fusa/dfmea.yaml', 'fusa/aou.yaml']   # check：證據 commit 之後不得變更
+DESIGN_PATHS = ['rtl', 'dv/soc', 'dv/cpu', 'fusa/probe', 'fusa/verify.py', 'fusa/hsr_check.py', 'fusa/metrics.py',
+                'fusa/hsr.yaml', 'fusa/dfmea.yaml', 'fusa/aou.yaml']   # check：證據 commit 之後不得變更
 EVID_DIR = ROOT / 'fusa' / 'evidence' / 'dcls'
 EVID_YAML = ROOT / 'fusa' / 'evidence.yaml'
 BENCH = ['dv/soc/tb_m0.sv', 'dv/soc/tb_m0_bridge.sv', 'dv/soc/tb_m0_xbar.sv', 'fusa/probe/fusa_dcls_probe.sv']
@@ -218,22 +219,14 @@ def export_source(args, src):
     return commit, False, True
 
 
-def consistency(hsr, dfmea, case_ids):
-    issues = []
-    req_ids = {r['id'] for r in hsr['requirements']}
-    listed = set()
-    for r in hsr['requirements']:
-        for c in r.get('verify', []):
-            listed.add(c)
-            if c not in case_ids:
-                issues.append('%s 列出不存在的案例 %s' % (r['id'], c))
-        if r.get('status') == 'implemented' and not r.get('verify'):
-            issues.append('%s 已實作但沒有驗證案例' % r['id'])
-    issues += ['案例 %s 未對應任何 HSR' % c for c in sorted(case_ids - listed)]
-    for row in dfmea['rows']:
-        issues += ['%s 引用不存在的 %s' % (row['id'], h) for h in row.get('hsr', []) if h not in req_ids]
-        issues += ['%s 列出不存在的案例 %s' % (row['id'], c) for c in row.get('cases', []) if c not in case_ids]
-    return issues
+def consistency(src, case_ids):
+    """HSR／DFMEA／AoU 屬性與追溯檢查（fusa/hsr_check.py，使用匯出的原始碼）。"""
+    sys.path.insert(0, str(src / 'fusa'))
+    try:
+        import hsr_check
+        return [dict(rule=r, severity=sv, where=w, message=m) for r, sv, w, m in hsr_check.check(src, case_ids)]
+    finally:
+        sys.path.pop(0)
 
 
 def cmd_run(args):
@@ -260,10 +253,13 @@ def cmd_run(args):
     hsr = yaml.safe_load((src / 'fusa/hsr.yaml').read_text())
     dfmea = yaml.safe_load((src / 'fusa/dfmea.yaml').read_text())
     p = hsr['params']
-    issues = consistency(hsr, dfmea, {c[0] for c in CASES})
+    lint = consistency(src, {c[0] for c in CASES})
     meta = dict(commit=commit, worktree_dirty=dirty, formal=formal, source='rev' if formal else 'worktree')
-    if issues:
-        return blocked('HSR／DFMEA／案例不一致', issues=issues, **meta)
+    errors = [x for x in lint if x['severity'] == 'ERROR']
+    if errors:
+        for x in errors:
+            print('  ERROR %s %s %s' % (x['rule'], x['where'], x['message']))
+        return blocked('HSR 檢查有 %d 個 ERROR（fusa/hsr_check.py）' % len(errors), hsr_check=lint, **meta)
 
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
     if sh([sys.executable, 'dv/soc/run_trial.py', '--rom-only'], src, out / 'rom.log', 300):
@@ -319,7 +315,8 @@ def cmd_run(args):
     allst = [c['status'] for c in cases.values()]
     ctl_ok = all(c['control_ok'] for c in ctrls.values())
     status = ('BLOCKED' if 'BLOCKED' in allst or not ctl_ok else 'FAIL' if 'FAIL' in allst else 'PASS')
-    inputs = {f: sha(src / f) for f in ['fusa/verify.py', 'fusa/probe/fusa_dcls_probe.sv', 'fusa/hsr.yaml',
+    inputs = {f: sha(src / f) for f in ['fusa/verify.py', 'fusa/hsr_check.py', 'fusa/metrics.py',
+                                        'fusa/probe/fusa_dcls_probe.sv', 'fusa/hsr.yaml',
                                         'fusa/dfmea.yaml', 'fusa/aou.yaml', 'dv/soc/tb_m0.sv',
                                         'dv/soc/tb_m0_dcls.svh', 'rtl/cpu/rv32i_dcls.v', 'rtl/soc/magpie_m0_top.v']}
     inputs['rom:build/soc/generated/m0_boot_image.v'] = sha(rom)
@@ -330,6 +327,7 @@ def cmd_run(args):
                           python=sys.version.split()[0]),
                inputs=inputs, builds={k: dict(log='build_%s.log' % k, sha256=sha(out / ('build_%s.log' % k)))
                                       for k in builds},
+               hsr_check=dict(errors=0, warnings=len(lint), findings=lint),
                requirements=req, dfmea=rows, cases=cases, controls=ctrls,
                summary='%d/%d 案例 PASS、對照組 %d/%d 符合預期' % (allst.count('PASS'), len(allst),
                                                        sum(c['control_ok'] for c in ctrls.values()), len(ctrls)),

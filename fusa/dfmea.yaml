@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 WiSilicon. All rights reserved.
 # Magpie_M0 DCLS DFMEA。欄位沿用 Magpie_M1A DFMEA/magpie_m1a_dfmea.yaml；
-# acceptance 為驗收方式，cases 為 fusa/verify.py 的案例 ID。S/O/D 評分與工程核准待審（review: pending）。
+# acceptance 為驗收方式，cases 為 fusa/verify.py 的案例 ID，aou 為相關使用前提（fusa/aou.yaml）。S/O/D 評分與工程核准待審（review: pending）。
 design: Magpie_M0
 top: magpie_m0_top
 hsr_path: fusa/hsr.yaml
@@ -16,6 +16,7 @@ rows:
     local_effect: 比較結果異常未被通報
     system_effect: 錯誤的匯流排存取或執行結果可能傳出
     controls: DCLS 逐位元比較、dcls_err_o latch、開機自測
+    aou: [AOU-M0-1, AOU-M0-5]
     hsr: [HSR-M0-DCLS-01, HSR-M0-DCLS-02]
     config: {M0_DCLS: 1, DELAY: 2}
     review: pending
@@ -32,6 +33,7 @@ rows:
     local_effect: 比較器失效未被發現
     system_effect: 之後的真實不一致可能未被通報（多點故障）
     controls: 輪轉位元的端到端自測、st_ok 旗標
+    aou: [AOU-M0-2]
     hsr: [HSR-M0-DCLS-03]
     config: {M0_DCLS: 1, DELAY: 2}
     review: pending
@@ -45,6 +47,7 @@ rows:
     local_effect: shadow 不執行或比較器停用
     system_effect: DCLS 失去偵測能力（潛伏）
     controls: 兩條獨立鏈交叉比較、釋放 watchdog
+    aou: [AOU-M0-3, AOU-M0-4]
     hsr: [HSR-M0-DCLS-04]
     config: {M0_DCLS: 1, DELAY: 2}
     review: pending
@@ -82,6 +85,7 @@ rows:
     failure: 共因故障使兩核產生相同錯誤而不告警
     cause: 時脈毛刺、reset 故障、電源擾動
     controls: DELAY=2 時間錯開（部分）；其餘依 AOU-M0-3
+    aou: [AOU-M0-3]
     hsr: []
     review: pending
     acceptance: 待分析（共因故障分析與時脈毛刺注入列於後續階段）。

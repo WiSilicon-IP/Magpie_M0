@@ -18,7 +18,7 @@ $(1)
 endef
 
 .NOTPARALLEL:
-.PHONY: trial rom cpu-link ip-link fpga-rom fpga-trial fpga-wave design-report design-figs dcls fpga-dcls-rom fpga-dcls-bit fpga-bit fpga-probe fpga-reference fpga-reference-rom fpga-reference-trial fpga-reference-model fpga-deploy fpga-deploy-run fusa-verify fusa-verify-dev fusa-check
+.PHONY: trial rom cpu-link ip-link fpga-rom fpga-trial fpga-wave design-report design-figs dcls fpga-dcls-rom fpga-dcls-bit fpga-bit fpga-probe fpga-reference fpga-reference-rom fpga-reference-trial fpga-reference-model fpga-deploy fpga-deploy-run fusa-verify fusa-verify-dev fusa-check fusa-lint fusa-test
 trial:
 	@$(call run_dv,$(PY) dv/soc/run_trial.py)
 
@@ -90,4 +90,10 @@ fusa-verify-dev:
 
 fusa-check:
 	@$(PY) fusa/verify.py check
+
+fusa-lint:
+	@PYTHONDONTWRITEBYTECODE=1 $(PY) fusa/hsr_check.py
+
+fusa-test:
+	@PYTHONDONTWRITEBYTECODE=1 $(PY) -m unittest discover -s fusa/tests
 

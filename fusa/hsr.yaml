@@ -4,6 +4,12 @@
 #   id / sg / block / text / status / verify（fusa/verify.py 的案例 ID）
 # M0 以 SEooC（脫離情境的安全元件）方式開發：安全目標與 ASIL 為假設值，須由整合者確認（見 aou.yaml）。
 # 時間以時脈 cycle 計，定義見 params；數值為工程規格，尚未經安全審核核准（review: pending）。
+# 每條需求的屬性（fusa/hsr_check.py 檢查）：
+#   kind     mechanism（安全機制行為）／metric（硬體架構指標）／config（組態與介面）
+#   asil     需求的 ASIL；未分解時必須等於所屬安全目標的最高 ASIL，sg 為空時為 QM
+#   block    分配到的 RTL 模組（以 / 分隔，每個名稱都必須是 rtl/ 內的 module）
+#   methods  驗證方法：requirements_test／fault_injection／analysis／inspection／formal
+#   target   kind=metric 時引用 assumed_target 的鍵
 design: Magpie_M0
 top: magpie_m0_top
 config: {M0_DCLS: 1, DELAY: 2}
@@ -13,6 +19,7 @@ assumed_target: {asil: B, spfm_min: 0.90, lfm_min: 0.60}   # P2/P3 使用；P1 �
 safety_goals:
   - id: SG-M0-1
     text: CPU 的隨機硬體故障若可能改變匯流排存取或程式執行結果，必須在影響傳出前以 dcls_err_o 通報。
+    asil: B
     assumed: true
 
 params:
@@ -31,6 +38,9 @@ requirements:
     text: >-
       M0_DCLS=1 時，main（延遲 DELAY 後）與 shadow 在比較邊界的 187 個輸出任一位元不一致，
       dcls_err_o 必須在 t_cmp cycle 內拉高；shadow 核心內部故障傳到比較邊界時同樣告警。
+    kind: mechanism
+    asil: B
+    methods: [fault_injection, requirements_test]
     status: implemented
     verify: [cmp_a_b0, cmp_a_b93, cmp_a_b186, cmp_b_b0, cmp_b_b93, cmp_b_b186, core_pc_b3]
 
@@ -40,6 +50,9 @@ requirements:
     text: >-
       dcls_err_o 一旦拉高必須保持，直到 dcls_err_clr_i 或 reset；清除後在 t_clear cycle 內回到 0，
       暫態故障清除後不得再次告警。
+    kind: mechanism
+    asil: B
+    methods: [fault_injection, requirements_test]
     status: implemented
     verify: [cmp_a_b0, cmp_a_b93, cmp_a_b186, cmp_b_b0, cmp_b_b93, cmp_b_b186]
 
@@ -49,6 +62,9 @@ requirements:
     text: >-
       dcls_selftest_i 上升沿啟動比較器自測：反相一個比較位元走真實錯誤路徑，在 t_selftest cycle 內
       產生恰好 1 cycle 的 dcls_err_o 脈衝並設 dcls_st_ok_o；自測不得留下告警，也不得影響 SoC 功能。
+    kind: mechanism
+    asil: B
+    methods: [fault_injection, requirements_test]
     status: implemented
     verify: [selftest]
 
@@ -58,6 +74,9 @@ requirements:
     text: >-
       shadow reset 鏈（chain A）或比較致能鏈（chain B）任一條、或兩條同時卡在 0，dcls_err_o 必須在
       reset 釋放後 t_rst cycle 內拉高，比較不得在無告警下停止。
+    kind: mechanism
+    asil: B
+    methods: [fault_injection]
     status: implemented
     verify: [rst_a, rst_b, rst_ab]
 
@@ -65,6 +84,10 @@ requirements:
     sg: [SG-M0-1]
     block: rv32i_dcls
     text: 無故障時整個 SoC 測試期間 dcls_err_o 不得拉高（無誤報），且比較在 reset 釋放後啟用。
+    kind: mechanism
+    asil: B
+    methods: [requirements_test]
+    fi_exempt: 無故障條件下的誤報需求；以完整 SoC 回歸驗證，故障下的告警行為由 01–04 涵蓋
     status: implemented
     verify: [baseline]
 
@@ -73,14 +96,21 @@ requirements:
     block: magpie_m0_top
     text: >-
       未定義 M0_DCLS 時，dcls_err_o 與 dcls_st_ok_o 固定為 0，SoC 測試的 cycle 數與 DCLS 組態相同
-      （DCLS 不改變 main 核心的匯流排時序）。
+      （DCLS 不改變 main 核心的匯流排時序）。屬組態需求，不直接對應安全目標（QM）。
+    kind: config
+    asil: QM
+    methods: [requirements_test]
     status: implemented
     verify: [single_core]
 
   - id: HSR-M0-DCLS-07
     sg: [SG-M0-1]
-    block: rv32i / rv32i_dcls
+    block: rv32i_dcls / rv32i
     text: 核心隨機硬體故障的單點故障指標（SPFM）不得低於 assumed_target.spfm_min（統計式故障注入）。
+    kind: metric
+    asil: B
+    methods: [fault_injection, analysis]
+    target: spfm_min
     status: planned        # P2
     verify: []
 
@@ -88,5 +118,9 @@ requirements:
     sg: [SG-M0-1]
     block: dcls_cmp / dcls_delay / dcls_rst
     text: 安全機制本身的潛伏故障指標（LFM）不得低於 assumed_target.lfm_min（統計式故障注入）。
+    kind: metric
+    asil: B
+    methods: [fault_injection, analysis]
+    target: lfm_min
     status: planned        # P3
     verify: []

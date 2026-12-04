@@ -10,10 +10,13 @@
 
 | 檔案 | 內容 |
 |---|---|
-| `hsr.yaml` | 硬體安全需求 HSR-M0-DCLS-01…08、假設的安全目標、判定用的時間參數 `params` |
+| `hsr.yaml` | 硬體安全需求 HSR-M0-DCLS-01…08（kind、ASIL、分配的 RTL 模組、驗證方法）、假設的安全目標、判定用的時間參數 `params` |
 | `aou.yaml` | 使用前提 AOU-M0-1…6（告警由整合者處理、開機自測、共因故障、合成保留、`DCLS_FI` 不得量產） |
 | `dfmea.yaml` | DFMEA-M0-DCLS-001…008：失效、原因、控制、對應 HSR、驗收方式、驗證案例 |
 | `fault_model.yaml` | 統計式故障注入（P2 SPFM／P3 LFM）的分區、故障種類、抽樣與分類規則（規劃中） |
+| `hsr_check.py` | HSR／DFMEA／AoU 屬性與追溯檢查 HC-01…12（ASIL 一致、模組存在、驗證方法、雙向追溯、門檻不低於 ISO） |
+| `metrics.py` | ISO 26262-5 故障分類（S／SPF／RF／MPF_D／MPF_L）、SPFM／LFM／PMHF（第一階）、Clopper-Pearson 保守下限、ISO 門檻 |
+| `tests/test_fusa.py` | `metrics.py` 手算案例與 `hsr_check.py` 各規則的變異測試 |
 | `probe/fusa_dcls_probe.sv` | 驗證頂層 `fusa_dcls_top`：實例化 `tb_m0`，施加一個指定故障並輸出 `FUSA_*` 觀察行 |
 | `verify.py` | runner：匯出固定 commit、建 ROM 與模擬器、執行案例、依 `hsr.yaml` 判定、輸出證據 |
 | `evidence.yaml`、`evidence/dcls/` | 已發佈的正式證據（`verify.json` 與逐案 log）及其雜湊 |
@@ -24,6 +27,8 @@
 make fusa-verify          # 正式：以 git archive 匯出 HEAD（FUSA_REV=<commit> 可指定），輸出 build/fusa/verify/<時間>/
 make fusa-verify-dev      # 開發：使用工作目錄（formal=false，不可發佈）
 /usr/bin/python3.12 fusa/verify.py publish --run build/fusa/verify/<時間>   # 發佈正式結果到 fusa/evidence/
+make fusa-lint            # HSR／DFMEA／AoU 屬性與追溯檢查（verify 也會先跑，有 ERROR 即 BLOCKED）
+make fusa-test            # 單元測試
 make fusa-check           # 核對已發佈證據的雜湊，並確認設計自證據 commit 後未變更（CURRENT／STALE）
 ```
 
@@ -51,6 +56,23 @@ make fusa-check           # 核對已發佈證據的雜湊，並確認設計自�
 
 判定邏輯另以 RTL 變異確認（不發佈，開發時手動執行）：拿掉 `dcls_rst` watchdog → `rst_ab` FAIL；
 比較器 latch 不保持 → `cmp_*` FAIL；自測不還原 → `selftest` FAIL。
+
+## HSR 檢查規則
+
+| 規則 | 內容 |
+|---|---|
+| HC-01 | 需求 ID 唯一，必要欄位齊全 |
+| HC-02 | 安全目標有 ASIL，引用的安全目標存在 |
+| HC-03 | 需求 ASIL 等於所屬安全目標的最高 ASIL（未宣告分解）；無安全目標為 QM |
+| HC-04 | `block` 的每個名稱都是 `rtl/` 內存在的 module |
+| HC-05 | `kind` 合法；metric 需求的 `target` 在 `assumed_target` 中 |
+| HC-06 | 驗證方法合法；ASIL ≥ B 的安全機制需求含 `fault_injection`，否則須寫 `fi_exempt` 理由（專案規則） |
+| HC-07 | implemented 必有驗證案例，planned 不得列案例 |
+| HC-08 | 驗證案例存在於 `verify.py` |
+| HC-09 | 每條需求被 DFMEA 引用；每列 DFMEA 引用需求或 AoU；引用都存在 |
+| HC-10 | AoU 的 `related` 都存在 |
+| HC-11 | DFMEA 列的案例屬於其需求的案例（WARN） |
+| HC-12 | `assumed_target` 不低於 ISO 26262-5 該 ASIL 的門檻 |
 
 ## 證據
 
