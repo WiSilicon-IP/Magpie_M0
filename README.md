@@ -96,7 +96,7 @@ dv/
   cpu/  ip/            展開檢查與來源雜湊清單
   soc/                 SoC testbench、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py
 fpga/                  板級頂層、Xilinx IP 互通設計、Vivado 建構、PYNQ 部署、wave/
-docs/                  design_report.html · waveform.html/json · img/ · 指南與計畫文件
+docs/                  README.md（圖文摘要）· design_report.html · waveform.html/json · img/ · 指南
 ```
 
 ## 驗證

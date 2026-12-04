@@ -363,7 +363,7 @@ def main():
                    link(p('.skill', 'cache', 'magpie_m0', 'filelist', 'design-card.json'), 'design card'))) if card else ''
     md_docs = [
         ('waveform.html', '流程波形報告：26 個完整流程的 RTL 波形、事件標記、自動檢查（可縮放）'),
-        ('README.html', '工程試跑說明：重跑指令、RTL/DV 目錄、位址配置'),
+        ('trial.html', '工程試跑說明：重跑指令、RTL/DV 目錄、位址配置'),
         ('FPGA_WAVEFORM_VERIFICATION_GUIDE.html', 'ILA 探針規劃與波形監控點（示意圖；實際波形見 waveform.html）'),
         ('../fpga/fpga_user_guide.html', 'FPGA 建構、部署與故障排除指南'),
         ('VERIFICATION_RESOURCES.md', 'FPGA 驗證資源索引'),
@@ -387,7 +387,7 @@ def main():
 並以 Vivado 2025.1 產出 <b>PYNQ-Z2 50 MHz</b> bitstream（時序收斂）。</p>
 <blockquote><p>A synthesizable multi-cycle <b>RV32IMC</b> core + reference SoC (AXI4 crossbar, APB UART/TIMER/GPIO,
 CLINT/PLIC), RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.</p></blockquote>
-<p>波形：<a href="waveform.html"><code>waveform.html</code></a>（26 個完整流程）· 試跑說明：<a href="README.html"><code>README.html</code></a> ·
+<p>波形：<a href="waveform.html"><code>waveform.html</code></a>（26 個完整流程）· 試跑說明：<a href="trial.html"><code>trial.html</code></a> ·
 FPGA 指南：<a href="../fpga/fpga_user_guide.html"><code>fpga_user_guide.html</code></a> · 規劃：<a href="FPGA_WAVEFORM_VERIFICATION_GUIDE.html"><code>FPGA_WAVEFORM_VERIFICATION_GUIDE.html</code></a></p>
 <hr>
 
@@ -478,7 +478,7 @@ fpga/
   m0_pynq_z2_reference_top.sv / reference_ip.tcl   Xilinx IP 互通設計
   build.tcl  build.sh  scripts/  pynq/            Vivado 建構與 PYNQ 部署
   wave/run_wave.sh     流程波形（呼叫 Magpie_skill/wave）
-docs/                  本頁、waveform.html/json、README.html、指南與計畫文件
+docs/                  本頁、README.md（GitHub 圖文摘要）、waveform.html/json、trial.html、img/、指南與計畫文件
 build/                 產物（不納入版控）</code></pre>
 
 <h2>文件</h2>
@@ -507,6 +507,7 @@ build/                 產物（不納入版控）</code></pre>
     print(path)
     write_svgs()
     print(write_readme(soc, fpga, ref, wave, links, t_main, mul_c, div_c, board_log))
+    print(write_docs_readme(wave))
 
 
 # ───────────────────────────── GitHub README 與獨立 SVG ─────────────────────────────
@@ -656,7 +657,7 @@ dv/
   cpu/  ip/            展開檢查與來源雜湊清單
   soc/                 SoC testbench、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py
 fpga/                  板級頂層、Xilinx IP 互通設計、Vivado 建構、PYNQ 部署、wave/
-docs/                  design_report.html · waveform.html/json · img/ · 指南與計畫文件
+docs/                  README.md（圖文摘要）· design_report.html · waveform.html/json · img/ · 指南
 ```
 
 ## 驗證
@@ -684,9 +685,117 @@ WiSilicon 專有 IP（`LicenseRef-WiSilicon-Proprietary`），條款見 [`docs/L
         fpga_cy='{:,}'.format(int(fpga_cy.group(1))) if fpga_cy else '—',
         ok_wave=ok(nw and npw == nw), ok_bit=ok(t_main and float(t_main[0]) >= 0),
         ok_ref=ok((ref or {}).get('status') == 'PASS'), board=board, lat=' / '.join(lat) or '—')
+    global ROOT_MD
+    ROOT_MD = md
     path = os.path.join(ROOT, 'README.md')
     with open(path, 'w', encoding='utf-8') as f:
         f.write(md)
+    return path
+
+
+# ───────────────────────────── docs/README.md（GitHub 資料夾首頁）─────────────────────────────
+ROOT_MD = ''
+# 有靜態截圖的關鍵流程（docs/snap_waveforms.py 產生 img/wave_<key>.png）與選擇理由
+KEY_FLOWS = [
+    ('reset_boot', '開機：reset 同步釋放後的第一次取指，確認 BootROM 路由與 FSM 起跑。'),
+    ('div', 'M 擴展：多週期除法器佔用 EXEC 的時間，對應 CPI 估算。'),
+    ('sram_lw', 'D 埠 AXI 讀取 SRAM：AR/R 握手與零等待延遲。'),
+    ('apb_gpio_wr', 'AXI → APB 橋：SETUP/ACCESS 兩相與 GPIO 輸出更新。'),
+    ('decerr', '錯誤路徑：未映射位址 → DECERR → load access fault。'),
+    ('plic_gpio', '中斷路徑：GPIO → PLIC → meip → trap。'),
+    ('uart_tx_detail', 'UART：寫入 TXDATA 到 start bit 的啟動延遲。'),
+]
+
+
+def _flow_desc(key):
+    """從 waveform.html 取該流程的說明文字（與互動報告同源，不另行撰寫）。"""
+    try:
+        h = open(os.path.join(DOCS, 'waveform.html'), encoding='utf-8').read()
+    except OSError:
+        return ''
+    m = re.search(r'<section class="card" id="%s"><h2>.*?</h2><p class="desc">(.*?)</p>' % re.escape(key), h, re.S)
+    return re.sub(r'<[^>]+>', '', m.group(1)).strip() if m else ''
+
+
+def _section(md, head, stop):
+    i = md.find(head)
+    j = md.find(stop, i)
+    return md[i:j].rstrip() + '\n' if i >= 0 and j > i else ''
+
+
+def write_docs_readme(wave):
+    flows = {f['key']: f for f in (wave or {}).get('flows', [])}
+    nw = len(flows)
+    npw = sum(f['status'] == 'PASS' for f in flows.values())
+
+    def chk(f):
+        return '；'.join('%s %s' % (c['name'], c['value']) for c in f['checks']) or '—'
+
+    out = ['# Magpie_M0 設計與驗證報告（docs/）\n',
+           '本資料夾彙整 Magpie_M0 的設計與驗證證據。下方擷取報告中的架構圖與關鍵流程波形並附解說；'
+           '完整互動內容（可縮放波形、逐 cycle 讀值）請 clone 後以瀏覽器開啟 HTML 報告。\n',
+           '| 文件 | 內容 |', '|---|---|',
+           '| [`design_report.html`](design_report.html) | 設計與驗證彙整報告：架構、位址、里程碑、波形索引、FPGA 時序與資源 |',
+           '| [`waveform.html`](waveform.html) | %d 個完整流程的真實 RTL 波形（Ctrl+滾輪縮放、框選放大、滑鼠讀值）與自動檢查 |' % nw,
+           '| [`waveform.json`](waveform.json) | 波形報告的機器可讀摘要（流程、cycle 範圍、檢查結果） |',
+           '| [`trial.html`](trial.html) | 工程試跑說明：重跑指令、RTL/DV 目錄 |',
+           '| [`../fpga/fpga_user_guide.html`](../fpga/fpga_user_guide.html) | FPGA 建構與 PYNQ-Z2 部署指南 |',
+           '| [`FPGA_WAVEFORM_VERIFICATION_GUIDE.html`](FPGA_WAVEFORM_VERIFICATION_GUIDE.html) | FPGA 波形驗證方法 |',
+           '| [`PHASE1_QUICK_START.md`](PHASE1_QUICK_START.md)、[`DEPLOYMENT_EXECUTION_PLAN.md`](DEPLOYMENT_EXECUTION_PLAN.md)、[`VERIFICATION_RESOURCES.md`](VERIFICATION_RESOURCES.md)、[`WAVEFORM_CAPTURE_LOG.md`](WAVEFORM_CAPTURE_LOG.md) | 實板部署計畫、驗證資源與波形擷取紀錄 |',
+           '| [`LICENSE.M1A`](LICENSE.M1A) | 授權條款 |',
+           '',
+           '> GitHub 上 HTML 檔只顯示原始碼；本頁的圖片都是由這些報告產生的靜態版本。\n',
+           '## 1. 架構\n',
+           '### SoC 頂層\n',
+           '![SoC 頂層架構](img/soc_toplevel.svg)\n',
+           'CPU 的 I／D 兩個 AXI-Lite 埠經 `axil2axi4` 轉成 AXI4，進入 2 master × 5 slave 的 `axi_xbar`：'
+           'I 埠只連 Boot ROM 與 SRAM；D 埠另可到 `axi2apb`（UART／TIMER／GPIO）與經 `axi4_to_reg` 的 CLINT、PLIC。'
+           '未映射位址由 xbar 內建 slave 回 DECERR，APB 空 slot 也回 DECERR。\n',
+           '### CPU 控制狀態機\n',
+           '![CPU FSM](img/cpu_fsm.svg)\n',
+           '`rv32i` 是單級（無 pipeline）多週期 CPU：每條指令依序經 FETCH_AR → FETCH_R → EXEC，'
+           'load/store 再進 MEM_RD / MEM_WR。下方波形中的 `cpu.state_q` 列即為此狀態機。\n']
+    st = _section(ROOT_MD, '## 現況 · 里程碑', '## 使用')
+    if st:
+        out += ['## 2. 驗證與實作結果\n', st.replace('## 現況 · 里程碑\n', '').replace('### FPGA 實作', '#### FPGA 實作')]
+    out += ['## 3. 關鍵流程波形\n',
+            '以下波形直接取自 RTL 模擬的 VCD（Verilator，板用 ROM 韌體），每張圖為一個完整流程、至少 48 cycles。'
+            '橘色虛線是自動標記的事件（握手、狀態轉換、trap），標題下一行是自動檢查的量測值。'
+            '點圖片可看原尺寸；互動版本在 `waveform.html`（需本機瀏覽器開啟）。\n']
+    for i, (k, why) in enumerate(KEY_FLOWS, 1):
+        f = flows.get(k)
+        img = os.path.join(DOCS, 'img', 'wave_%s.png' % k)
+        if not f or not os.path.exists(img):
+            continue
+        out += ['### 3.%d %s\n' % (i, f['title']),
+                '**為什麼看這張**：%s\n' % why,
+                '**流程**：%s\n' % (_flow_desc(k) or '—'),
+                '**自動檢查**（%s，cycle %d–%d）：%s\n' % ('✅ PASS' if f['status'] == 'PASS' else '❌ ' + f['status'],
+                                                     f['cycles'][0], f['cycles'][1], chk(f)),
+                '![%s](img/wave_%s.png)\n' % (f['title'], k)]
+    out += ['## 4. 全部流程索引（%d/%d PASS）\n' % (npw, nw),
+            '| 類別 | 流程 | cycle | 自動檢查 | 結果 |', '|---|---|---|---|---|']
+    seen = set()
+    for cat, keys in CATEGORY + [('其他', [k for k in flows if not any(k in c for _, c in CATEGORY)])]:
+        for k in keys:
+            f = flows.get(k)
+            if not f or k in seen:
+                continue
+            seen.add(k)
+            cy = '%d–%d' % tuple(f['cycles']) if f['cycles'] else '—'
+            out.append('| %s | [%s](waveform.html#%s) | %s | %s | %s |' % (
+                cat, f['title'].replace('|', '\\|'), k, cy, chk(f).replace('|', '\\|'),
+                '✅' if f['status'] == 'PASS' else '❌'))
+    out += ['',
+            '## 5. 重新產生\n',
+            '```bash',
+            'make fpga-wave        # 模擬並擷取流程波形 → docs/waveform.html、waveform.json',
+            'make design-figs      # 由 waveform.html 擷取關鍵流程 PNG → docs/img/wave_*.png（需 firefox、Pillow）',
+            'make design-report    # 產生 design_report.html、本頁、根目錄 README.md 與 img/*.svg',
+            '```', '']
+    path = os.path.join(DOCS, 'README.md')
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(out))
     return path
 
 

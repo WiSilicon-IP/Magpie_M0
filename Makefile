@@ -18,7 +18,7 @@ $(1)
 endef
 
 .NOTPARALLEL:
-.PHONY: trial rom cpu-link ip-link fpga-rom fpga-trial fpga-wave design-report fpga-bit fpga-probe fpga-reference fpga-reference-rom fpga-reference-trial fpga-reference-model fpga-deploy fpga-deploy-run
+.PHONY: trial rom cpu-link ip-link fpga-rom fpga-trial fpga-wave design-report design-figs fpga-bit fpga-probe fpga-reference fpga-reference-rom fpga-reference-trial fpga-reference-model fpga-deploy fpga-deploy-run
 trial:
 	@$(call run_dv,$(PY) dv/soc/run_trial.py)
 
@@ -42,6 +42,10 @@ fpga-wave:
 
 design-report:
 	@$(PY) docs/gen_design_report.py
+
+# 由 docs/waveform.html 擷取關鍵流程靜態 PNG（GitHub 用）；需 firefox 與 Pillow
+design-figs:
+	@python3 docs/snap_waveforms.py
 
 fpga-bit: fpga-rom
 	@$(call run_dv,bash "$(CURDIR)/fpga/build.sh" pynq_z2 bit)

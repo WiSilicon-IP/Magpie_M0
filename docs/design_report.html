@@ -46,7 +46,7 @@ td.ok,td.bad{white-space:nowrap}
 .badge{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:2em;border:1px solid var(--border);margin-right:4px}
 .foot{color:var(--muted);font-size:12px;margin-top:24px}
 </style></head><body><div class="wrap">
-<div class="repo">📘 <b>Magpie_M0</b> / docs / design_report.html <span style="margin-left:auto">產生於 2026-12-04 13:40 · <code>make design-report</code></span></div>
+<div class="repo">📘 <b>Magpie_M0</b> / docs / design_report.html <span style="margin-left:auto">產生於 2026-12-04 13:49 · <code>make design-report</code></span></div>
 <article>
 <h1>Magpie_M0 — RV32IMC 嵌入式 SoC</h1>
 <p>一顆可合成的 <b>RV32IMC_S</b> 處理器與其參考 SoC：單 hart、單時脈、M-mode 的<b>多週期 CPU</b>
@@ -55,7 +55,7 @@ td.ok,td.bad{white-space:nowrap}
 並以 Vivado 2025.1 產出 <b>PYNQ-Z2 50 MHz</b> bitstream（時序收斂）。</p>
 <blockquote><p>A synthesizable multi-cycle <b>RV32IMC</b> core + reference SoC (AXI4 crossbar, APB UART/TIMER/GPIO,
 CLINT/PLIC), RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.</p></blockquote>
-<p>波形：<a href="waveform.html"><code>waveform.html</code></a>（26 個完整流程）· 試跑說明：<a href="README.html"><code>README.html</code></a> ·
+<p>波形：<a href="waveform.html"><code>waveform.html</code></a>（26 個完整流程）· 試跑說明：<a href="trial.html"><code>trial.html</code></a> ·
 FPGA 指南：<a href="../fpga/fpga_user_guide.html"><code>fpga_user_guide.html</code></a> · 規劃：<a href="FPGA_WAVEFORM_VERIFICATION_GUIDE.html"><code>FPGA_WAVEFORM_VERIFICATION_GUIDE.html</code></a></p>
 <hr>
 
@@ -230,11 +230,11 @@ fpga/
   m0_pynq_z2_reference_top.sv / reference_ip.tcl   Xilinx IP 互通設計
   build.tcl  build.sh  scripts/  pynq/            Vivado 建構與 PYNQ 部署
   wave/run_wave.sh     流程波形（呼叫 Magpie_skill/wave）
-docs/                  本頁、waveform.html/json、README.html、指南與計畫文件
+docs/                  本頁、README.md（GitHub 圖文摘要）、waveform.html/json、trial.html、img/、指南與計畫文件
 build/                 產物（不納入版控）</code></pre>
 
 <h2>文件</h2>
-<table><tr><th>文件</th><th>內容</th></tr><tr><td><a href="waveform.html">waveform.html</a></td><td>流程波形報告：26 個完整流程的 RTL 波形、事件標記、自動檢查（可縮放）</td></tr><tr><td><a href="README.html">README.html</a></td><td>工程試跑說明：重跑指令、RTL/DV 目錄、位址配置</td></tr><tr><td><a href="FPGA_WAVEFORM_VERIFICATION_GUIDE.html">FPGA_WAVEFORM_VERIFICATION_GUIDE.html</a></td><td>ILA 探針規劃與波形監控點（示意圖；實際波形見 waveform.html）</td></tr><tr><td><a href="../fpga/fpga_user_guide.html">fpga/fpga_user_guide.html</a></td><td>FPGA 建構、部署與故障排除指南</td></tr><tr><td><a href="VERIFICATION_RESOURCES.md">VERIFICATION_RESOURCES.md</a></td><td>FPGA 驗證資源索引</td></tr><tr><td><a href="PHASE1_QUICK_START.md">PHASE1_QUICK_START.md</a></td><td>第 1 階段（UART/GPIO 環回）快速啟動 · 計畫文件</td></tr><tr><td><a href="DEPLOYMENT_EXECUTION_PLAN.md">DEPLOYMENT_EXECUTION_PLAN.md</a></td><td>實板部署執行計畫 · 計畫文件</td></tr><tr><td><a href="WAVEFORM_CAPTURE_LOG.md">WAVEFORM_CAPTURE_LOG.md</a></td><td>實板波形擷取紀錄表 · 空白範本</td></tr><tr><td><a href="LICENSE.M1A">LICENSE.M1A</a></td><td>沿用 Magpie_M1A IP 的授權條款</td></tr></table>
+<table><tr><th>文件</th><th>內容</th></tr><tr><td><a href="waveform.html">waveform.html</a></td><td>流程波形報告：26 個完整流程的 RTL 波形、事件標記、自動檢查（可縮放）</td></tr><tr><td><a href="trial.html">trial.html</a></td><td>工程試跑說明：重跑指令、RTL/DV 目錄、位址配置</td></tr><tr><td><a href="FPGA_WAVEFORM_VERIFICATION_GUIDE.html">FPGA_WAVEFORM_VERIFICATION_GUIDE.html</a></td><td>ILA 探針規劃與波形監控點（示意圖；實際波形見 waveform.html）</td></tr><tr><td><a href="../fpga/fpga_user_guide.html">fpga/fpga_user_guide.html</a></td><td>FPGA 建構、部署與故障排除指南</td></tr><tr><td><a href="VERIFICATION_RESOURCES.md">VERIFICATION_RESOURCES.md</a></td><td>FPGA 驗證資源索引</td></tr><tr><td><a href="PHASE1_QUICK_START.md">PHASE1_QUICK_START.md</a></td><td>第 1 階段（UART/GPIO 環回）快速啟動 · 計畫文件</td></tr><tr><td><a href="DEPLOYMENT_EXECUTION_PLAN.md">DEPLOYMENT_EXECUTION_PLAN.md</a></td><td>實板部署執行計畫 · 計畫文件</td></tr><tr><td><a href="WAVEFORM_CAPTURE_LOG.md">WAVEFORM_CAPTURE_LOG.md</a></td><td>實板波形擷取紀錄表 · 空白範本</td></tr><tr><td><a href="LICENSE.M1A">LICENSE.M1A</a></td><td>沿用 Magpie_M1A IP 的授權條款</td></tr></table>
 
 <h2>驗證範圍</h2>
 <ul>
