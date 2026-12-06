@@ -13,10 +13,10 @@ PASS IRQ phase=3 MEIP-to-claim=57 cycles
 PASS IRQ phase=4 MEIP-to-claim=39 cycles
 PASS IRQ phase=5 MEIP-to-claim=43 cycles
 PASS SoC channels: SRAM fetches=131 loads=33 data DECERR=2 SLVERR=1 fetch DECERR=1 UART PSLVERR=1
-PASS ROM boot, RV32IMC, SRAM, UART TX/RX, GPIO, APB timer, CLINT, PLIC priority/re-pending, IRQ latency, and access faults (cycles=3691)
-PASS SoC test (fusa harness) cycles=3691
+PASS ROM boot, RV32IMC, SRAM, UART TX/RX, GPIO, APB timer, CLINT, PLIC priority/re-pending, IRQ latency, and access faults (cycles=3694)
+PASS SoC test (fusa harness) cycles=3694
 - dv/soc/tb_m0_dcls.svh:55: Verilog $finish
-FUSA_END cycle=3708 err=0 st_ok=1
+FUSA_END cycle=3711 err=0 st_ok=1
 - S i m u l a t i o n   R e p o r t: Verilator 5.055 devel
-- Verilator: $finish at 37us; walltime 0.015 s; speed 2.497 ms/s
-- Verilator: cpu 0.015 s on 1 threads; allocated 4 MB
+- Verilator: $finish at 37us; walltime 0.017 s; speed 2.201 ms/s
+- Verilator: cpu 0.017 s on 1 threads; allocated 4 MB

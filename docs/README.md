@@ -24,6 +24,10 @@
 
 CPU 的 I／D 兩個 AXI-Lite 埠經 `axil2axi4` 轉成 AXI4，進入 2 master × 5 slave 的 `axi_xbar`：I 埠只連 Boot ROM 與 SRAM；D 埠另可到 `axi2apb`（UART／TIMER／GPIO）與經 `axi4_to_reg` 的 CLINT、PLIC。未映射位址由 xbar 內建 slave 回 DECERR，APB 空 slot 也回 DECERR。
 
+### CPU 結構
+
+![CPU 結構](img/cpu_block.svg)
+
 ### CPU 控制狀態機
 
 ![CPU FSM](img/cpu_fsm.svg)
@@ -145,14 +149,14 @@ M0 只產生告警，安全反應由整合者負責（使用前提 AOU-M0-1）�
 | HSR-M0-DCLS-02 | 告警保持與清除 | mechanism | B | fault_injection、requirements_test | 保持 15 cycle、清除後 1 cycle 回到 0 | ✅ PASS |
 | HSR-M0-DCLS-03 | 比較器開機自測 | mechanism | B | fault_injection、requirements_test | 請求後 2 cycle、脈衝 1 cycle、st_ok=1 | ✅ PASS |
 | HSR-M0-DCLS-04 | reset／比較致能鏈監控 | mechanism | B | fault_injection | reset 釋放後 4–5 cycle 告警 | ✅ PASS |
-| HSR-M0-DCLS-05 | 無故障不誤報 | mechanism | B | requirements_test | SoC 測試 3691 cycles、無告警 | ✅ PASS |
-| HSR-M0-DCLS-06 | 單核組態不受影響 | config | QM | requirements_test | SoC 測試 3691 cycles、無告警 | ✅ PASS |
+| HSR-M0-DCLS-05 | 無故障不誤報 | mechanism | B | requirements_test | SoC 測試 3694 cycles、無告警 | ✅ PASS |
+| HSR-M0-DCLS-06 | 單核組態不受影響 | config | QM | requirements_test | SoC 測試 3694 cycles、無告警 | ✅ PASS |
 | HSR-M0-DCLS-07 | 核心故障 SPFM | metric | B | fault_injection、analysis | — | ⏳ 規劃中 |
 | HSR-M0-DCLS-08 | 安全機制 LFM | metric | B | fault_injection、analysis | — | ⏳ 規劃中 |
 
 - **驗證流程**（`make fusa-verify`）：以 `git archive` 匯出固定 commit，先跑 HSR 屬性與追溯檢查（`fusa/hsr_check.py`，12 條規則，本次 0 ERROR），再建 DCLS 與單核模擬器，執行 13 個指定故障案例。獨立的 probe（`fusa/probe/fusa_dcls_probe.sv`）只注入與記錄，判定依 `hsr.yaml` 的時間上限。
 - **對照組**：注入同時關閉比較致能必須判 FAIL；不施加故障必須判 BLOCKED。本次 2/2 符合預期，證明判定會拒絕錯誤結果。另以 RTL 變異確認（拿掉 reset watchdog、latch 不保持、自測不還原）都會被對應案例判 FAIL。
-- **證據**：commit `b0925f3c2a`，[`fusa/evidence.yaml`](../fusa/evidence.yaml) 記錄雜湊；`make fusa-check` 重算雜湊並確認設計自證據 commit 後未變更（目前 **CURRENT**）。
+- **證據**：commit `ff99d52ae5`，[`fusa/evidence.yaml`](../fusa/evidence.yaml) 記錄雜湊；`make fusa-check` 重算雜湊並確認設計自證據 commit 後未變更（目前 **CURRENT**）。
 - **規劃中**：P2 以全部 flop 的 SEU 與 stuck-at 分層抽樣計算 SPFM（目標 ≥ 90%）、P3 對安全機制注入計算 LFM（目標 ≥ 60%），分類與公式已在 `fusa/metrics.py`；共因故障分析與形式驗證列為後續。
 - 本節為工程驗證證據；安全目標與 ASIL 為假設值，時間上限與 S/O/D 評分待安全審核，不構成 ISO 26262 認證或安全核准。
 

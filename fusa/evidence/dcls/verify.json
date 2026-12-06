@@ -2,8 +2,8 @@
   "status": "PASS",
   "design": "Magpie_M0",
   "scope": "DCLS 指定案例（P1）",
-  "generated": "2026-12-04T16:18:11+08:00",
-  "commit": "b0925f3c2acff5020e755053e555113a259aaa51",
+  "generated": "2026-12-06T16:56:00+08:00",
+  "commit": "ff99d52ae5002e104b0303ac06dba9fc86209a30",
   "worktree_dirty": false,
   "formal": true,
   "source": "rev",
@@ -33,20 +33,20 @@
     "fusa/hsr.yaml": "614dd2a6ea8b32f7d1f721c29754ab17361be8d34bce6f1bd908fddca70be306",
     "fusa/dfmea.yaml": "945e6ea370305c0649b8f2acaf301baf09f86f01e9ede8524060cb8c460b29ec",
     "fusa/aou.yaml": "ea25caf7b1e97e6141fb86b3f12b8307ee3a51fba018ef3581ceac93e54d8706",
-    "dv/soc/tb_m0.sv": "0229748d338816448dc3bf22e980587e28905def6fc598c726dea51913fb561e",
+    "dv/soc/tb_m0.sv": "acb0ccea7857bbafe3df5d50971951aa7cc1d5bf2d04b50c383052b9ffdf514d",
     "dv/soc/tb_m0_dcls.svh": "3082d8c1f8fa0c78c1bd3f69bbee89e2eda42a5a02d43c6eac86efd371779f5f",
-    "rtl/cpu/rv32i_dcls.v": "1e8cbfe8cd0a9796a4b902590044c2243a49524da0011d18c61c812c0e3f8410",
-    "rtl/soc/magpie_m0_top.v": "df49aff5c9a7b458179aa2aefd858a7ec6bbac658bc0881335b34b7022ab251f",
-    "rom:build/soc/generated/m0_boot_image.v": "16288963d6e4359e10c80057952ea7354b600a290e7e5d4bd8c02647efdcdf59"
+    "rtl/cpu/rv32i_dcls.v": "8b12f650f71003a2acf8d975cfa7b1bed323f06dd3b72f9ce7d34eac52da8468",
+    "rtl/soc/magpie_m0_top.v": "52e0d9786e94e2a0a3662581a7c379d5e5857e4a5d32685e31be33797a7ec256",
+    "rom:build/soc/generated/m0_boot_image.v": "81d2c5683ea978a486dff25fc47c4dd97cbb363f36f1acc76e62568e4c6cefb0"
   },
   "builds": {
     "dcls": {
       "log": "build_dcls.log",
-      "sha256": "bdd36413f3595ced754e0a5d4388c3e8d9078a5ecc566ba3cc29b90905727e0e"
+      "sha256": "043d71b7eaaf40fa0d8a6667f9e033425bb26d634e1169b3ae93ba16f2cbf144"
     },
     "single": {
       "log": "build_single.log",
-      "sha256": "f08c07b7d721459a5a4f5354a7fdfe161dde312c4c9e34747e2161f73b181c52"
+      "sha256": "45edc9545f9e61c0623b3660c7e1cbf643d2fdbd11a4552bc31547cce1630f91"
     }
   },
   "hsr_check": {
@@ -192,9 +192,9 @@
   "cases": {
     "baseline": {
       "status": "PASS",
-      "reason": "無告警、SoC 測試通過（3691 cycles）",
+      "reason": "無告警、SoC 測試通過（3694 cycles）",
       "measured": {
-        "tb_cycles": 3691,
+        "tb_cycles": 3694,
         "alarm_rises": 0,
         "cmp_en": [
           4
@@ -208,7 +208,7 @@
       "kind": "baseline",
       "sim_exit": 0,
       "log": "cases/baseline.log",
-      "sha256": "e1242372ac2f89da675c7cd075165a6dbd2884e97a5e1fa1944f0456d6283d47"
+      "sha256": "fbd2047cd0388139e9af420f26d66412b83c26ad08537f1686805a1dd480d02f"
     },
     "cmp_a_b0": {
       "status": "PASS",
@@ -231,7 +231,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/cmp_a_b0.log",
-      "sha256": "46acad33843055d7bd75abf5210ff57bfdb0833667cc0cdc3a8bcf58123a3233"
+      "sha256": "946427967fd036c18b8bf24c65fd5d373450a4d2816a539fec4ea6de395ae130"
     },
     "cmp_a_b93": {
       "status": "PASS",
@@ -254,7 +254,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/cmp_a_b93.log",
-      "sha256": "cade213fcac5571ad86391703338025240c5cc43b5156690d19f2fb16318d708"
+      "sha256": "e509035d5d7e12a8704598391303b5a4534e8df528c85918fc4187da399e211d"
     },
     "cmp_a_b186": {
       "status": "PASS",
@@ -277,7 +277,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/cmp_a_b186.log",
-      "sha256": "1c8d251b5c0fa9610d9d5216bf8086fb3da9aa42425ffaa5866635cb0b59599e"
+      "sha256": "c07b24605b57df8a8af39d4a5058cacdd0ab00a543bc0ffd7bda1d7e27138c5f"
     },
     "cmp_b_b0": {
       "status": "PASS",
@@ -300,7 +300,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/cmp_b_b0.log",
-      "sha256": "ab101d070f7f5b8e6a139dfc6909e1338f30cf93fa609537d544c30c1791d109"
+      "sha256": "b9fee7ac892c3ca9f85ccc6cec8528909edd823aacc058a31045e49c8af18ef1"
     },
     "cmp_b_b93": {
       "status": "PASS",
@@ -323,7 +323,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/cmp_b_b93.log",
-      "sha256": "c8c0750faf961fb615e34d951369fb92bb5eb665d59e6a00524b6e989c3e47fe"
+      "sha256": "3f258c32f8f4b929eb42b024414749e4ba03432a8968af49dfc3933bd3c7e032"
     },
     "cmp_b_b186": {
       "status": "PASS",
@@ -346,7 +346,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/cmp_b_b186.log",
-      "sha256": "49aade76289029e67a01dd9361c5475b354994f0b01c33099e8776688e2b74a5"
+      "sha256": "88b8863ba1778b6ff563b4271969b1c45330bf26fba40737ef656dddd2441b22"
     },
     "core_pc_b3": {
       "status": "PASS",
@@ -366,13 +366,13 @@
       "kind": "core",
       "sim_exit": 0,
       "log": "cases/core_pc_b3.log",
-      "sha256": "5c5d44dc51e05cd934c45202ef4deb10e6fc4b90d93690aeacf101b007e3ffe9"
+      "sha256": "0f7ea69ad91203255a49dfb518d65aa7a1c4dfd212838f0431d20ef3239674f7"
     },
     "selftest": {
       "status": "PASS",
       "reason": "請求後 2 cycle 出現 1-cycle 脈衝，st_ok=1，SoC 測試通過",
       "measured": {
-        "tb_cycles": 3691,
+        "tb_cycles": 3694,
         "request": 600,
         "rises": [
           602
@@ -390,7 +390,7 @@
       "kind": "selftest",
       "sim_exit": 0,
       "log": "cases/selftest.log",
-      "sha256": "ccc357e90d82615798e45ae436f173d91a0c02d1fac59c8886031a52c2551399"
+      "sha256": "1b8ad27683089c5b87d3dc615fa91bb5025a3ff4c58618fb0cde23336fbfc410"
     },
     "rst_a": {
       "status": "PASS",
@@ -406,7 +406,7 @@
       "kind": "rst",
       "sim_exit": 0,
       "log": "cases/rst_a.log",
-      "sha256": "600305e73b5c67fb2d2182202847d678bdbb24351cfdb0a5a56bc1e9bea01635"
+      "sha256": "1cbe79fc55e85d9c83ce6a3769098f03f7f45c659062f32efcb5424e82126c40"
     },
     "rst_b": {
       "status": "PASS",
@@ -422,7 +422,7 @@
       "kind": "rst",
       "sim_exit": 0,
       "log": "cases/rst_b.log",
-      "sha256": "2692e26f4ceef7feb9cb0ac041ccb90c584aa1d159c148aa1649407b2c3e69a0"
+      "sha256": "b4b684240d84e72d4bac9298013873ee7a88d74c4e6d6c7b06b9dd162da8aeba"
     },
     "rst_ab": {
       "status": "PASS",
@@ -438,13 +438,13 @@
       "kind": "rst",
       "sim_exit": 0,
       "log": "cases/rst_ab.log",
-      "sha256": "5b7413ede41f95912a18645027a431b06ba4adbbed279008529a12ae0f0b7c65"
+      "sha256": "5db15423ca182af65b6ba96d80255b2a8e153a1786cf0a6544312ab0b3e30d83"
     },
     "single_core": {
       "status": "PASS",
-      "reason": "無告警、SoC 測試通過（3691 cycles）",
+      "reason": "無告警、SoC 測試通過（3694 cycles）",
       "measured": {
-        "tb_cycles": 3691,
+        "tb_cycles": 3694,
         "alarm_rises": 0,
         "cmp_en": []
       },
@@ -455,7 +455,7 @@
       "kind": "single",
       "sim_exit": 0,
       "log": "cases/single_core.log",
-      "sha256": "45db90142dd0bb7ffb9e9cb1c7077ad75a9b1148b6d4c28b4645b9f36258358c"
+      "sha256": "2853032410361774e59dbb7b6f8c8bd9a0b213e9d28535c3a31033d5152ad902"
     }
   },
   "controls": {
@@ -477,7 +477,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/ctl_no_alarm.log",
-      "sha256": "1a86b36c3d1db05a61c13d53e0d88bd07e9e95c284e0f0c99cf216caf20b3dac",
+      "sha256": "d18af70e8f1d71e5d4571f57fb80adcc2dd8caf9ce5d31e1e44fb63210766caa",
       "expected": "FAIL",
       "control_ok": true
     },
@@ -496,7 +496,7 @@
       "kind": "cmp",
       "sim_exit": 0,
       "log": "cases/ctl_no_hit.log",
-      "sha256": "6ba8e263e5c9eee7e96a2a542a5819b50446aae828d617f3beac8a17801fe1c5",
+      "sha256": "9e89b16b646c61ef79c3aabead13420ce35b4d02ee72a2ebdb46f190c1f95728",
       "expected": "BLOCKED",
       "control_ok": true
     }
