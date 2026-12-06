@@ -54,7 +54,13 @@ module rv32i_dcls #(
   parameter integer ZICSR = 0,
   parameter integer M_EXT = 0,
   parameter integer C_EXT = 0,
-  parameter integer DELAY    = 2               // N: shadow lag in cycles (>= 1)
+  parameter integer DELAY    = 2,              // N: shadow lag in cycles (>= 1)
+  parameter integer MISALIGN = 0,
+  parameter integer FAST_IRQ = 0,
+  parameter integer RNMI = 0,
+  parameter [31:0] RNMI_VEC = 32'h8000_0100,
+  parameter [31:0] RNMI_EXC_VEC = 32'h8000_0180,
+  parameter integer DEBUG_STD = 0
 ) (
   input  wire        clk,
   input  wire        rst_n,
@@ -113,14 +119,19 @@ module rv32i_dcls #(
 `ifdef RV32_RVFI
 `include "rvfi_ports.svh"
 `endif
+  , input wire [14:0] irq_fast_i,
+    input wire        irq_nm_i
 );
   localparam integer OW = 187;
   localparam integer IW = 129;
 
   // ---------------------------------------------------------------- main core
-  rv32i #(.RESET_PC(RESET_PC), .ZICSR(ZICSR), .M_EXT(M_EXT), .C_EXT(C_EXT)) u_main (
+  rv32i #(.RESET_PC(RESET_PC), .ZICSR(ZICSR), .M_EXT(M_EXT), .C_EXT(C_EXT), .MISALIGN(MISALIGN),
+            .FAST_IRQ(FAST_IRQ), .RNMI(RNMI), .RNMI_VEC(RNMI_VEC),
+            .RNMI_EXC_VEC(RNMI_EXC_VEC), .DEBUG_STD(DEBUG_STD)) u_main (
     .clk(clk), .rst_n(rst_n),
     .irq_m_soft_i(irq_m_soft_i), .irq_m_timer_i(irq_m_timer_i), .irq_m_ext_i(irq_m_ext_i),
+    .irq_fast_i(irq_fast_i), .irq_nm_i(irq_nm_i),
     .i_araddr(i_araddr), .i_arprot(i_arprot), .i_arvalid(i_arvalid), .i_arready(i_arready),
     .i_rdata(i_rdata), .i_rresp(i_rresp), .i_rvalid(i_rvalid), .i_rready(i_rready),
     .d_araddr(d_araddr), .d_arprot(d_arprot), .d_arvalid(d_arvalid), .d_arready(d_arready),
@@ -179,9 +190,9 @@ module rv32i_dcls #(
     s_d_awready, s_d_wready, s_d_bresp, s_d_bvalid,
     s_halt_req, s_resume, s_acc_en, s_acc_wr, s_acc_regno, s_acc_wdata} = s_in;
 
-  wire [2:0] s_irq;
-  dcls_delay #(.W(3), .N(DELAY)) u_dly_irq (.clk(clk), .rst_ni(rst_n),
-    .d_i({irq_m_ext_i, irq_m_timer_i, irq_m_soft_i}), .q_o(s_irq));
+  wire [18:0] s_irq;
+  dcls_delay #(.W(19), .N(DELAY)) u_dly_irq (.clk(clk), .rst_ni(rst_n),
+    .d_i({irq_nm_i, irq_fast_i, irq_m_ext_i, irq_m_timer_i, irq_m_soft_i}), .q_o(s_irq));
 
   // ---------------------------------------------------------------- shadow core
   wire [31:0] s_i_araddr, s_d_araddr, s_d_awaddr, s_d_wdata, s_acc_rdata;
@@ -208,9 +219,12 @@ module rv32i_dcls #(
   wire [31:0] s_i_rdata_c = s_i_rdata;
 `endif
 
-  rv32i #(.RESET_PC(RESET_PC), .ZICSR(ZICSR), .M_EXT(M_EXT), .C_EXT(C_EXT)) u_shadow (
+  rv32i #(.RESET_PC(RESET_PC), .ZICSR(ZICSR), .M_EXT(M_EXT), .C_EXT(C_EXT), .MISALIGN(MISALIGN),
+            .FAST_IRQ(FAST_IRQ), .RNMI(RNMI), .RNMI_VEC(RNMI_VEC),
+            .RNMI_EXC_VEC(RNMI_EXC_VEC), .DEBUG_STD(DEBUG_STD)) u_shadow (
     .clk(clk), .rst_n(s_rst_n),
     .irq_m_soft_i(s_irq[0]), .irq_m_timer_i(s_irq[1]), .irq_m_ext_i(s_irq[2]),
+    .irq_fast_i(s_irq[17:3]), .irq_nm_i(s_irq[18]),
     .i_araddr(s_i_araddr), .i_arprot(s_i_arprot), .i_arvalid(s_i_arvalid), .i_arready(s_i_arready),
     .i_rdata(s_i_rdata_c), .i_rresp(s_i_rresp), .i_rvalid(s_i_rvalid), .i_rready(s_i_rready),
     .d_araddr(s_d_araddr), .d_arprot(s_d_arprot), .d_arvalid(s_d_arvalid), .d_arready(s_d_arready),
@@ -246,9 +260,8 @@ module rv32i_dcls #(
   wire [OW-1:0] m_dly;
   dcls_delay #(.W(OW), .N(DELAY)) u_dly_out (.clk(clk), .rst_ni(rst_n), .d_i(m_out), .q_o(m_dly));
 
-  /* verilator lint_off UNUSEDSIGNAL */
   wire [7:0] err_cnt;   // mismatch-cycle counter: observable in simulation, not a port
-  /* verilator lint_on UNUSEDSIGNAL */
+  wire unused_err_cnt = &{1'b0, err_cnt};
   localparam integer PEND_LIM = DELAY + 64;   // a request waits at most DELAY + 64 cycles
   generate
     if (DELAY < 1 || DELAY > 191) begin : g_DELAY_must_be_1_to_191

@@ -16,14 +16,18 @@ def main():
     variants = parser.add_mutually_exclusive_group()
     variants.add_argument('--fpga', action='store_true', help='build and test the PYNQ-Z2 ROM')
     variants.add_argument('--reference', action='store_true', help='build or model-test the Xilinx IP interoperability ROM')
+    variants.add_argument('--irq', action='store_true',
+                          help='fast interrupt / Smrnmi NMI directed test (dv/soc/fw/irq_nmi.S, tb_m0_irq)')
     parser.add_argument('--dcls', action='store_true',
                         help='dual-core lockstep CPU (M0_DCLS); with --fpga also the DCLS_FI hook and DCLS firmware phase')
     args = parser.parse_args()
     if args.dcls and args.reference:
         parser.error('--dcls is not supported with --reference')
     build = Path('build/fpga/reference' if args.reference else 'build/fpga' if args.fpga else 'build/soc')
+    if args.irq:
+        build = Path('build/soc_irq')
     if args.dcls:
-        build = Path('build/dcls') / ('fpga' if args.fpga else 'soc')
+        build = Path('build/dcls') / ('fpga' if args.fpga else 'soc_irq' if args.irq else 'soc')
     output = ROOT / build
     output.mkdir(parents=True, exist_ok=True)
     summary = output / ('rom-summary.json' if args.rom_only else 'summary.json')
@@ -57,7 +61,8 @@ def main():
             vdefs = []
             if args.dcls:
                 vdefs = ['+define+M0_DCLS'] + (['+define+DCLS_FI'] if args.fpga else [])
-            firmware = 'fpga/reference_fw.S' if args.reference else 'dv/soc/fw/boot.S'
+            firmware = ('fpga/reference_fw.S' if args.reference else
+                        'dv/soc/fw/irq_nmi.S' if args.irq else 'dv/soc/fw/boot.S')
             run('boot-rom-compile', ['riscv64-unknown-elf-gcc', '-march=rv32imc_zicsr',
                 '-mabi=ilp32', '-nostdlib', '-Wl,--no-relax', '-T', 'dv/soc/fw/link.ld',
                 *defines, firmware, '-o', elf])
@@ -72,20 +77,25 @@ def main():
                      '  always @* begin', '    case (word_addr)']
             for offset in range(0, len(data), 4):
                 value = int.from_bytes(data[offset:offset + 4], 'little')
-                lines.append(f"      14'd{offset // 4}: word_data = 32'h{value:08x};")
+                if value:  # 零字由 default 提供（RNMI 向量在 ROM 末端，中間的空隙不展開）
+                    lines.append(f"      14'd{offset // 4}: word_data = 32'h{value:08x};")
             lines.extend(["      default: word_data = 32'h00000000;", '    endcase', '  end', 'endmodule'])
             rom_path = output / 'generated/m0_boot_image.v'
             rom_path.parent.mkdir(parents=True, exist_ok=True)
             rom_path.write_text('\n'.join(lines) + '\n')
             if not args.rom_only:
-                if args.fpga or args.reference or args.dcls:
+                if args.fpga or args.reference or args.dcls or args.irq:
                     sources = [
                         line for line in (ROOT / 'dv/soc/files.f').read_text().splitlines()
                         if line != 'build/soc/generated/m0_boot_image.v'
                     ]
                     filelist = build / 'files.f'
                     (ROOT / filelist).write_text('\n'.join([*sources, str(rom_path.relative_to(ROOT))]) + '\n')
-                    if args.dcls and not args.fpga:
+                    if args.irq:
+                        top = 'tb_m0_irq'
+                        bench = ['-f', filelist, 'dv/soc/tb_m0_irq.sv']
+                        pass_marker = 'PASS IRQ/NMI directed'
+                    elif args.dcls and not args.fpga:
                         top = 'tb_m0'
                         bench = ['-f', filelist, 'dv/soc/tb_m0.sv',
                                  'dv/soc/tb_m0_bridge.sv', 'dv/soc/tb_m0_xbar.sv']
@@ -106,7 +116,8 @@ def main():
                              'dv/soc/tb_m0_bridge.sv', 'dv/soc/tb_m0_xbar.sv']
                     pass_marker = 'PASS ROM boot'
                 run('verilator-build', ['verilator', '--binary', '--timing', '-Wall', '-Wno-fatal',
-                    '--top-module', top, '--Mdir', obj, '-j', '1', '-Idv/soc', *vdefs, *bench])
+                    '--top-module', top, '--Mdir', obj, '-j', '1', '-Idv/soc', *vdefs,
+                    'dv/soc/lint_waiver.vlt', *bench])
                 run('cold-boot-integration', [obj / f'V{top}'], timeout=60)
                 log.flush()
                 checks = [line for line in log_path.read_text().splitlines()
@@ -120,7 +131,7 @@ def main():
             status, detail = 'FAIL', str(error)
     result = dict(status=status, top='magpie_m0_top',
                   config='RV32IMC_S (1,1,1)' + (' DCLS DELAY=2' if args.dcls else ''),
-                  scope='rom-only' if args.rom_only else 'rtl-trial',
+                  scope='rom-only' if args.rom_only else 'irq-nmi-directed' if args.irq else 'rtl-trial',
                   steps=steps, checks=checks, detail=detail)
     if args.fpga or args.reference:
         result['board'] = 'pynq_z2'

@@ -1,0 +1,37 @@
+{
+ "component": "debug",
+ "description": "RISC-V Debug Module (0.13.2, single hart, abstract register access, no program buffer, 32-bit SBA) and JTAG DTM, copied unmodified from Magpie_M1A",
+ "source_repo": "Magpie_M1A (sibling repository)",
+ "source_commit": "fd07abf20db8460e998e22ea541eeaee449d6de5",
+ "copied_on": "2026-12-05",
+ "method": "git -C Magpie_M1A show fd07abf:<path> > <dest> (M1A work tree not touched)",
+ "dependencies": "dtm.v instantiates dm.v; dm.v instantiates nothing",
+ "files": [
+  {
+   "dest": "dm.v",
+   "source_path": "rtl/soc/dm.v",
+   "sha256": "99d64937c78ce7ceafa73d6b8e9eb24c7b92b857fd1113a649fdec32eb2e50e8"
+  },
+  {
+   "dest": "dtm.v",
+   "source_path": "rtl/soc/dtm.v",
+   "sha256": "1300ca6ad21f3371d5ca09e498bb53f769da31d7d9198b30bfca216387877136"
+  }
+ ],
+ "local_files": [
+  {
+   "file": "rv_debug_dtm.v",
+   "note": "first-party wrapper (this repo): instantiates dtm with AUTH=0 and ties off the auth/counter ports; dm.v/dtm.v stay byte-identical to the source"
+  }
+ ],
+ "m0_copy": {
+  "from": "RV32/RV32IMC_S tmp/m0i/src/debug (common/debug of snapshot x4-mid-20261205_222634)",
+  "copied_on": "2026-12-05",
+  "note": "dm.v, dtm.v, rv_debug_dtm.v byte-identical to the frozen copy (no SPDX header added)",
+  "sha256": {
+   "dm.v": "99d64937c78ce7ceafa73d6b8e9eb24c7b92b857fd1113a649fdec32eb2e50e8",
+   "dtm.v": "1300ca6ad21f3371d5ca09e498bb53f769da31d7d9198b30bfca216387877136",
+   "rv_debug_dtm.v": "c6d2fe71fe0e2bdfe59c65d223a08eb8e48b83f4989a50ef5a83182b7235eacd"
+  }
+ }
+}

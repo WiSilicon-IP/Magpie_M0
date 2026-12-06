@@ -23,7 +23,8 @@ module tb_fpga_ps;
     .s_axi_araddr(araddr), .s_axi_arvalid(arvalid), .s_axi_arready(arready),
     .s_axi_rdata(rdata), .s_axi_rresp(rresp), .s_axi_rvalid(rvalid), .s_axi_rready(rready),
     .uart_rx_pad(1'b1), .uart_tx(uart_tx), .led(led), .pass_led(pass_led), .fail_led(fail_led),
-    .dcls_err(dcls_err), .soc_held(soc_held));
+    .dcls_err(dcls_err), .soc_held(soc_held),
+    .jtag_tck(1'b0), .jtag_tms(1'b1), .jtag_tdi(1'b0), .jtag_tdo(), .nmi_pad(1'b0));
 
   task automatic axi_write(input logic [7:0] a, input logic [31:0] d);
     @(negedge clk); awaddr = a; wdata = d; awvalid = 1; wvalid = 1; bready = 1;

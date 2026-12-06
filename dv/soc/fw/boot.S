@@ -3,6 +3,8 @@
 _start:
   la t0, trap
   csrw mtvec, t0
+  # Smrnmi：reset 後 mnstatus.NMIE=0，此時所有中斷被遮罩、例外導向 RNMI_EXC_VEC；trap 設定完成後開啟
+  csrsi 0x744, 8          # mnstatus.NMIE = 1
   li sp, 0x8000fff0
   li s8, 0
 
@@ -475,3 +477,24 @@ sram_work:
   ret
 sram_work_end:
 .option pop
+
+# Smrnmi 向量（link.ld 放在 Boot ROM 最後 256 B）。本測試不觸發 NMI：
+#   RNMI（0xFF00）：保存 t0／t1 後把 SRAM 0x8000_FFF4 的 RNMI 計數加 1，mnret 回到 mnepc（最小版本：記錄後返回）
+#   RNMI 例外（0xFF80）：NMIE=0 期間的例外不可回復，視為失敗
+.section .rnmi_vec,"ax",@progbits
+.option push
+.option norvc
+rnmi_entry:
+  csrw 0x740, t0          # mnscratch ← t0
+  csrw mscratch, t1
+  li t0, 0x8000fff4
+  lw t1, 0(t0)
+  addi t1, t1, 1
+  sw t1, 0(t0)
+  csrr t1, mscratch
+  csrr t0, 0x740
+  .4byte 0x70200073       # mnret
+.option pop
+.section .rnmi_exc_vec,"ax",@progbits
+rnmi_exc_entry:
+  j fail

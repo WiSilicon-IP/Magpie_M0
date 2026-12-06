@@ -10,10 +10,12 @@
   // Registered: rvfi_valid pulses for one cycle after the retiring cycle, or after
   // the trapping instruction enters HALT (rvfi_trap=rvfi_halt=1, reported once).
   // rs1/rs2 values are sampled before the same-edge rd write, so they are pre-state.
-  // mem_addr is word aligned; masks are byte lanes; data is masked to those lanes.
+  // MISALIGN=0: rvfi_mem_addr is word aligned and the masks select byte lanes.
+  // MISALIGN=1: rvfi_mem_addr is the original effective address, the masks
+  // start at bit 0, and the data is right aligned.
   wire fetch_err = (state_q == S_FETCH_R) && i_rvalid && (i_rresp != 2'b00);
   wire bus_err   = (rd_rsp && (d_rresp != 2'b00)) || (wr_rsp && (d_bresp != 2'b00));
-  wire trap_ev   = fetch_err || ex_trap || bus_err;
+  wire trap_ev   = (fetch_err || ex_trap || bus_err) && !sync_preempted;
   wire rv_fire   = retire_ev || trap_ev;
   wire rv_rs_ok  = !fetch_err;                  // ir_q not yet valid on fetch error
   wire rv_intr;                                 // ZICSR = 1 (see the end of this file)
@@ -22,23 +24,27 @@
   wire        uses_rs2 = is_branch || is_store || is_op;
   wire [31:0] rv_insn  = (state_q == S_FETCH_R) ? i_rdata :
                          (ir_c_q ? {16'd0, ir_raw16_q} : ir_q);
+  wire [1:0] rv_offset = (MISALIGN != 0) ? 2'd0 : maddr_q[1:0];
+  wire [3:0] rv_size_mask = (f3[1:0] == 2'b00) ? 4'b0001 :
+                            (f3[1:0] == 2'b01) ? 4'b0011 : 4'b1111;
   reg  [3:0]  rv_rmask;
   always @(*) begin
     if (!is_load)
       rv_rmask = 4'd0;
     else if (f3[1:0] == 2'b00)
-      rv_rmask = 4'b0001 << maddr_q[1:0];
+      rv_rmask = 4'b0001 << rv_offset;
     else if (f3[1:0] == 2'b01)
-      rv_rmask = 4'b0011 << maddr_q[1:0];
+      rv_rmask = 4'b0011 << rv_offset;
     else
       rv_rmask = 4'b1111;
   end
-  wire [3:0]  rv_wmask = is_store ? mwstrb_q : 4'd0;
-  wire [31:0] rv_wdata = mwdata_q & {{8{rv_wmask[3]}}, {8{rv_wmask[2]}},
+  wire [3:0]  rv_wmask = is_store ? ((MISALIGN != 0) ? rv_size_mask : mwstrb_q) : 4'd0;
+  wire [31:0] rv_wdata = ((MISALIGN != 0) ? rs2_val : mwdata_q) & {{8{rv_wmask[3]}}, {8{rv_wmask[2]}},
                                      {8{rv_wmask[1]}}, {8{rv_wmask[0]}}};
-  wire [31:0] rv_rdata = d_rdata  & {{8{rv_rmask[3]}}, {8{rv_rmask[2]}},
+  wire [31:0] rv_rdata = ((MISALIGN != 0) ? ld_raw : d_rdata) & {{8{rv_rmask[3]}}, {8{rv_rmask[2]}},
                                      {8{rv_rmask[1]}}, {8{rv_rmask[0]}}};
-  wire [31:0] rv_maddr = (is_load || is_store) ? {maddr_q[31:2], 2'b00} : 32'd0;
+  wire [31:0] rv_maddr = (is_load || is_store) ?
+                         ((MISALIGN != 0) ? maddr_q : {maddr_q[31:2], 2'b00}) : 32'd0;
 
   reg         rv_valid_q, rv_trap_q;
   reg  [63:0] rv_order_q;
@@ -187,6 +193,8 @@
           d_mepc_q     <= g_zicsr.zc_mepc;    d_mcause_q   <= g_zicsr.zc_mcause; d_mtval_q    <= g_zicsr.zc_mtval;
           d_mie_q      <= g_zicsr.zc_mie;     d_mip_q      <= g_zicsr.zc_mip;
           d_mcycle_q   <= g_zicsr.zc_mcycle;  d_minstret_q <= g_zicsr.zc_minstret;
+        end else if (sync_preempted) begin
+          intr_pend_q <= 1'b1;
         end
       end
       assign rv_intr = intr_q;

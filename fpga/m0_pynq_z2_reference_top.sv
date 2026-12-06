@@ -61,6 +61,7 @@ module m0_pynq_z2_reference_top (
     .clk(clk), .reset_n(reset_n), .uart_rx_i(reference_tx), .uart_tx_o(ja_uart_tx),
     .gpio_i(mailbox), .gpio_o(gpio_o), .gpio_oe(gpio_oe),
     .i2c_scl_i(scl), .i2c_sda_i(sda), .i2c_scl_pull(m0_scl_pull), .i2c_sda_pull(m0_sda_pull),
-    .dcls_err_o(), .dcls_st_ok_o(), .dcls_selftest_i(1'b0), .dcls_err_clr_i(1'b0), .dcls_fi_i(1'b0)
+    .dcls_err_o(), .dcls_st_ok_o(), .dcls_selftest_i(1'b0), .dcls_err_clr_i(1'b0), .dcls_fi_i(1'b0),
+    .tck_i(1'b0), .tms_i(1'b1), .tdi_i(1'b0), .tdo_o(), .nmi_i(1'b0)
   );
 endmodule

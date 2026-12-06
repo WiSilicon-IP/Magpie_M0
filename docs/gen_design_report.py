@@ -535,15 +535,36 @@ def badges(soc, wave, di, fi):
     return '\n'.join(out)
 
 
+def xsim_ref():
+    """Xilinx 原廠模型 XSim（make fpga-reference-trial）的結果：(ok, 文字)。"""
+    try:
+        txt = open(p('build', 'fpga', 'reference', 'sim', 'vivado.log'), errors='replace').read()
+    except OSError:
+        return None, '⚠️ XSim 原廠模型未執行'
+    if re.search(r'^PASS Xilinx AXI SmartConnect', txt, re.M):
+        return True, '✅ XSim 原廠模型通過'
+    return False, '❌ XSim 原廠模型未通過'
+
+
+def ps_sim_cfg(v):
+    """沒有實板紀錄時：overlay 路徑的 Verilator 模擬結果（make fpga-ps-sim），明確標示未上板。"""
+    try:
+        txt = open(p('build', 'fpga', 'ps_sim', v, 'sim.log'), errors='replace').read()
+    except OSError:
+        return '—'
+    m = re.search(r'^PASS FPGA PS overlay.*cycles=(\d+)', txt, re.M)
+    return ('🟡 模擬 PASS（%s cycles；本版未上板）' % '{:,}'.format(int(m.group(1)))) if m else '❌ 模擬未通過'
+
+
 def board_cfg(path, name):
     """組態表：某個 overlay 的實板結果。"""
     try:
         txt = open(path, errors='replace').read()
     except OSError:
-        return '—'
+        txt = ''
     rows = re.findall(r'^%s\s+#\d+\s+(\w+)\s+(\d+) cycles' % name, txt, re.M)
     if not rows:
-        return '—'
+        return ps_sim_cfg('dcls' if name.endswith('_dcls') else 'single')
     n = sum(r[0] == 'PASS' for r in rows)
     return '%s %d/%d PASS（%s cycles）' % ('✅' if n == len(rows) else '❌', n, len(rows),
                                          '/'.join('{:,}'.format(c) for c in sorted({int(r[1]) for r in rows})))
@@ -559,6 +580,65 @@ def ps_impl(k, mode):
     return {k + 'wns': ('+%s ns' % t[0]) if t else '—', k + 'whs': ('+%s ns' % t[1]) if t else '—',
             k + 'lut': uu('Slice LUTs'), k + 'reg': uu('Slice Registers'), k + 'bram': uu('Block RAM Tile'),
             k + 'dsp': uu('DSPs')}
+
+
+# ibex 以相同 DC 流程、相同製程庫與約束實測（2026-12-05）：lowRISC ibex v2.1.0（commit 38c07093），頂層 ibex_top。
+# small = 官方 small 組態（RV32IMC、3-cycle 乘法器）；secure = small 加 SecureIbex（lockstep、暫存器檔 ECC、dummy instruction 等）。
+# 只放數字；量測產物與 ibex 原始碼不在本 repo。鍵：dc／dcr = 正反器暫存器檔 2.0／10 ns，dcl／dcrl = latch 暫存器檔 2.0／10 ns。
+IBEX_28NM = {
+    'small':  {'dc': 28.45, 'dcr': 26.32, 'dcl': 23.58, 'dcrl': 22.05},
+    'secure': {'dc': 66.85, 'dcr': 62.73, 'dcl': 60.33, 'dcrl': 57.42},
+}
+
+
+def perf_fmt():
+    """README 用的效能與面積欄位。"""
+    pi = perf_info()
+    f = {}
+    for cfg, k in (('single', 's'), ('dcls', 'd')):
+        v = pi[cfg]
+        f['cm_' + k] = ('%.3f' % v['cm']) if v['cm'] else '—'
+        f['cpi_' + k] = ('%.2f' % v['cpi']) if v['cpi'] else '—'
+        for key in ('dc', 'dcr', 'dcl', 'dcrl'):
+            f['%s_%s' % (key, k)] = ('%.2f' % v[key]) if v[key] else '—'
+        f['kff_' + k] = '{:,}'.format(v['ff']) if v['ff'] else '—'
+    for name, d in IBEX_28NM.items():
+        for key, val in d.items():
+            f['ibex_%s_%s' % (name, key)] = '%.2f' % val
+    m = pi['meta']
+    cm = m['cm'] or {}
+    r = (cm.get('results') or {}).get('single', {})
+    f['cm_how'] = ('Verilator cycle-accurate，%d 次迭代，每次 %s cycles' % (r['iterations'], '{:,}'.format(r['cycles_per_iteration']))
+                   if r.get('status') == 'PASS' else '`make perf-coremark`')
+    dc = m['dc'] or {}
+    f['dc_how'] = ('Design Compiler %s · SVT · SS 0.81 V 125 °C · 2.0 ns · 除以 NAND2 D1（%.3f µm²）'
+                   % (dc.get('version', ''), dc['reference_area_um2']) if dc.get('reference_area_um2') else '`make perf-area-dc`')
+    return f
+
+
+def perf_info():
+    """效能與面積（perf/）：CoreMark/MHz、DC（商用 28 nm）kGE。缺檔的項目回傳 None。"""
+    def load(*parts):
+        try:
+            return json.load(open(p(*parts)))
+        except (OSError, ValueError):
+            return None
+    cm, dc, dcr = (load('build', 'perf', 'coremark.json'), load('build', 'perf', 'area', 'dc', 'area.json'),
+                   load('build', 'perf', 'area_relaxed', 'dc', 'area.json'))
+    dcl, dcrl = (load('build', 'perf', 'area', 'dc_latch', 'area.json'),
+                 load('build', 'perf', 'area_relaxed', 'dc_latch', 'area.json'))
+
+    def pick(j, top, key):
+        r = (j or {}).get('results', {}).get(top, {})
+        return r.get(key) if r.get('status') == 'PASS' else None
+    out = {}
+    for cfg, top in (('single', 'rv32i'), ('dcls', 'rv32i_dcls')):
+        out[cfg] = {'cm': pick(cm, cfg, 'coremark_per_mhz'), 'cpi': pick(cm, cfg, 'cpi'),
+                    'cyc': pick(cm, cfg, 'cycles_per_iteration'),
+                    'dc': pick(dc, top, 'kge'), 'dcr': pick(dcr, top, 'kge'), 'ff': pick(dc, top, 'flops'),
+                    'dcl': pick(dcl, top, 'kge'), 'dcrl': pick(dcrl, top, 'kge')}
+    out['meta'] = {'cm': cm, 'dc': dc, 'dcr': dcr}
+    return out
 
 
 def cfg_fusa(fi):
@@ -686,7 +766,7 @@ def main():
                                                '✅' if t_main and float(t_main[0]) >= 0 else '❌',
                                                ('+%s ns' % t_main[0]) if t_main else '—')),
         ('Xilinx IP 互通', 'SmartConnect/APB4 mailbox、AXI IIC → M0 I²C slave、UARTLite ↔ M0 UART',
-         '%s 可攜式模型 · <span class="warn">⚠️ XSim 原廠模型未執行（Tcl 啟動例外）</span>' % st(ref)),
+         '%s 可攜式模型 · <span class="%s">%s</span>' % (st(ref), {True: 'ok', False: 'bad', None: 'warn'}[xsim_ref()[0]], xsim_ref()[1])),
         ('流程波形', '26 個完整流程的真實 RTL 波形與自動檢查（wavekit）',
          '<span class="%s">%s</span> <b>%s</b> · <a href="waveform.html">waveform.html</a>'
          % ('ok' if wave_ok else 'bad', '✅' if wave_ok else '❌',
@@ -728,7 +808,7 @@ def main():
 <h1>Magpie_M0 — RISC-V SoC with Dual-Core Lockstep FuSa</h1>
 <p>一顆可合成的 <b>RISC-V RV32IMC_S</b> 處理器與其參考 SoC，並提供以<b>雙核 lockstep（DCLS）</b>為安全機制的功能安全選項
 （<code>M0_DCLS</code>；ISO 26262 工作產品與故障注入證據見 <code>fusa/</code>，屬工程證據、非認證）。SoC 為單 hart、單時脈、M-mode 的<b>多週期 CPU</b>
-（ZICSR / M / C 擴展），I／D 兩個 AXI-Lite 埠經 <b>2×5 AXI4 crossbar</b> 接到 Boot ROM、SRAM、<b>AXI→APB 橋</b>
+（ZICSR / M / C 擴展），I／D 兩個 AXI-Lite 埠與除錯 SBA 經 <b>3×5 AXI4 crossbar</b> 接到 Boot ROM、SRAM、<b>AXI→APB 橋</b>
 （UART / TIMER / GPIO）與 <b>CLINT / PLIC</b>。已在 Verilator 完成 SoC 冷啟動整合與 26 個流程的波形驗證，
 並以 Vivado 2025.1 產出 <b>PYNQ-Z2 50 MHz</b> bitstream（時序收斂）。</p>
 <blockquote><p>A synthesizable <b>RISC-V RV32IMC</b> SoC (multi-cycle core, AXI4 crossbar, APB UART/TIMER/GPIO, CLINT/PLIC)
@@ -840,7 +920,8 @@ build/                 產物（不納入版控）</code></pre>
 <li>結果來自 Verilator directed RTL 模擬；交叉開關競爭與 APB 等待由獨立主端／從端模型產生，整合測試走實際 CPU 與周邊。</li>
 <li>7 個 APB IP 通過展開檢查；SPI、I²C、CAN、WDT 的 CPU 整合、隨機化協定回歸、架構 lockstep 與形式驗證不在本次結果內。</li>
 <li>DCLS：功能驗證與故障注入（模擬與 FPGA ROM 模擬）已完成；ISO 26262 的 SPFM/LFM 量化、共因故障（時脈、重置、匯流排）分析不在本次結果內。</li>
-<li>Xilinx 原廠模型的 XSim 執行尚未完成；PYNQ-Z2 實板以 PYNQ overlay 執行板用韌體（見里程碑）。</li>
+<li>PYNQ-Z2 實板：v1.0.0 以 PYNQ overlay 執行板用韌體；v1.1.0 只以模擬驗證 overlay 路徑，未重新上板。</li>
+<li>除錯：Debug Module 沒有 program buffer 與硬體 trigger；OpenOCD <code>reset halt</code> 不支援（reset 期間的 haltreq 不保留），請用 <code>reset run</code> 後再 halt。</li>
 </ul>
 
 <h2>授權</h2>
@@ -937,12 +1018,14 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 
 ## 特色
 
-- **CPU**：RV32IMC_S（Zicsr / M / C），單 hart、M-mode，單級無管線的多週期 CPU；ALU 3、load／store 5、MUL 4、DIV 34 cycles
-- **互連**：I／D 兩個 AXI-Lite 埠 → 2×5 AXI4 crossbar；AXI→APB4 橋；未映射位址回 DECERR、ROM 寫入回 SLVERR
+- **CPU**：RV32IMC_S（Zicsr / M / C），單 hart、M-mode，單級無管線的多週期 CPU；ALU 3、load／store 5、MUL 4、DIV 34 cycles；加減法與移位共用運算器；硬體非對齊 load／store（跨字拆成兩筆存取）
+- **中斷與 NMI**：15 條 fast interrupt（`mie`／`mip` bit 16–30，SoC 接 [0] UART、[1] GPIO、[2] TIMER、[3] I²C），Smrnmi 1.0 可回復 NMI（`mnret`，外部 `nmi_i` 經 2-FF 同步）
+- **除錯**：RISC-V Debug 0.13.2，JTAG DTM + Debug Module（abstract 暫存器存取、system bus access），可用 OpenOCD／gdb；沒有 program buffer 與硬體 trigger
+- **互連**：CPU 的 I／D 兩個 AXI-Lite 埠與 Debug Module 的 system bus access → 3×5 AXI4 crossbar（SBA 可存取全部 slave）；AXI→APB4 橋；未映射位址回 DECERR、ROM 寫入回 SLVERR
 - **記憶體與週邊**：64 KiB Boot ROM、64 KiB SRAM、UART、TIMER、GPIO、CLINT、PLIC（另有 SPI / I²C / CAN / WDT IP）
 - **DCLS（`M0_DCLS`）**：shadow 晚 2 cycle、逐位元比對 187 個輸出、告警 latch 與清除、開機自測、reset 鏈交叉監控
 - **FuSa**：8 條硬體安全需求、6 條使用前提、DFMEA；HSR 屬性與追溯檢查、指定故障案例、對照組、可追溯證據
-- **FPGA**：PYNQ-Z2（xc7z020）50 MHz，單核與 DCLS 兩版 bitstream 皆時序收斂；以 PYNQ overlay 在實板執行板用韌體（PS 經 AXI 讀 SoC UART）
+- **FPGA**：PYNQ-Z2（xc7z020）50 MHz，單核與 DCLS 兩版 bitstream 皆時序收斂；PYNQ overlay（PS 經 AXI 讀 SoC UART）：v1.0.0 已在實板執行，v1.1.0 以 Verilator 模擬驗證同一路徑、未重新上板
 
 ## 組態
 
@@ -954,14 +1037,52 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 | SoC 測試（cycles） | {soc_cy} | {soc_cy}（與單核相同） |
 | FPGA LUT／FF／DSP | {lut_s}／{ff_s}／{dsp_s} | {lut_d}／{ff_d}／{dsp_d} |
 | 50 MHz Setup WNS | {wns} | {dwns} |
+| 效能（CoreMark/MHz） | {cm_s} | {cm_d} |
+| 面積 — 商用 28 nm，500 MHz（kGE） | {dc_s} | {dc_d} |
 | 故障注入 | — | {dcls_intro} |
 | FuSa 證據 | — | {fusa_cfg} |
-| PYNQ-Z2 實板 | {board_s} | {board_d} |
+| PYNQ-Z2 overlay | {board_s} | {board_d} |
 | 驗證狀態 | 🟢 Green | 🟢 Green（模擬、故障注入）· 🟡 Amber（SPFM／LFM 規劃中） |
 
-- SoC 測試為同一套 directed 冷啟動整合測試（Verilator）；目前沒有 CoreMark 等標準效能數據。
+- SoC 測試為同一套 directed 冷啟動整合測試（Verilator）。效能與面積的量測方法見[效能與面積](#效能與面積)。
 - FPGA 數字取自 Vivado 2025.1、xc7z020clg400-1 的實作報告。
 - 驗證狀態：🟢 主要驗證完成；🟡 部分完成，仍有規劃中項目；🔴 驗證很少。實際投產前請自行評估驗證完整度。
+
+## 效能與面積
+
+量測方法比照 [lowRISC ibex](https://github.com/lowrisc/ibex) README 的組態表：效能為 CoreMark/MHz，面積只算 CPU 核心
+（含暫存器檔，不含匯流排、記憶體、週邊），以 NAND2 等效閘數（kGE）表示。
+
+| 項目 | `rv32i`（單核） | `rv32i_dcls`（DCLS） | 方法 |
+|---|---:|---:|---|
+| 效能（CoreMark/MHz） | {cm_s} | {cm_d} | {cm_how} |
+| CPI（CoreMark 計時區間） | {cpi_s} | {cpi_d} | `mcycle` ÷ `minstret` |
+| 面積 — 商用 28 nm，500 MHz（kGE） | {dc_s} | {dc_d} | {dc_how} |
+| 面積 — 商用 28 nm，100 MHz（kGE） | {dcr_s} | {dcr_d} | 同上，時脈放寬到 10 ns（接近最小面積） |
+| 正反器數 | {kff_s} | {kff_d} | DC 合成後計數（2.0 ns） |
+
+**與 ibex 同基準的比較**：ibex 以**同一套 DC 流程、同一製程庫與約束**實測（lowRISC ibex v2.1.0，頂層 `ibex_top`）。
+ibex 預設使用 latch 暫存器檔，M0 的實際設計用正反器（帶 reset），所以兩種暫存器檔都量：M0 的 latch 版把暫存器檔換成只用於比對的
+latch 模型（[`perf/area/rv32_rfu_latch.v`](perf/area/rv32_rfu_latch.v)，結構同 ibex：寫入資料先打一拍、每個字一個 clock gate、
+latch 不 reset），其餘不變；這個模型不進 RTL，也不用於 FPGA 或 DCLS。ibex 的正反器版用其 `RegFile = RegFileFF`。
+
+| 項目（kGE，2.0 ns／10 ns） | M0 `rv32i` | ibex small | M0 `rv32i_dcls` | ibex small + SecureIbex |
+|---|---:|---:|---:|---:|
+| 正反器暫存器檔 | {dc_s}／{dcr_s} | {ibex_small_dc}／{ibex_small_dcr} | {dc_d}／{dcr_d} | {ibex_secure_dc}／{ibex_secure_dcr} |
+| latch 暫存器檔 | {dcl_s}／{dcrl_s} | {ibex_small_dcl}／{ibex_small_dcrl} | {dcl_d}／{dcrl_d} | {ibex_secure_dcl}／{ibex_secure_dcrl} |
+| 效能（CoreMark/MHz） | {cm_s} | 2.47 | {cm_d} | — |
+
+- ibex small 為 RV32IMC、3-cycle 乘法器，不含 PMP、icache。SecureIbex 除了 lockstep，還含暫存器檔 ECC、dummy instruction、
+  硬化 PC 等安全措施，與 M0 DCLS 的保護範圍不完全相同。ibex 的 CoreMark/MHz 取自其 README。
+
+- **效能**：CoreMark 取自 EEMBC 官方 repo，固定 commit，在執行時下載，不放進本 repo；編譯旗標與 ibex 相同
+  （`-O3 -falign-functions=16 -funroll-all-loops -finline-functions -falign-jumps=4`，`-march=rv32imc_zicsr`）。
+  程式放在零等待的 Boot ROM，資料放在 SRAM。2K performance run 的 CRC 全部正確。模擬無法滿足 CoreMark 要求的 ≥10 秒執行時間，
+  ibex 在模擬中也有同樣限制；數字是 cycle-accurate 的，和實際時脈無關。DCLS 的 main 直接驅動匯流排，所以效能與單核相同。
+- **面積**：Design Compiler `compile_ultra` 的合成結果，沒有經過 APR；I/O 各保留 30% 週期，製程庫與晶圓廠資料不在本 repo。
+- **對照 ibex**：同基準下，M0 單核比 ibex small 略大（M0 另含 Smrnmi 可回復 NMI、標準除錯 CSR、硬體非對齊存取），
+  M0 DCLS 與 ibex small + SecureIbex 相當；CoreMark/MHz 約為 ibex small 的 41%，因為 M0 是無管線的多週期 CPU
+  （取指與執行不重疊，CPI 3.63）。
 
 ## 驗證現況
 
@@ -969,10 +1090,12 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 |---|---|---|
 | RTL | CPU 與 7 個 APB IP 獨立展開檢查 | {ok_link} **{nlink}/{nlinks}** |
 | SoC | Verilator 冷啟動整合（ROM 開機、SRAM、UART TX/RX、GPIO、TIMER、CLINT、PLIC 優先權、IRQ 延遲、存取錯誤） | {ok_soc} **{soc_steps} 步驟** · {soc_cy} cycles |
+| 中斷／NMI | fast interrupt ×4、RNMI、RNMI 與同步例外同時發生（單核與 DCLS） | {ok_irq} {irq_detail} |
+| JTAG 除錯 | Verilator remote_bitbang + OpenOCD：IDCODE、halt／resume、抽象暫存器讀寫、SBA 讀寫 ROM／SRAM／APB、reset | {ok_jtag} {jtag_detail} |
 | FPGA ROM | 板用 ROM 模擬（50 MHz、UART console、5 次 RX loopback、LED、tohost） | {ok_fpga} {fpga_cy} cycles |
 | 波形 | {nw} 個完整流程的 RTL 波形與自動檢查（AXI/APB 交易、例外、中斷、UART frame） | {ok_wave} **{npw}/{nw}** |
 | Bitstream | Vivado 2025.1 · xc7z020clg400-1 · 50 MHz | {ok_bit} WNS {wns} · WHS {whs} |
-| 互通 | Xilinx SmartConnect/APB4、AXI IIC、UARTLite ↔ M0（可攜式模型） | {ok_ref} 模型通過 · ⚠️ XSim 原廠模型未執行 |
+| 互通 | Xilinx SmartConnect/APB4、AXI IIC、UARTLite ↔ M0（可攜式模型） | {ok_ref} 模型通過 · {xsim_txt} |
 | DCLS | 雙核 lockstep SoC：無故障基準、比較器自測、定向與隨機 SEU 故障注入、FPGA ROM 經 GPIO 觸發自測與注入 | {dcls} |
 | DCLS bitstream | Vivado · `M0_DCLS` + `DCLS_FI` · 50 MHz | {ok_dbit} WNS {dwns} · WHS {dwhs} |
 | FuSa（DCLS） | ISO 26262 工作產品（HSR、AoU、DFMEA）、HSR 屬性與追溯檢查、指定故障案例與對照組、可追溯證據 | {fusa} |{board_row}
@@ -986,8 +1109,8 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 | 板上自測 `m0_pynq_z2` | {wns} | {whs} | {lut} | {reg} | {bram} | {dsp} |
 | DCLS `m0_pynq_z2_dcls` | {dwns} | {dwhs} | {dlut} | {dreg} | {dbram} | {ddsp} |
 | Xilinx IP 互通 | {rwns} | {rwhs} | {rlut} | {rreg} | {rbram} | {rdsp} |
-| 實板 PYNQ overlay `m0_pynq_z2_ps` | {pwns} | {pwhs} | {plut} | {preg} | {pbram} | {pdsp} |
-| 實板 PYNQ overlay `m0_pynq_z2_ps_dcls` | {qwns} | {qwhs} | {qlut} | {qreg} | {qbram} | {qdsp} |
+| PYNQ overlay `m0_pynq_z2_ps` | {pwns} | {pwhs} | {plut} | {preg} | {pbram} | {pdsp} |
+| PYNQ overlay `m0_pynq_z2_ps_dcls` | {qwns} | {qwhs} | {qlut} | {qreg} | {qbram} | {qdsp} |
 
 PYNQ overlay 版含 Zynq PS7、SmartConnect 與 `m0_pynq_ctrl`（50 MHz 由 PS FCLK0 提供），所以資源比 PL-only 版多。
 
@@ -1028,6 +1151,10 @@ make fusa-verify fusa-check
 
 # 流程波形 → docs/waveform.html（需 Magpie_skill/wave，內部工具）
 make fpga-wave
+
+# 效能與面積（perf/，方法同 ibex）
+make perf-coremark                                         # CoreMark/MHz（Verilator）
+make perf-area-dc REF_CELL=<NAND2 D1 cell>                 # 需 Design Compiler 與 28 nm 製程庫設定
 
 # 由 build/ 與 fusa/evidence 重新產生 docs/design_report.html 與本 README
 make design-report
@@ -1124,6 +1251,7 @@ dv/
   soc/                 SoC testbench（含 DCLS 故障注入 tb_m0_dcls.svh）、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py、run_dcls.py
 fpga/                  板級頂層、Xilinx IP 互通設計、Vivado 建構、PYNQ 部署、wave/
 fusa/                  DCLS FuSa：HSR、AoU、DFMEA、故障模型、probe、verify.py、hsr_check.py、metrics.py、evidence/
+perf/                  效能與面積：CoreMark 移植層（coremark/）、tb_perf.sv、run_coremark.py、run_area.py（DC）
 docs/                  README.md（圖文摘要）· design_report.html · waveform.html/json · img/ · 指南
 ```
 
@@ -1143,15 +1271,19 @@ HDL 原始碼（`rtl/`、`fpga/`、`dv/` 的 `.v/.sv/.vh/.svh`）以 **Apache Li
         ok_soc=ok((soc or {}).get('status') == 'PASS'),
         soc_steps='%d/%d' % (sum(x['status'] == 'PASS' for x in steps), len(steps)),
         soc_cy='{:,}'.format(int(soc_cy.group(1))) if soc_cy else '—',
+        ok_irq=ok(all((load_json(p(*q)) or {}).get('status') == 'PASS' for q in (('build', 'soc_irq', 'summary.json'), ('build', 'dcls', 'soc_irq', 'summary.json')))),
+        irq_detail='單核與 DCLS 皆 PASS' if all((load_json(p(*q)) or {}).get('status') == 'PASS' for q in (('build', 'soc_irq', 'summary.json'), ('build', 'dcls', 'soc_irq', 'summary.json'))) else '—',
+        ok_jtag=ok((load_json(p('build', 'soc_jtag', 'summary.json')) or {}).get('status') == 'PASS'),
+        jtag_detail='**%s**' % ((load_json(p('build', 'soc_jtag', 'summary.json')) or {}).get('detail') or '—').split(' ')[0],
         ok_fpga=ok((fpga or {}).get('status') == 'PASS'),
         fpga_cy='{:,}'.format(int(fpga_cy.group(1))) if fpga_cy else '—',
         ok_wave=ok(nw and npw == nw), ok_bit=ok(t_main and float(t_main[0]) >= 0),
-        ok_ref=ok((ref or {}).get('status') == 'PASS'), lat=' / '.join(lat) or '—',
+        ok_ref=ok((ref or {}).get('status') == 'PASS'), xsim_txt=xsim_ref()[1], lat=' / '.join(lat) or '—',
         # 實板列只在實板日誌有 PASS 時顯示（README 不列未執行的實板項目）
         board_row=('\n| 🚩 實板 | PYNQ-Z2 PYNQ overlay：PS 經 AXI 放開 SoC、讀 UART console 與 PASS LED；DCLS 版另讀硬體告警與自測狀態；單核與 DCLS 各 3 次 | %s |'
                    % board_info(board_log)[1]) if board_passed(board_log) else '',
         dcls=di[1] if di else '未產生（`make dcls`）', dcls_md=di[2] if di else '',
-        fusa_intro=intro_fusa(fi), dcls_intro=intro_dcls(di), fusa_cfg=cfg_fusa(fi),
+        fusa_intro=intro_fusa(fi), dcls_intro=intro_dcls(di), fusa_cfg=cfg_fusa(fi), **perf_fmt(),
         board_s=board_cfg(board_log, 'm0_pynq_z2_ps'), board_d=board_cfg(board_log, 'm0_pynq_z2_ps_dcls'),
         **ps_impl('p', 'single'), **ps_impl('q', 'dcls'),
         badges=badges(soc, wave, di, fi),

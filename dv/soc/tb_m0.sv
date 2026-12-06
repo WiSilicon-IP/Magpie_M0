@@ -14,6 +14,9 @@ module tb_m0;
   wire [31:0] gpio_o, gpio_oe;
   wire bridge_done, xbar_done;
   wire dcls_err, dcls_st_ok;
+  /* verilator lint_off UNUSEDSIGNAL */
+  wire jtag_tdo;   // 本測試不使用 JTAG（見 dv/soc/run_jtag.py）
+  /* verilator lint_on UNUSEDSIGNAL */
   logic dcls_st_req = 0, dcls_clr = 0;
   bit tb_passed = 0;
   int cycles = 0;
@@ -37,7 +40,8 @@ module tb_m0;
     .gpio_i(32'h000000a5), .gpio_o(gpio_o), .gpio_oe(gpio_oe),
     .i2c_scl_i(1'b1), .i2c_sda_i(1'b1), .i2c_scl_pull(), .i2c_sda_pull(),
     .dcls_err_o(dcls_err), .dcls_st_ok_o(dcls_st_ok),
-    .dcls_selftest_i(dcls_st_req), .dcls_err_clr_i(dcls_clr), .dcls_fi_i(1'b0)
+    .dcls_selftest_i(dcls_st_req), .dcls_err_clr_i(dcls_clr), .dcls_fi_i(1'b0),
+    .tck_i(1'b0), .tms_i(1'b1), .tdi_i(1'b0), .tdo_o(jtag_tdo), .nmi_i(1'b0)
   );
 
   // 失敗處理：一般模式直接 $fatal；DCLS 故障注入模式交給 tb_m0_dcls.svh 判定是否已被 DCLS 偵測

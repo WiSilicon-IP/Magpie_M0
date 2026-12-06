@@ -3,3 +3,5 @@
 /.skill/out/
 __pycache__/
 /.claude/
+# Design Compiler 製程庫快取（含製程庫衍生資料，不可 commit）
+alib-*/

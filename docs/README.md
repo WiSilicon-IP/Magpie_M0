@@ -41,16 +41,17 @@ CPU 的 I／D 兩個 AXI-Lite 埠經 `axil2axi4` 轉成 AXI4，進入 2 master �
 
 | # | 項目 | 結果 |
 |---|---|---|
-| RTL | CPU 與 7 個 APB IP 獨立展開檢查 | ✅ **8/8** |
-| SoC | Verilator 冷啟動整合（ROM 開機、SRAM、UART TX/RX、GPIO、TIMER、CLINT、PLIC 優先權、IRQ 延遲、存取錯誤） | ✅ **5/5 步驟** · 3,691 cycles |
+| RTL | CPU 與 7 個 APB IP 獨立展開檢查 | ✅ **9/9** |
+| SoC | Verilator 冷啟動整合（ROM 開機、SRAM、UART TX/RX、GPIO、TIMER、CLINT、PLIC 優先權、IRQ 延遲、存取錯誤） | ✅ **5/5 步驟** · 3,694 cycles |
+| 中斷／NMI | fast interrupt ×4、RNMI、RNMI 與同步例外同時發生（單核與 DCLS） | ✅ 單核與 DCLS 皆 PASS |
+| JTAG 除錯 | Verilator remote_bitbang + OpenOCD：IDCODE、halt／resume、抽象暫存器讀寫、SBA 讀寫 ROM／SRAM／APB、reset | ✅ **21/21** |
 | FPGA ROM | 板用 ROM 模擬（50 MHz、UART console、5 次 RX loopback、LED、tohost） | ✅ 113,943 cycles |
 | 波形 | 26 個完整流程的 RTL 波形與自動檢查（AXI/APB 交易、例外、中斷、UART frame） | ✅ **26/26** |
-| Bitstream | Vivado 2025.1 · xc7z020clg400-1 · 50 MHz | ✅ WNS +0.610 ns · WHS +0.093 ns |
-| 互通 | Xilinx SmartConnect/APB4、AXI IIC、UARTLite ↔ M0（可攜式模型） | ✅ 模型通過 · ⚠️ XSim 原廠模型未執行 |
-| DCLS | 雙核 lockstep SoC：無故障基準、比較器自測、定向與隨機 SEU 故障注入、FPGA ROM 經 GPIO 觸發自測與注入 | ✅ 漏抓 **0**、誤報 **0**（700 次 SEU：偵測 388、遮蔽 238、潛伏 74） |
-| DCLS bitstream | Vivado · `M0_DCLS` + `DCLS_FI` · 50 MHz | ✅ WNS +0.409 ns · WHS +0.047 ns |
+| Bitstream | Vivado 2025.1 · xc7z020clg400-1 · 50 MHz | ✅ WNS +0.617 ns · WHS +0.058 ns |
+| 互通 | Xilinx SmartConnect/APB4、AXI IIC、UARTLite ↔ M0（可攜式模型） | ✅ 模型通過 · ✅ XSim 原廠模型通過 |
+| DCLS | 雙核 lockstep SoC：無故障基準、比較器自測、定向與隨機 SEU 故障注入、FPGA ROM 經 GPIO 觸發自測與注入 | ✅ 漏抓 **0**、誤報 **0**（700 次 SEU：偵測 382、遮蔽 243、潛伏 75） |
+| DCLS bitstream | Vivado · `M0_DCLS` + `DCLS_FI` · 50 MHz | ✅ WNS +0.379 ns · WHS +0.041 ns |
 | FuSa（DCLS） | ISO 26262 工作產品（HSR、AoU、DFMEA）、HSR 屬性與追溯檢查、指定故障案例與對照組、可追溯證據 | ✅ 已實作需求 **6/6** PASS · 對照組 2/2 · 證據 CURRENT |
-| 🚩 實板 | PYNQ-Z2 PYNQ overlay：PS 經 AXI 放開 SoC、讀 UART console 與 PASS LED；DCLS 版另讀硬體告警與自測狀態；單核與 DCLS 各 3 次 | ✅ **6/6** PASS · 單核 35,853 cycles，與 Verilator 相同 · DCLS 36,748 cycles，與 Verilator 相同 |
 
 <details><summary><b>FPGA 實作明細</b>（PYNQ-Z2 · 50 MHz，含 Xilinx IP 互通設計）</summary>
 
@@ -58,11 +59,11 @@ CPU 的 I／D 兩個 AXI-Lite 埠經 `axil2axi4` 轉成 AXI4，進入 2 master �
 
 | 設計 | Setup WNS | Hold WHS | Slice LUT | Register | BRAM Tile | DSP |
 |---|---:|---:|---:|---:|---:|---:|
-| 板上自測 `m0_pynq_z2` | +0.610 ns | +0.093 ns | 4834（9.09%） | 2766（2.60%） | 16（11.43%） | 2（0.91%） |
-| DCLS `m0_pynq_z2_dcls` | +0.409 ns | +0.047 ns | 8290（15.58%） | 4956（4.66%） | 16（11.43%） | 4（1.82%） |
-| Xilinx IP 互通 | +0.669 ns | +0.037 ns | 6173（11.60%） | 4045（3.80%） | 16（11.43%） | 2（0.91%） |
-| 實板 PYNQ overlay `m0_pynq_z2_ps` | +0.680 ns | +0.050 ns | 5831（10.96%） | 3490（3.28%） | 16（11.43%） | 2（0.91%） |
-| 實板 PYNQ overlay `m0_pynq_z2_ps_dcls` | +0.523 ns | +0.046 ns | 9224（17.34%） | 5680（5.34%） | 16（11.43%） | 4（1.82%） |
+| 板上自測 `m0_pynq_z2` | +0.617 ns | +0.058 ns | 6470（12.16%） | 3431（3.22%） | 16（11.43%） | 2（0.91%） |
+| DCLS `m0_pynq_z2_dcls` | +0.379 ns | +0.041 ns | 10457（19.66%） | 5958（5.60%） | 16（11.43%） | 4（1.82%） |
+| Xilinx IP 互通 | +0.813 ns | +0.063 ns | 7744（14.56%） | 4719（4.44%） | 16（11.43%） | 2（0.91%） |
+| PYNQ overlay `m0_pynq_z2_ps` | +0.251 ns | +0.030 ns | 7433（13.97%） | 4164（3.91%） | 16（11.43%） | 2（0.91%） |
+| PYNQ overlay `m0_pynq_z2_ps_dcls` | +0.121 ns | +0.017 ns | 11383（21.40%） | 6681（6.28%） | 16（11.43%） | 4（1.82%） |
 
 PYNQ overlay 版含 Zynq PS7、SmartConnect 與 `m0_pynq_ctrl`（50 MHz 由 PS FCLK0 提供），所以資源比 PL-only 版多。
 
@@ -78,14 +79,14 @@ PYNQ overlay 版含 Zynq PS7、SmartConnect 與 `m0_pynq_ctrl`（50 MHz 由 PS F
 
 | 步驟 | 結果 |
 |---|---|
-| 無故障基準 | PASS DCLS no-fault: dcls_err never asserted, main/shadow state equal=1 (cycles=3691)；cycles DCLS=3691、單核=3691 |
-| 比較器自測 | DCLS self-test: 8/8 one-cycle alarm pulses, st_ok=1, SoC test unaffected (cycles=3691) |
+| 無故障基準 | PASS DCLS no-fault: dcls_err never asserted, main/shadow state equal=1 (cycles=3694)；cycles DCLS=3694、單核=3694 |
+| 比較器自測 | DCLS self-test: 8/8 one-cycle alarm pulses, st_ok=1, SoC test unaffected (cycles=3694) |
 | 定向故障 | 6/6 符合預期 |
-| 隨機 SEU（種子 20261204） | 700 次 SEU：detected 388、masked 238、latent 74、silent 0、false_alarm 0、error 0；偵測延遲 min/median/max = 2 / 4 / 928 cycles |
-| FPGA ROM（GPIO 觸發） | FPGA DCLS: GPIO-driven self-test (1-cycle alarm, st_ok=1) and shadow fetch fault injection detected 7 cycles after trigger; firmware unaffected；FPGA ROM: 50 MHz UART console, five RX loopbacks, LED and tohost (cycles=362613) |
+| 隨機 SEU（種子 20261204） | 700 次 SEU：detected 382、masked 243、latent 75、silent 0、false_alarm 0、error 0；偵測延遲 min/median/max = 2 / 4 / 931 cycles |
+| FPGA ROM（GPIO 觸發） | FPGA DCLS: GPIO-driven self-test (1-cycle alarm, st_ok=1) and shadow fetch fault injection detected 7 cycles after trigger; firmware unaffected；FPGA ROM: 50 MHz UART console, five RX loopbacks, LED and tohost (cycles=362640) |
 
 - **判定**：偵測＝`dcls_err` 告警；遮蔽＝無告警、SoC 測試通過、main/shadow 狀態一致；潛伏＝無告警、測試通過，但 regfile/CSR 不一致（尚未傳到輸出）；**漏抓＝無告警但 SoC 功能失敗，必須為 0**。
-- 偵測延遲 min / median / max：2 / 4.0 / 928 cycles。延遲線（main→比較器）的暫態故障在告警後以 `dcls_err_clr_i` 清除，SoC 測試照常完成。
+- 偵測延遲 min / median / max：2 / 4.0 / 931 cycles。延遲線（main→比較器）的暫態故障在告警後以 `dcls_err_clr_i` 清除，SoC 測試照常完成。
 - FPGA：韌體經 GPIO（out[16] 自測、[18] 故障注入；in[16] 告警、[17] 自測 OK）觸發比較器自測與 shadow 取指位元翻轉（`DCLS_FI`，預設不編入），讀回告警後回報 `DCLS self-test OK, fault injection detected`。
 
 <details><summary>各暫存器注入結果</summary>
@@ -95,29 +96,29 @@ PYNQ overlay 版含 Zynq PS7、SmartConnect 與 `m0_pynq_ctrl`（50 MHz 由 PS F
 | main | pc_q | 25 | 22 | 3 | 0 |
 | main | ir_q | 25 | 6 | 19 | 0 |
 | main | state_q | 25 | 25 | 0 | 0 |
-| main | maddr_q | 25 | 25 | 0 | 0 |
+| main | maddr_q | 25 | 22 | 3 | 0 |
 | main | mwdata_q | 25 | 25 | 0 | 0 |
 | main | mwstrb_q | 25 | 25 | 0 | 0 |
-| main | regfile | 25 | 7 | 8 | 10 |
+| main | regfile | 25 | 8 | 7 | 10 |
 | main | mtvec | 25 | 25 | 0 | 0 |
-| main | mepc | 25 | 5 | 20 | 0 |
+| main | mepc | 25 | 6 | 19 | 0 |
 | main | mcause | 25 | 0 | 25 | 0 |
 | main | mscratch | 25 | 0 | 0 | 25 |
 | main | muldiv acc | 25 | 2 | 23 | 0 |
 | shadow | pc_q | 25 | 23 | 2 | 0 |
-| shadow | ir_q | 25 | 7 | 18 | 0 |
+| shadow | ir_q | 25 | 6 | 18 | 1 |
 | shadow | state_q | 25 | 25 | 0 | 0 |
-| shadow | maddr_q | 25 | 25 | 0 | 0 |
+| shadow | maddr_q | 25 | 22 | 3 | 0 |
 | shadow | mwdata_q | 25 | 25 | 0 | 0 |
 | shadow | mwstrb_q | 25 | 25 | 0 | 0 |
-| shadow | regfile | 25 | 5 | 7 | 13 |
+| shadow | regfile | 25 | 2 | 10 | 13 |
 | shadow | mtvec | 25 | 25 | 0 | 0 |
-| shadow | mepc | 25 | 5 | 20 | 0 |
+| shadow | mepc | 25 | 6 | 19 | 0 |
 | shadow | mcause | 25 | 0 | 24 | 1 |
 | shadow | mscratch | 25 | 0 | 0 | 25 |
 | shadow | muldiv acc | 25 | 2 | 23 | 0 |
 | dly_out | main→cmp | 50 | 50 | 0 | 0 |
-| dly_in | →shadow | 50 | 4 | 46 | 0 |
+| dly_in | →shadow | 50 | 5 | 45 | 0 |
 
 </details>
 

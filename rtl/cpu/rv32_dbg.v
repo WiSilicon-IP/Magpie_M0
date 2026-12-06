@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 WiSilicon. All rights reserved.
-module rv32_dbg #(parameter [31:0] RESET_PC = 32'h8000_0000, parameter integer C_EXT = 0, parameter [31:0] MISA_VAL = 32'h4000_0100) (
+module rv32_dbg #(parameter [31:0] RESET_PC = 32'h8000_0000, parameter integer C_EXT = 0, parameter [31:0] MISA_VAL = 32'h4000_0100, parameter integer DEBUG_STD = 0) (
   input wire clk,
   input wire rst_n,
+  input wire rnmi_pending_i,
   input wire dm_halt_req_i,
   input wire dm_resume_req_i,
   input wire dm_acc_en_i,
@@ -60,7 +61,8 @@ module rv32_dbg #(parameter [31:0] RESET_PC = 32'h8000_0000, parameter integer C
   assign acc_reg_base = acc_gpr || acc_dcsr || acc_dpc || acc_misa;
   assign acc_rd_ok = (in_debug || in_halt) && acc_reg;
   assign acc_wr = dm_acc_en_i && dm_acc_write_i && acc_wr_ok;
-  wire [31:0] dcsr_val  = {4'd4, 12'd0, dcsr_ebreakm_q, 6'd0, dcsr_cause_q, 3'd0,
+  wire [31:0] dcsr_val  = {4'd4, 12'd0, dcsr_ebreakm_q, 4'd0, (DEBUG_STD != 0), 1'b0,
+                           dcsr_cause_q, 2'd0, ((DEBUG_STD != 0) && rnmi_pending_i),
                            dcsr_step_q, 2'b11};
   always @(*) begin
     if (!acc_rd_ok)

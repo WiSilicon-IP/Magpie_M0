@@ -10,7 +10,13 @@ module m0_pynq_z2_top (
   output wire       ja_uart_tx,
   output wire [3:0] led,
   output wire       pass_led,
-  output wire       fail_led
+  output wire       fail_led,
+  // PMOD JB：JTAG 除錯（JB1 TCK、JB2 TMS、JB3 TDI、JB4 TDO）與外部 NMI（JB7）
+  input  wire       jb_tck,
+  input  wire       jb_tms,
+  input  wire       jb_tdi,
+  output wire       jb_tdo,
+  input  wire       jb_nmi
 );
   parameter CLK_DIV = 20;  // 1000 MHz VCO / 20 = 50 MHz (default)
 
@@ -30,7 +36,8 @@ module m0_pynq_z2_top (
     .i2c_scl_i(1'b1), .i2c_sda_i(1'b1), .i2c_scl_pull(), .i2c_sda_pull(),
     // DCLS 控制／狀態經 GPIO 交給韌體：out[16] 自測、[17] 清除、[18] 故障注入；in[16] 告警、[17] 自測 OK
     .dcls_err_o(dcls_err), .dcls_st_ok_o(dcls_st_ok),
-    .dcls_selftest_i(gpio_drv[16]), .dcls_err_clr_i(gpio_drv[17]), .dcls_fi_i(gpio_drv[18])
+    .dcls_selftest_i(gpio_drv[16]), .dcls_err_clr_i(gpio_drv[17]), .dcls_fi_i(gpio_drv[18]),
+    .tck_i(jb_tck), .tms_i(jb_tms), .tdi_i(jb_tdi), .tdo_o(jb_tdo), .nmi_i(jb_nmi)
   );
 
   assign led = gpio_o[3:0] & gpio_oe[3:0];

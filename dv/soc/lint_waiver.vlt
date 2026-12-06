@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// lint 豁免設定（Verilator 設定檔）：只針對「原檔不改」的匯入 IP，逐條限定檔案與訊息（M0 自有 RTL 不豁免）。
+`verilator_config
+// rtl/ip/debug/dm.v（Magpie_M1A fd07abf，byte-identical，見 rtl/ip/debug/MANIFEST.json）：
+//   !sberror_r 為 3 位元的邏輯反（等同 sberror_r == 0）；SBA 回應只看 bresp/rresp[1]（SLVERR/DECERR 皆為錯誤）
+lint_off -rule WIDTHTRUNC   -file "*rtl/ip/debug/dm.v" -match "*'sberror_r'*"
+lint_off -rule UNUSEDSIGNAL -file "*rtl/ip/debug/dm.v" -match "*'sba_bresp'*"
+lint_off -rule UNUSEDSIGNAL -file "*rtl/ip/debug/dm.v" -match "*'sba_rresp'*"
+// rtl/ip/bus/axi_xbar/rtl/axi_xbar.v（Magpie_M1A，僅換授權標頭）：NM=3（加入 SBA master）後 master index 為 2 位元，
+//   round-robin 與 W 通道索引的整數運算自動擴寬，功能正確
+lint_off -rule WIDTHEXPAND  -file "*rtl/ip/bus/axi_xbar/rtl/axi_xbar.v" -match "*'last' generates 2 bits*"
+lint_off -rule WIDTHEXPAND  -file "*rtl/ip/bus/axi_xbar/rtl/axi_xbar.v" -match "*'aw_g' generates 2 bits*"
+lint_off -rule WIDTHEXPAND  -file "*rtl/ip/bus/axi_xbar/rtl/axi_xbar.v" -match "*'bm' generates 2 bits*"
+lint_off -rule WIDTHEXPAND  -file "*rtl/ip/bus/axi_xbar/rtl/axi_xbar.v" -match "*'rm' generates 2 bits*"

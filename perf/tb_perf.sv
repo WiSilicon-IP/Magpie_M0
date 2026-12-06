@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 WiSilicon. All rights reserved.
+// 效能量測頂層：magpie_m0_top 從 Boot ROM 執行量測程式（perf/coremark），
+// 解碼 UART TX（BAUD 除數 0 = 每 bit 16 cycle）並輸出；看到 "M0PERF done" 結束。
+module tb_perf;
+  localparam int BIT = 16;
+  logic clk = 0, reset_n = 0;
+  wire tx;
+  wire [31:0] gpio_o, gpio_oe;
+  longint unsigned cycles = 0, max_cycles = 400_000_000;
+  string line = "";
+  magpie_m0_top dut (
+    .clk(clk), .reset_n(reset_n), .uart_rx_i(1'b1), .uart_tx_o(tx),
+    .gpio_i(32'd0), .gpio_o(gpio_o), .gpio_oe(gpio_oe),
+    .i2c_scl_i(1'b1), .i2c_sda_i(1'b1), .i2c_scl_pull(), .i2c_sda_pull(),
+    .dcls_err_o(), .dcls_st_ok_o(), .dcls_selftest_i(1'b0), .dcls_err_clr_i(1'b0), .dcls_fi_i(1'b0),
+    .tck_i(1'b0), .tms_i(1'b1), .tdi_i(1'b0), .tdo_o(), .nmi_i(1'b0));
+  always #10 clk = ~clk;
+  always @(posedge clk) begin
+    cycles <= cycles + 1;
+    if (cycles >= max_cycles) $fatal(1, "timeout after %0d cycles", cycles);
+  end
+  initial begin
+    void'($value$plusargs("max_cycles=%d", max_cycles));
+    repeat (5) @(posedge clk);
+    reset_n = 1;
+  end
+  // UART 接收：起始位元中央取樣
+  initial begin
+    logic [7:0] b;
+    forever begin
+      @(negedge tx);
+      repeat (BIT / 2) @(posedge clk);
+      if (tx) continue;
+      for (int i = 0; i < 8; i++) begin
+        repeat (BIT) @(posedge clk);
+        b[i] = tx;
+      end
+      repeat (BIT) @(posedge clk);
+      if (b == 8'h0a) begin
+        $display("%s", line);
+        if (line == "M0PERF done") begin
+          $display("M0PERF sim_cycles=%0d", cycles);
+          $finish;
+        end
+        line = "";
+      end else if (b != 8'h0d) begin
+        line = {line, string'(b)};
+      end
+    end
+  end
+endmodule

@@ -6,7 +6,6 @@
   <a href="docs/README.md"><img alt="waveforms: 26/26" src="https://img.shields.io/badge/waveforms-26%2F26-brightgreen"></a>
   <a href="#dcls雙核-lockstepsoc-驗證與故障注入"><img alt="DCLS SEU: 700 runs, 0 silent" src="https://img.shields.io/badge/DCLS%20SEU-700%20runs%2C%200%20silent-brightgreen"></a>
   <a href="fusa/README.md"><img alt="FuSa HSR: 6/6 PASS" src="https://img.shields.io/badge/FuSa%20HSR-6%2F6%20PASS-brightgreen"></a>
-  <a href="#驗證現況"><img alt="PYNQ-Z2 board: 6/6 PASS" src="https://img.shields.io/badge/PYNQ--Z2%20board-6%2F6%20PASS-brightgreen"></a>
   <a href="#組態"><img alt="FPGA: PYNQ-Z2 50 MHz" src="https://img.shields.io/badge/FPGA-PYNQ--Z2%2050%20MHz-6f42c1"></a>
   <a href="LICENSE"><img alt="license: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
@@ -23,12 +22,14 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 
 ## 特色
 
-- **CPU**：RV32IMC_S（Zicsr / M / C），單 hart、M-mode，單級無管線的多週期 CPU；ALU 3、load／store 5、MUL 4、DIV 34 cycles
-- **互連**：I／D 兩個 AXI-Lite 埠 → 2×5 AXI4 crossbar；AXI→APB4 橋；未映射位址回 DECERR、ROM 寫入回 SLVERR
+- **CPU**：RV32IMC_S（Zicsr / M / C），單 hart、M-mode，單級無管線的多週期 CPU；ALU 3、load／store 5、MUL 4、DIV 34 cycles；加減法與移位共用運算器；硬體非對齊 load／store（跨字拆成兩筆存取）
+- **中斷與 NMI**：15 條 fast interrupt（`mie`／`mip` bit 16–30，SoC 接 [0] UART、[1] GPIO、[2] TIMER、[3] I²C），Smrnmi 1.0 可回復 NMI（`mnret`，外部 `nmi_i` 經 2-FF 同步）
+- **除錯**：RISC-V Debug 0.13.2，JTAG DTM + Debug Module（abstract 暫存器存取、system bus access），可用 OpenOCD／gdb；沒有 program buffer 與硬體 trigger
+- **互連**：CPU 的 I／D 兩個 AXI-Lite 埠與 Debug Module 的 system bus access → 3×5 AXI4 crossbar（SBA 可存取全部 slave）；AXI→APB4 橋；未映射位址回 DECERR、ROM 寫入回 SLVERR
 - **記憶體與週邊**：64 KiB Boot ROM、64 KiB SRAM、UART、TIMER、GPIO、CLINT、PLIC（另有 SPI / I²C / CAN / WDT IP）
 - **DCLS（`M0_DCLS`）**：shadow 晚 2 cycle、逐位元比對 187 個輸出、告警 latch 與清除、開機自測、reset 鏈交叉監控
 - **FuSa**：8 條硬體安全需求、6 條使用前提、DFMEA；HSR 屬性與追溯檢查、指定故障案例、對照組、可追溯證據
-- **FPGA**：PYNQ-Z2（xc7z020）50 MHz，單核與 DCLS 兩版 bitstream 皆時序收斂；以 PYNQ overlay 在實板執行板用韌體（PS 經 AXI 讀 SoC UART）
+- **FPGA**：PYNQ-Z2（xc7z020）50 MHz，單核與 DCLS 兩版 bitstream 皆時序收斂；PYNQ overlay（PS 經 AXI 讀 SoC UART）：v1.0.0 已在實板執行，v1.1.0 以 Verilator 模擬驗證同一路徑、未重新上板
 
 ## 組態
 
@@ -37,32 +38,71 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 | CPU 模組 | `rv32i` | `rv32i_dcls`（2 × `rv32i`） |
 | 編譯開關 | （預設） | `M0_DCLS` |
 | 安全機制 | — | 187 位元比對、告警 latch／清除、開機自測、reset 鏈監控 |
-| SoC 測試（cycles） | 3,691 | 3,691（與單核相同） |
-| FPGA LUT／FF／DSP | 4,834／2,766／2 | 8,290／4,956／4 |
-| 50 MHz Setup WNS | +0.610 ns | +0.409 ns |
+| SoC 測試（cycles） | 3,694 | 3,694（與單核相同） |
+| FPGA LUT／FF／DSP | 6,470／3,431／2 | 10,457／5,958／4 |
+| 50 MHz Setup WNS | +0.617 ns | +0.379 ns |
+| 效能（CoreMark/MHz） | 1.011 | 1.011 |
+| 面積 — 商用 28 nm，500 MHz（kGE） | 30.53 | 67.12 |
 | 故障注入 | — | 700 次隨機 SEU 漏抓 0、誤報 0 |
 | FuSa 證據 | — | HSR 6/6 PASS · 對照組 2/2 · 證據 CURRENT · ASIL B（假設） |
-| PYNQ-Z2 實板 | ✅ 3/3 PASS（35,853 cycles） | ✅ 3/3 PASS（36,748 cycles） |
+| PYNQ-Z2 overlay | 🟡 模擬 PASS（35,858 cycles；本版未上板） | 🟡 模擬 PASS（36,753 cycles；本版未上板） |
 | 驗證狀態 | 🟢 Green | 🟢 Green（模擬、故障注入）· 🟡 Amber（SPFM／LFM 規劃中） |
 
-- SoC 測試為同一套 directed 冷啟動整合測試（Verilator）；目前沒有 CoreMark 等標準效能數據。
+- SoC 測試為同一套 directed 冷啟動整合測試（Verilator）。效能與面積的量測方法見[效能與面積](#效能與面積)。
 - FPGA 數字取自 Vivado 2025.1、xc7z020clg400-1 的實作報告。
 - 驗證狀態：🟢 主要驗證完成；🟡 部分完成，仍有規劃中項目；🔴 驗證很少。實際投產前請自行評估驗證完整度。
+
+## 效能與面積
+
+量測方法比照 [lowRISC ibex](https://github.com/lowrisc/ibex) README 的組態表：效能為 CoreMark/MHz，面積只算 CPU 核心
+（含暫存器檔，不含匯流排、記憶體、週邊），以 NAND2 等效閘數（kGE）表示。
+
+| 項目 | `rv32i`（單核） | `rv32i_dcls`（DCLS） | 方法 |
+|---|---:|---:|---|
+| 效能（CoreMark/MHz） | 1.011 | 1.011 | Verilator cycle-accurate，10 次迭代，每次 988,977 cycles |
+| CPI（CoreMark 計時區間） | 3.63 | 3.63 | `mcycle` ÷ `minstret` |
+| 面積 — 商用 28 nm，500 MHz（kGE） | 30.53 | 67.12 | Design Compiler X-2025.06-SP3 · SVT · SS 0.81 V 125 °C · 2.0 ns · 除以 NAND2 D1（0.378 µm²） |
+| 面積 — 商用 28 nm，100 MHz（kGE） | 27.54 | 61.10 | 同上，時脈放寬到 10 ns（接近最小面積） |
+| 正反器數 | 1,724 | 4,232 | DC 合成後計數（2.0 ns） |
+
+**與 ibex 同基準的比較**：ibex 以**同一套 DC 流程、同一製程庫與約束**實測（lowRISC ibex v2.1.0，頂層 `ibex_top`）。
+ibex 預設使用 latch 暫存器檔，M0 的實際設計用正反器（帶 reset），所以兩種暫存器檔都量：M0 的 latch 版把暫存器檔換成只用於比對的
+latch 模型（[`perf/area/rv32_rfu_latch.v`](perf/area/rv32_rfu_latch.v)，結構同 ibex：寫入資料先打一拍、每個字一個 clock gate、
+latch 不 reset），其餘不變；這個模型不進 RTL，也不用於 FPGA 或 DCLS。ibex 的正反器版用其 `RegFile = RegFileFF`。
+
+| 項目（kGE，2.0 ns／10 ns） | M0 `rv32i` | ibex small | M0 `rv32i_dcls` | ibex small + SecureIbex |
+|---|---:|---:|---:|---:|
+| 正反器暫存器檔 | 30.53／27.54 | 28.45／26.32 | 67.12／61.10 | 66.85／62.73 |
+| latch 暫存器檔 | 25.50／23.20 | 23.58／22.05 | 57.17／52.44 | 60.33／57.42 |
+| 效能（CoreMark/MHz） | 1.011 | 2.47 | 1.011 | — |
+
+- ibex small 為 RV32IMC、3-cycle 乘法器，不含 PMP、icache。SecureIbex 除了 lockstep，還含暫存器檔 ECC、dummy instruction、
+  硬化 PC 等安全措施，與 M0 DCLS 的保護範圍不完全相同。ibex 的 CoreMark/MHz 取自其 README。
+
+- **效能**：CoreMark 取自 EEMBC 官方 repo，固定 commit，在執行時下載，不放進本 repo；編譯旗標與 ibex 相同
+  （`-O3 -falign-functions=16 -funroll-all-loops -finline-functions -falign-jumps=4`，`-march=rv32imc_zicsr`）。
+  程式放在零等待的 Boot ROM，資料放在 SRAM。2K performance run 的 CRC 全部正確。模擬無法滿足 CoreMark 要求的 ≥10 秒執行時間，
+  ibex 在模擬中也有同樣限制；數字是 cycle-accurate 的，和實際時脈無關。DCLS 的 main 直接驅動匯流排，所以效能與單核相同。
+- **面積**：Design Compiler `compile_ultra` 的合成結果，沒有經過 APR；I/O 各保留 30% 週期，製程庫與晶圓廠資料不在本 repo。
+- **對照 ibex**：同基準下，M0 單核比 ibex small 略大（M0 另含 Smrnmi 可回復 NMI、標準除錯 CSR、硬體非對齊存取），
+  M0 DCLS 與 ibex small + SecureIbex 相當；CoreMark/MHz 約為 ibex small 的 41%，因為 M0 是無管線的多週期 CPU
+  （取指與執行不重疊，CPI 3.63）。
 
 ## 驗證現況
 
 | # | 項目 | 結果 |
 |---|---|---|
-| RTL | CPU 與 7 個 APB IP 獨立展開檢查 | ✅ **8/8** |
-| SoC | Verilator 冷啟動整合（ROM 開機、SRAM、UART TX/RX、GPIO、TIMER、CLINT、PLIC 優先權、IRQ 延遲、存取錯誤） | ✅ **5/5 步驟** · 3,691 cycles |
+| RTL | CPU 與 7 個 APB IP 獨立展開檢查 | ✅ **9/9** |
+| SoC | Verilator 冷啟動整合（ROM 開機、SRAM、UART TX/RX、GPIO、TIMER、CLINT、PLIC 優先權、IRQ 延遲、存取錯誤） | ✅ **5/5 步驟** · 3,694 cycles |
+| 中斷／NMI | fast interrupt ×4、RNMI、RNMI 與同步例外同時發生（單核與 DCLS） | ✅ 單核與 DCLS 皆 PASS |
+| JTAG 除錯 | Verilator remote_bitbang + OpenOCD：IDCODE、halt／resume、抽象暫存器讀寫、SBA 讀寫 ROM／SRAM／APB、reset | ✅ **21/21** |
 | FPGA ROM | 板用 ROM 模擬（50 MHz、UART console、5 次 RX loopback、LED、tohost） | ✅ 113,943 cycles |
 | 波形 | 26 個完整流程的 RTL 波形與自動檢查（AXI/APB 交易、例外、中斷、UART frame） | ✅ **26/26** |
-| Bitstream | Vivado 2025.1 · xc7z020clg400-1 · 50 MHz | ✅ WNS +0.610 ns · WHS +0.093 ns |
-| 互通 | Xilinx SmartConnect/APB4、AXI IIC、UARTLite ↔ M0（可攜式模型） | ✅ 模型通過 · ⚠️ XSim 原廠模型未執行 |
-| DCLS | 雙核 lockstep SoC：無故障基準、比較器自測、定向與隨機 SEU 故障注入、FPGA ROM 經 GPIO 觸發自測與注入 | ✅ 漏抓 **0**、誤報 **0**（700 次 SEU：偵測 388、遮蔽 238、潛伏 74） |
-| DCLS bitstream | Vivado · `M0_DCLS` + `DCLS_FI` · 50 MHz | ✅ WNS +0.409 ns · WHS +0.047 ns |
+| Bitstream | Vivado 2025.1 · xc7z020clg400-1 · 50 MHz | ✅ WNS +0.617 ns · WHS +0.058 ns |
+| 互通 | Xilinx SmartConnect/APB4、AXI IIC、UARTLite ↔ M0（可攜式模型） | ✅ 模型通過 · ✅ XSim 原廠模型通過 |
+| DCLS | 雙核 lockstep SoC：無故障基準、比較器自測、定向與隨機 SEU 故障注入、FPGA ROM 經 GPIO 觸發自測與注入 | ✅ 漏抓 **0**、誤報 **0**（700 次 SEU：偵測 382、遮蔽 243、潛伏 75） |
+| DCLS bitstream | Vivado · `M0_DCLS` + `DCLS_FI` · 50 MHz | ✅ WNS +0.379 ns · WHS +0.041 ns |
 | FuSa（DCLS） | ISO 26262 工作產品（HSR、AoU、DFMEA）、HSR 屬性與追溯檢查、指定故障案例與對照組、可追溯證據 | ✅ 已實作需求 **6/6** PASS · 對照組 2/2 · 證據 CURRENT |
-| 🚩 實板 | PYNQ-Z2 PYNQ overlay：PS 經 AXI 放開 SoC、讀 UART console 與 PASS LED；DCLS 版另讀硬體告警與自測狀態；單核與 DCLS 各 3 次 | ✅ **6/6** PASS · 單核 35,853 cycles，與 Verilator 相同 · DCLS 36,748 cycles，與 Verilator 相同 |
 
 <details><summary><b>FPGA 實作明細</b>（PYNQ-Z2 · 50 MHz，含 Xilinx IP 互通設計）</summary>
 
@@ -70,11 +110,11 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 
 | 設計 | Setup WNS | Hold WHS | Slice LUT | Register | BRAM Tile | DSP |
 |---|---:|---:|---:|---:|---:|---:|
-| 板上自測 `m0_pynq_z2` | +0.610 ns | +0.093 ns | 4834（9.09%） | 2766（2.60%） | 16（11.43%） | 2（0.91%） |
-| DCLS `m0_pynq_z2_dcls` | +0.409 ns | +0.047 ns | 8290（15.58%） | 4956（4.66%） | 16（11.43%） | 4（1.82%） |
-| Xilinx IP 互通 | +0.669 ns | +0.037 ns | 6173（11.60%） | 4045（3.80%） | 16（11.43%） | 2（0.91%） |
-| 實板 PYNQ overlay `m0_pynq_z2_ps` | +0.680 ns | +0.050 ns | 5831（10.96%） | 3490（3.28%） | 16（11.43%） | 2（0.91%） |
-| 實板 PYNQ overlay `m0_pynq_z2_ps_dcls` | +0.523 ns | +0.046 ns | 9224（17.34%） | 5680（5.34%） | 16（11.43%） | 4（1.82%） |
+| 板上自測 `m0_pynq_z2` | +0.617 ns | +0.058 ns | 6470（12.16%） | 3431（3.22%） | 16（11.43%） | 2（0.91%） |
+| DCLS `m0_pynq_z2_dcls` | +0.379 ns | +0.041 ns | 10457（19.66%） | 5958（5.60%） | 16（11.43%） | 4（1.82%） |
+| Xilinx IP 互通 | +0.813 ns | +0.063 ns | 7744（14.56%） | 4719（4.44%） | 16（11.43%） | 2（0.91%） |
+| PYNQ overlay `m0_pynq_z2_ps` | +0.251 ns | +0.030 ns | 7433（13.97%） | 4164（3.91%） | 16（11.43%） | 2（0.91%） |
+| PYNQ overlay `m0_pynq_z2_ps_dcls` | +0.121 ns | +0.017 ns | 11383（21.40%） | 6681（6.28%） | 16（11.43%） | 4（1.82%） |
 
 PYNQ overlay 版含 Zynq PS7、SmartConnect 與 `m0_pynq_ctrl`（50 MHz 由 PS FCLK0 提供），所以資源比 PL-only 版多。
 
@@ -115,6 +155,10 @@ make fusa-verify fusa-check
 
 # 流程波形 → docs/waveform.html（需 Magpie_skill/wave，內部工具）
 make fpga-wave
+
+# 效能與面積（perf/，方法同 ibex）
+make perf-coremark                                         # CoreMark/MHz（Verilator）
+make perf-area-dc REF_CELL=<NAND2 D1 cell>                 # 需 Design Compiler 與 28 nm 製程庫設定
 
 # 由 build/ 與 fusa/evidence 重新產生 docs/design_report.html 與本 README
 make design-report
@@ -174,7 +218,7 @@ make fpga-board-run BOARD_IP=<board-ip>       # 部署、執行、取回 build/f
 - **自測**：`dcls_selftest_i` 上升沿把 shadow 側一個位元反相 1 cycle，走真實的比對與 latch 路徑；通過時 `dcls_err_o` 只出現 1-cycle 脈衝並由硬體還原，`dcls_st_ok_o` 置 1。
 - **重置保護**：`dcls_rst` 以兩條獨立鏈產生 shadow reset 與比較致能並交叉檢查；任一條卡住都會告警，不會默默停止比對。
 - **故障注入**（紅色虛線，`DCLS_FI`，預設不編入）：翻轉 shadow 下一次取指的 `i_rdata[1]`，用來在 FPGA 上證明告警路徑有效。
-- **成本**：FPGA 上 LUT 4,834 → 8,290、FF 2,766 → 4,956、DSP 2 → 4，50 MHz WNS +0.409 ns；main 直接驅動匯流排，SoC 測試 cycle 數與單核相同。
+- **成本**：FPGA 上 LUT 6,470 → 10,457、FF 3,431 → 5,958、DSP 2 → 4，50 MHz WNS +0.379 ns；main 直接驅動匯流排，SoC 測試 cycle 數與單核相同。
 
 </details>
 
@@ -186,14 +230,14 @@ make fpga-board-run BOARD_IP=<board-ip>       # 部署、執行、取回 build/f
 
 | 步驟 | 結果 |
 |---|---|
-| 無故障基準 | PASS DCLS no-fault: dcls_err never asserted, main/shadow state equal=1 (cycles=3691)；cycles DCLS=3691、單核=3691 |
-| 比較器自測 | DCLS self-test: 8/8 one-cycle alarm pulses, st_ok=1, SoC test unaffected (cycles=3691) |
+| 無故障基準 | PASS DCLS no-fault: dcls_err never asserted, main/shadow state equal=1 (cycles=3694)；cycles DCLS=3694、單核=3694 |
+| 比較器自測 | DCLS self-test: 8/8 one-cycle alarm pulses, st_ok=1, SoC test unaffected (cycles=3694) |
 | 定向故障 | 6/6 符合預期 |
-| 隨機 SEU（種子 20261204） | 700 次 SEU：detected 388、masked 238、latent 74、silent 0、false_alarm 0、error 0；偵測延遲 min/median/max = 2 / 4 / 928 cycles |
-| FPGA ROM（GPIO 觸發） | FPGA DCLS: GPIO-driven self-test (1-cycle alarm, st_ok=1) and shadow fetch fault injection detected 7 cycles after trigger; firmware unaffected；FPGA ROM: 50 MHz UART console, five RX loopbacks, LED and tohost (cycles=362613) |
+| 隨機 SEU（種子 20261204） | 700 次 SEU：detected 382、masked 243、latent 75、silent 0、false_alarm 0、error 0；偵測延遲 min/median/max = 2 / 4 / 931 cycles |
+| FPGA ROM（GPIO 觸發） | FPGA DCLS: GPIO-driven self-test (1-cycle alarm, st_ok=1) and shadow fetch fault injection detected 7 cycles after trigger; firmware unaffected；FPGA ROM: 50 MHz UART console, five RX loopbacks, LED and tohost (cycles=362640) |
 
 - **判定**：偵測＝`dcls_err` 告警；遮蔽＝無告警、SoC 測試通過、main/shadow 狀態一致；潛伏＝無告警、測試通過，但 regfile/CSR 不一致（尚未傳到輸出）；**漏抓＝無告警但 SoC 功能失敗，必須為 0**。
-- 偵測延遲 min / median / max：2 / 4.0 / 928 cycles。延遲線（main→比較器）的暫態故障在告警後以 `dcls_err_clr_i` 清除，SoC 測試照常完成。
+- 偵測延遲 min / median / max：2 / 4.0 / 931 cycles。延遲線（main→比較器）的暫態故障在告警後以 `dcls_err_clr_i` 清除，SoC 測試照常完成。
 - FPGA：韌體經 GPIO（out[16] 自測、[18] 故障注入；in[16] 告警、[17] 自測 OK）觸發比較器自測與 shadow 取指位元翻轉（`DCLS_FI`，預設不編入），讀回告警後回報 `DCLS self-test OK, fault injection detected`。
 
 <details><summary>各暫存器注入結果</summary>
@@ -203,29 +247,29 @@ make fpga-board-run BOARD_IP=<board-ip>       # 部署、執行、取回 build/f
 | main | pc_q | 25 | 22 | 3 | 0 |
 | main | ir_q | 25 | 6 | 19 | 0 |
 | main | state_q | 25 | 25 | 0 | 0 |
-| main | maddr_q | 25 | 25 | 0 | 0 |
+| main | maddr_q | 25 | 22 | 3 | 0 |
 | main | mwdata_q | 25 | 25 | 0 | 0 |
 | main | mwstrb_q | 25 | 25 | 0 | 0 |
-| main | regfile | 25 | 7 | 8 | 10 |
+| main | regfile | 25 | 8 | 7 | 10 |
 | main | mtvec | 25 | 25 | 0 | 0 |
-| main | mepc | 25 | 5 | 20 | 0 |
+| main | mepc | 25 | 6 | 19 | 0 |
 | main | mcause | 25 | 0 | 25 | 0 |
 | main | mscratch | 25 | 0 | 0 | 25 |
 | main | muldiv acc | 25 | 2 | 23 | 0 |
 | shadow | pc_q | 25 | 23 | 2 | 0 |
-| shadow | ir_q | 25 | 7 | 18 | 0 |
+| shadow | ir_q | 25 | 6 | 18 | 1 |
 | shadow | state_q | 25 | 25 | 0 | 0 |
-| shadow | maddr_q | 25 | 25 | 0 | 0 |
+| shadow | maddr_q | 25 | 22 | 3 | 0 |
 | shadow | mwdata_q | 25 | 25 | 0 | 0 |
 | shadow | mwstrb_q | 25 | 25 | 0 | 0 |
-| shadow | regfile | 25 | 5 | 7 | 13 |
+| shadow | regfile | 25 | 2 | 10 | 13 |
 | shadow | mtvec | 25 | 25 | 0 | 0 |
-| shadow | mepc | 25 | 5 | 20 | 0 |
+| shadow | mepc | 25 | 6 | 19 | 0 |
 | shadow | mcause | 25 | 0 | 24 | 1 |
 | shadow | mscratch | 25 | 0 | 0 | 25 |
 | shadow | muldiv acc | 25 | 2 | 23 | 0 |
 | dly_out | main→cmp | 50 | 50 | 0 | 0 |
-| dly_in | →shadow | 50 | 4 | 46 | 0 |
+| dly_in | →shadow | 50 | 5 | 45 | 0 |
 
 </details>
 
@@ -291,6 +335,7 @@ dv/
   soc/                 SoC testbench（含 DCLS 故障注入 tb_m0_dcls.svh）、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py、run_dcls.py
 fpga/                  板級頂層、Xilinx IP 互通設計、Vivado 建構、PYNQ 部署、wave/
 fusa/                  DCLS FuSa：HSR、AoU、DFMEA、故障模型、probe、verify.py、hsr_check.py、metrics.py、evidence/
+perf/                  效能與面積：CoreMark 移植層（coremark/）、tb_perf.sv、run_coremark.py、run_area.py（DC）
 docs/                  README.md（圖文摘要）· design_report.html · waveform.html/json · img/ · 指南
 ```
 

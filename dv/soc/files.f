@@ -35,5 +35,8 @@ rtl/soc/m0_axi_mem.v
 rtl/ip/sys/clint.v
 rtl/ip/sys/axi4_to_reg.v
 rtl/ip/sys/soc_plic.v
+rtl/ip/debug/dm.v
+rtl/ip/debug/dtm.v
+rtl/ip/debug/rv_debug_dtm.v
 rtl/soc/magpie_m0_top.v
 build/soc/generated/m0_boot_image.v

@@ -25,7 +25,8 @@ module tb_fpga_fw;
     .i2c_scl_i(1'b1), .i2c_sda_i(1'b1), .i2c_scl_pull(), .i2c_sda_pull(),
     // DCLS 控制／狀態經 GPIO 交給韌體：out[16] 自測、[17] 清除、[18] 故障注入；in[16] 告警、[17] 自測 OK
     .dcls_err_o(dcls_err), .dcls_st_ok_o(dcls_st_ok),
-    .dcls_selftest_i(gpio_drv[16]), .dcls_err_clr_i(gpio_drv[17]), .dcls_fi_i(gpio_drv[18])
+    .dcls_selftest_i(gpio_drv[16]), .dcls_err_clr_i(gpio_drv[17]), .dcls_fi_i(gpio_drv[18]),
+    .tck_i(1'b0), .tms_i(1'b1), .tdi_i(1'b0), .tdo_o(), .nmi_i(1'b0)
   );
   always #10 clk = ~clk;
 

@@ -18,7 +18,7 @@ $(1)
 endef
 
 .NOTPARALLEL:
-.PHONY: trial rom cpu-link ip-link fpga-rom fpga-trial fpga-wave design-report design-figs dcls fpga-dcls-rom fpga-dcls-bit fpga-bit fpga-probe fpga-reference fpga-reference-rom fpga-reference-trial fpga-reference-model fpga-deploy fpga-deploy-run fusa-verify fusa-verify-dev fusa-check fusa-lint fusa-test fpga-ps-sim fpga-ps-bit fpga-ps-dcls-bit fpga-board-run
+.PHONY: trial soc-irq soc-jtag rom cpu-link ip-link fpga-rom fpga-trial fpga-wave design-report design-figs dcls fpga-dcls-rom fpga-dcls-bit fpga-bit fpga-probe fpga-reference fpga-reference-rom fpga-reference-trial fpga-reference-model fpga-deploy fpga-deploy-run fusa-verify fusa-verify-dev fusa-check fusa-lint fusa-test fpga-ps-sim fpga-ps-bit fpga-ps-dcls-bit fpga-board-run perf-coremark perf-area-dc
 trial:
 	@$(call run_dv,$(PY) dv/soc/run_trial.py)
 
@@ -36,6 +36,12 @@ fpga-rom:
 
 fpga-trial:
 	@$(call run_dv,$(PY) dv/soc/run_trial.py --fpga)
+# fast interrupt／Smrnmi NMI 定向測試（dv/soc/fw/irq_nmi.S、tb_m0_irq），單核與 DCLS 各跑一次
+soc-irq:
+	@$(call run_dv,$(PY) dv/soc/run_trial.py --irq && $(PY) dv/soc/run_trial.py --irq --dcls)
+# JTAG 除錯 smoke：Verilator remote_bitbang + OpenOCD 0.12（halt、讀寫暫存器、SBA、resume、ndmreset）
+soc-jtag:
+	@$(call run_dv,$(PY) dv/soc/run_jtag.py)
 # DCLS（雙核 lockstep）SoC：無故障基準、比較器自測、定向與隨機 SEU 故障注入、FPGA ROM（GPIO 觸發自測與注入）
 dcls:
 	@$(call run_dv,$(PY) dv/soc/run_dcls.py)
@@ -51,7 +57,7 @@ design-figs:
 	@python3 docs/snap_waveforms.py
 
 fpga-bit: fpga-rom
-	@$(call run_dv,bash "$(CURDIR)/fpga/build.sh" pynq_z2 bit)
+	@$(call run_dv,bash "$(CURDIR)/fpga/build.sh" -b pynq_z2 bit)
 
 # DCLS 板用 ROM（MAGPIE_DCLS 韌體）→ bitstream build/fpga/dcls/m0_pynq_z2_dcls.bit
 fpga-dcls-rom:
@@ -92,6 +98,16 @@ fpga-ps-dcls-bit: fpga-dcls-rom
 fpga-board-run:
 	@if [ -z "$(BOARD_IP)" ]; then echo "usage: make fpga-board-run BOARD_IP=<ip>"; exit 1; fi
 	@bash fpga/pynq/deploy.sh run $(BOARD_IP)
+
+# 效能與面積（方法同 lowRISC ibex；perf/）
+# CoreMark/MHz：Verilator cycle-accurate，ibex 同款編譯旗標，CoreMark 原始碼於執行時下載（不進 repo）
+perf-coremark:
+	@$(call run_dv,$(PY) perf/run_coremark.py --iterations $(or $(ITERATIONS),10))
+# Design Compiler + 商用 28 nm（lib 設定取自 Magpie_M1A tech/）：REF_CELL=<NAND2 D1 元件名稱>
+perf-area-dc:
+	@if [ -z "$(REF_CELL)" ]; then echo "usage: make perf-area-dc REF_CELL=<NAND2 D1 cell>"; exit 1; fi
+	@$(PY) perf/run_area.py dc --ref-cell "$(REF_CELL)" --period 2.0
+	@$(PY) perf/run_area.py dc --ref-cell "$(REF_CELL)" --period 10.0 --out build/perf/area_relaxed
 
 fpga-deploy:
 	@bash fpga/pynq/deploy.sh package

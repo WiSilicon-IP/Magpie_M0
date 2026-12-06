@@ -81,7 +81,7 @@
 //  writing instruction memory are not observed (FENCE.I stays illegal, D4). mepc/dpc keep bit 1;
 //  the instruction-address-misaligned trap is removed. Fetch fault on the second word of a
 //  cross-word instruction: mcause 1, mtval = pc+2. misa = 0x4000_0100 | M<<12 | C<<2.
-//  ZICSR = 0 with M_EXT or C_EXT is unsupported: elaboration fails (rv32i_unsupported_config).
+//  ZICSR = 0 with M_EXT, C_EXT, or MISALIGN is unsupported: elaboration fails (rv32i_unsupported_config).
 //
 // Coding rules: Verilog-2005, all flops reset, no initial, no X, every case has a
 // default, no latches, single clock, only `ifdef RV32_RVFI (and RV32_ALTOPS in rv32i_muldiv.v,
@@ -91,7 +91,13 @@ module rv32i #(
   parameter [31:0]  RESET_PC = 32'h8000_0000,
   parameter integer ZICSR    = 0,              // 1: RV32I_Zicsr_S (see above)
   parameter integer M_EXT    = 0,
-  parameter integer C_EXT    = 0
+  parameter integer C_EXT    = 0,
+  parameter integer MISALIGN = 0,
+  parameter integer FAST_IRQ = 0,
+  parameter integer RNMI = 0,
+  parameter [31:0] RNMI_VEC = 32'h8000_0100,
+  parameter [31:0] RNMI_EXC_VEC = 32'h8000_0180,
+  parameter integer DEBUG_STD = 0
 ) (
   input  wire        clk,
   input  wire        rst_n,
@@ -147,12 +153,15 @@ module rv32i #(
 `ifdef RV32_RVFI
 `include "rvfi_ports.svh"
 `endif
+  , input wire [14:0] irq_fast_i,
+    input wire        irq_nm_i
 );
   `include "rv32_defs.vh"
 
 
   generate
-    if ((ZICSR == 0) && ((M_EXT != 0) || (C_EXT != 0))) begin : g_unsupported_config
+    if ((ZICSR == 0) && ((M_EXT != 0) || (C_EXT != 0) || (MISALIGN != 0) ||
+                         (FAST_IRQ != 0) || (RNMI != 0) || (DEBUG_STD != 0))) begin : g_unsupported_config
       rv32i_unsupported_config unsupported ();
     end
   endgenerate
@@ -260,8 +269,9 @@ module rv32i #(
   wire [31:0] alu_res;
   wire br_take;
   wire [31:0] pc_plus4;
+  wire [31:0] pc_imm;
   wire [31:0] next_pc_base;
-  rv32_alu u_alu (.rs1_val(rs1_val), .rs2_val(rs2_val), .imm_i(imm_i), .imm_j(imm_j), .imm_b(imm_b), .pc_q(pc_q), .f3(f3), .f7(f7), .is_op(is_op), .is_jal(is_jal), .is_jalr(is_jalr), .is_branch(is_branch), .ir_c_q(ir_c_q), .alu_res(alu_res), .br_take(br_take), .pc_plus4(pc_plus4), .next_pc_base(next_pc_base));
+  rv32_alu u_alu (.rs1_val(rs1_val), .rs2_val(rs2_val), .imm_i(imm_i), .imm_j(imm_j), .imm_b(imm_b), .imm_u(imm_u), .pc_q(pc_q), .f3(f3), .f7(f7), .is_op(is_op), .is_jal(is_jal), .is_jalr(is_jalr), .is_branch(is_branch), .ir_c_q(ir_c_q), .alu_res(alu_res), .br_take(br_take), .pc_plus4(pc_plus4), .pc_imm(pc_imm), .next_pc_base(next_pc_base));
 
   wire [31:0] next_pc;
   wire        ctl_xfer   = is_jal || is_jalr || (is_branch && br_take);
@@ -273,7 +283,7 @@ module rv32i #(
     if (is_lui)
       ex_wb_val_base = imm_u;
     else if (is_auipc)
-      ex_wb_val_base = pc_q + imm_u;
+      ex_wb_val_base = pc_imm;    // AUIPC：rv32_alu 的 pc+offset 加法器
     else if (is_jal || is_jalr)
       ex_wb_val_base = pc_plus4;
     else
@@ -291,7 +301,21 @@ module rv32i #(
   wire [3:0] st_strb;
   wire [31:0] st_data;
   wire [31:0] ld_val;
-  rv32_lsu u_lsu (.rs1_val(rs1_val), .rs2_val(rs2_val), .imm_i(imm_i), .imm_s(imm_s), .f3(f3), .d_rdata(d_rdata), .maddr_q(maddr_q), .ld_addr(ld_addr), .st_addr(st_addr), .mis_ld(mis_ld), .mis_st(mis_st), .st_strb(st_strb), .st_data(st_data), .ld_val(ld_val));
+  wire [31:0] ld_raw;
+  wire second_q;
+  wire [31:0] first_data_q;
+  wire cross_word;
+  wire [31:0] second_st_data;
+  wire [3:0] second_st_strb;
+  rv32_lsu #(.MISALIGN(MISALIGN)) u_lsu (
+    .rs1_val(rs1_val), .rs2_val(rs2_val), .imm_i(imm_i), .imm_s(imm_s), .f3(f3),
+    .d_rdata(d_rdata), .maddr_q(maddr_q), .second_q(second_q), .first_data_q(first_data_q),
+    .ld_raw(ld_raw), .cross_word(cross_word),
+    .second_st_data(second_st_data), .second_st_strb(second_st_strb),
+    .ld_addr(ld_addr), .st_addr(st_addr), .mis_ld(mis_ld), .mis_st(mis_st),
+    .st_strb(st_strb), .st_data(st_data), .ld_val(ld_val)
+  );
+  wire unused_ld_raw = &{1'b0, ld_raw};
 
   wire dcsr_ebreakm_q;
   // ---------------------------------------------------------------- retire / trap events
@@ -303,8 +327,35 @@ module rv32i #(
                     (!is_m_op || md_done);
   wire rd_rsp     = (state_q == S_MEM_RD) && ar_done_q && d_rvalid;
   wire wr_rsp     = (state_q == S_MEM_WR) && aw_done_q && w_done_q && d_bvalid;
-  wire ld_ret     = rd_rsp && (d_rresp == 2'b00);
-  wire st_ret     = wr_rsp && (d_bresp == 2'b00);
+  wire more_mem   = cross_word && !second_q;
+  wire rd_ok      = rd_rsp && (d_rresp == 2'b00);
+  wire wr_ok      = wr_rsp && (d_bresp == 2'b00);
+  wire ld_ret     = rd_ok && !more_mem;
+  wire st_ret     = wr_ok && !more_mem;
+
+  generate
+    if (MISALIGN != 0) begin : g_misalign
+      reg second;
+      reg [31:0] first_data;
+      assign second_q = second;
+      assign first_data_q = first_data;
+      always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+          second <= 1'b0;
+          first_data <= 32'd0;
+        end else if (state_q == S_EXEC) begin
+          second <= 1'b0;
+        end else if (more_mem && (rd_ok || wr_ok)) begin
+          second <= 1'b1;
+          if (rd_ok)
+            first_data <= d_rdata;
+        end
+      end
+    end else begin : g_aligned
+      assign second_q = 1'b0;
+      assign first_data_q = 32'd0;
+    end
+  endgenerate
   wire retire_ev  = ex_ret || ld_ret || st_ret;
   wire [31:0] ret_wdata = (state_q == S_MEM_RD) ? ld_val : ex_wb_val;
   wire core_we    = retire_ev && wb_en;
@@ -334,7 +385,7 @@ module rv32i #(
   wire acc_misa;
   wire acc_reg_base;
   wire acc_rd_ok;
-  wire unused_split = &{1'b0, opc, acc_dcsr, acc_dpc, acc_misa, acc_rd_ok};
+  wire unused_split = &{1'b0, irq_fast_i, irq_nm_i, opc, acc_dcsr, acc_dpc, acc_misa, acc_rd_ok};
   wire acc_wr;
   wire halt_now;
   wire resume_go;
@@ -346,15 +397,18 @@ module rv32i #(
   wire bnd_ev;
   wire [31:0] bnd_pc;
   assign dm_acc_rdata_o = acc_rdata;
-  rv32_dbg #(.RESET_PC(RESET_PC), .C_EXT(C_EXT), .MISA_VAL(MISA_VAL)) u_dbg (.clk(clk), .rst_n(rst_n), .dm_halt_req_i(dm_halt_req_i), .dm_resume_req_i(dm_resume_req_i), .dm_acc_en_i(dm_acc_en_i), .dm_acc_write_i(dm_acc_write_i), .acc_reg(acc_reg), .acc_wr_ok(acc_wr_ok), .bnd_ev(bnd_ev), .ebreak_dbg(ebreak_dbg), .ex_trap(ex_trap), .rd_rsp(rd_rsp), .wr_rsp(wr_rsp), .i_rvalid(i_rvalid), .state_q(state_q), .dm_acc_regno_i(dm_acc_regno_i), .dm_acc_wdata_i(dm_acc_wdata_i), .pc_q(pc_q), .bnd_pc(bnd_pc), .dbg_rf_val(dbg_rf_val), .i_rresp(i_rresp), .d_rresp(d_rresp), .d_bresp(d_bresp), .in_debug(in_debug), .in_halt(in_halt), .acc_gpr(acc_gpr), .acc_dcsr(acc_dcsr), .acc_dpc(acc_dpc), .acc_misa(acc_misa), .acc_reg_base(acc_reg_base), .acc_rd_ok(acc_rd_ok), .acc_wr(acc_wr), .halt_now(halt_now), .resume_go(resume_go), .dcsr_ebreakm_q(dcsr_ebreakm_q), .dcsr_step_q(dcsr_step_q), .acc_rdata_base(acc_rdata_base), .resume_dpc(resume_dpc), .dm_acc_err_o(dm_acc_err_o), .dm_hart_halted_o(dm_hart_halted_o), .debug_mode_o(debug_mode_o));
+  rv32_dbg #(.RESET_PC(RESET_PC), .C_EXT(C_EXT), .MISA_VAL(MISA_VAL), .DEBUG_STD(DEBUG_STD)) u_dbg (.clk(clk), .rst_n(rst_n), .rnmi_pending_i((RNMI != 0) && irq_nm_i), .dm_halt_req_i(dm_halt_req_i), .dm_resume_req_i(dm_resume_req_i), .dm_acc_en_i(dm_acc_en_i), .dm_acc_write_i(dm_acc_write_i), .acc_reg(acc_reg), .acc_wr_ok(acc_wr_ok), .bnd_ev(bnd_ev), .ebreak_dbg(ebreak_dbg), .ex_trap(ex_trap), .rd_rsp(rd_rsp), .wr_rsp(wr_rsp), .i_rvalid(i_rvalid), .state_q(state_q), .dm_acc_regno_i(dm_acc_regno_i), .dm_acc_wdata_i(dm_acc_wdata_i), .pc_q(pc_q), .bnd_pc(bnd_pc), .dbg_rf_val(dbg_rf_val), .i_rresp(i_rresp), .d_rresp(d_rresp), .d_bresp(d_bresp), .in_debug(in_debug), .in_halt(in_halt), .acc_gpr(acc_gpr), .acc_dcsr(acc_dcsr), .acc_dpc(acc_dpc), .acc_misa(acc_misa), .acc_reg_base(acc_reg_base), .acc_rd_ok(acc_rd_ok), .acc_wr(acc_wr), .halt_now(halt_now), .resume_go(resume_go), .dcsr_ebreakm_q(dcsr_ebreakm_q), .dcsr_step_q(dcsr_step_q), .acc_rdata_base(acc_rdata_base), .resume_dpc(resume_dpc), .dm_acc_err_o(dm_acc_err_o), .dm_hart_halted_o(dm_hart_halted_o), .debug_mode_o(debug_mode_o));
 
+  wire sync_preempted; // RNMI wins over a simultaneous synchronous exception.
+  wire unused_sync_preempted = &{1'b0, sync_preempted};
   // ---------------------------------------------------------------- ZICSR = 1: CSRs, traps
   generate
     if (ZICSR != 0) begin : g_zicsr
       // ZICSR = 1 signals, driven by g_zicsr below; constant 0 when ZICSR = 0
       wire        zc_sys_legal;   // ir_q is a legal csr* / mret / wfi
       wire        zc_is_csr;      // ir_q is a csr* instruction: rd gets zc_csr_rdata
-      wire        zc_is_mret;
+      wire        zc_is_mret, zc_is_mnret;
+      wire [31:0] zc_mnepc;
       wire [31:0] zc_csr_rdata;
       wire [31:0] zc_mepc;
       wire        zc_trap_ev;     // trap or interrupt entry this cycle
@@ -371,7 +425,7 @@ module rv32i #(
       wire        zc_sync_trap;   // synchronous exception this cycle
       wire acc_csr = (dm_acc_regno_i[15:12] == 4'd0) && zc_dbg_ok && !acc_misa;
       assign legal = legal_base || is_m_op || ((ir_q[1:0] == 2'b11) && zc_sys_legal);
-      assign next_pc = zc_is_mret ? zc_mepc : next_pc_base;
+      assign next_pc = zc_is_mret ? zc_mepc : (zc_is_mnret ? zc_mnepc : next_pc_base);
       assign ex_wb_val = zc_is_csr ? zc_csr_rdata : (is_m_op ? md_result : ex_wb_val_base);
       assign wb_en = wb_en_base || ((rd != 5'd0) && zc_is_csr);
       assign acc_reg = acc_reg_base || acc_csr;
@@ -385,14 +439,19 @@ module rv32i #(
       wire [31:0] zt_tval;
       rv32_trap u_trap (.state_q(state_q), .i_rvalid(i_rvalid), .i_rresp(i_rresp), .rd_rsp(rd_rsp), .d_rresp(d_rresp), .wr_rsp(wr_rsp), .d_bresp(d_bresp), .fetch_hi_q(fetch_hi_q), .legal(legal), .ir_c_q(ir_c_q), .is_ecall(is_ecall), .is_ebreak(is_ebreak), .mis_insn(mis_insn), .is_load(is_load), .ex_trap(ex_trap), .pc_q(pc_q), .maddr_q(maddr_q), .ir_q(ir_q), .next_pc(next_pc), .ld_addr(ld_addr), .st_addr(st_addr), .ir_raw16_q(ir_raw16_q), .zt_code(zt_code), .zt_tval(zt_tval), .zc_sync_trap(zc_sync_trap));
 
-      rv32i_csr #(.MISA_VAL(MISA_VAL), .C_EXT(C_EXT)) u_csr (
+      rv32i_csr #(.MISA_VAL(MISA_VAL), .C_EXT(C_EXT),
+                 .FAST_IRQ(FAST_IRQ), .RNMI(RNMI), .RNMI_VEC(RNMI_VEC),
+            .RNMI_EXC_VEC(RNMI_EXC_VEC), .DEBUG_STD(DEBUG_STD)) u_csr (
         .clk(clk), .rst_n(rst_n),
         .ir_i(ir_q), .rs1_val_i(rs1_val), .ex_ret_i(ex_ret), .retire_i(retire_ev),
         .sys_legal_o(zc_sys_legal), .is_csr_o(zc_is_csr), .is_mret_o(zc_is_mret),
+        .is_mnret_o(zc_is_mnret), .mnepc_o(zc_mnepc),
         .csr_rdata_o(zc_csr_rdata), .mepc_o(zc_mepc),
         .trap_i(zc_sync_trap), .trap_code_i(zt_code), .trap_epc_i(pc_q), .trap_tval_i(zt_tval),
         .irq_m_soft_i(irq_m_soft_i), .irq_m_timer_i(irq_m_timer_i), .irq_m_ext_i(irq_m_ext_i),
         .irq_ok_i(retire_ev && !halt_now && !dcsr_step_q), .irq_epc_i(next_pc),
+        .irq_fast_i(irq_fast_i), .irq_nm_i(irq_nm_i), .in_debug_i(in_debug),
+        .rnmi_sync_ok_i(!halt_now && !dcsr_step_q),
         .irq_take_o(zc_irq_take), .trap_pc_o(zc_trap_pc),
         .dbg_addr_i(dm_acc_regno_i[11:0]), .dbg_we_i(acc_wr && acc_csr), .dbg_wdata_i(dm_acc_wdata_i),
         .dbg_ok_o(zc_dbg_ok), .dbg_ro_o(zc_dbg_ro), .dbg_rdata_o(zc_dbg_rdata),
@@ -401,14 +460,16 @@ module rv32i #(
         .mcycle_o(zc_mcycle), .minstret_o(zc_minstret),
         .mstatus_a_o(zc_mstatus_a), .mepc_a_o(zc_mepc_a), .mcause_a_o(zc_mcause_a),
         .mtval_a_o(zc_mtval_a));
+      assign sync_preempted = zc_sync_trap && zc_irq_take;
       assign zc_trap_ev = zc_sync_trap || zc_irq_take;
-      assign zc_flush = zc_trap_ev;
+      assign zc_flush = zc_trap_ev || (ex_ret && zc_is_mnret);
       // the CSR file's current values are read only by RVFI (rvfi.svh)
       wire unused_zc_observe = &{1'b0, zc_mstatus, zc_mtvec, zc_mscratch, zc_mcause, zc_mtval,
                               zc_mie, zc_mip, zc_mcycle, zc_minstret,
                               zc_mstatus_a, zc_mepc_a, zc_mcause_a, zc_mtval_a};
     end else begin : g_no_zicsr
       assign zc_flush = 1'b0;
+      assign sync_preempted = 1'b0;
       assign legal = legal_base;
       assign next_pc = next_pc_base;
       assign ex_wb_val = ex_wb_val_base;
@@ -431,15 +492,17 @@ module rv32i #(
   assign rf_wdata = core_we ? ret_wdata : dm_acc_wdata_i;
 
   // ---------------------------------------------------------------- AXI-Lite outputs
-  assign d_araddr  = maddr_q;
+  wire [31:0] bus_addr = (MISALIGN != 0) ?
+                          {maddr_q[31:2] + {29'd0, second_q}, 2'b00} : maddr_q;
+  assign d_araddr  = bus_addr;
   assign d_arprot  = 3'b001;
   assign d_arvalid = (state_q == S_MEM_RD) && !ar_done_q;
   assign d_rready  = (state_q == S_MEM_RD) &&  ar_done_q;
-  assign d_awaddr  = maddr_q;
+  assign d_awaddr  = bus_addr;
   assign d_awprot  = 3'b001;
   assign d_awvalid = (state_q == S_MEM_WR) && !aw_done_q;
-  assign d_wdata   = mwdata_q;
-  assign d_wstrb   = mwstrb_q;
+  assign d_wdata   = second_q ? second_st_data : mwdata_q;
+  assign d_wstrb   = second_q ? second_st_strb : mwstrb_q;
   assign d_wvalid  = (state_q == S_MEM_WR) && !w_done_q;
   assign d_bready  = (state_q == S_MEM_WR) && aw_done_q && w_done_q;
 
@@ -544,6 +607,8 @@ module rv32i #(
           if (!ar_done_q) begin
             if (d_arready)
               ar_done_q <= 1'b1;
+          end else if (rd_ok && more_mem) begin
+            ar_done_q <= 1'b0;
           end else if (rd_rsp && (d_rresp != 2'b00)) begin
             state_q      <= S_HALT;
             halt_cause_q <= HC_BUSERR;
@@ -557,7 +622,10 @@ module rv32i #(
             aw_done_q <= 1'b1;
           if (d_wready)
             w_done_q  <= 1'b1;
-          if (wr_rsp && (d_bresp != 2'b00)) begin
+          if (wr_ok && more_mem) begin
+            aw_done_q <= 1'b0;
+            w_done_q <= 1'b0;
+          end else if (wr_rsp && (d_bresp != 2'b00)) begin
             state_q      <= S_HALT;
             halt_cause_q <= HC_BUSERR;
 

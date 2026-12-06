@@ -36,7 +36,13 @@ module m0_pynq_z2_ps_top (
     output wire        led4_g, led4_r, led4_b,
     output wire        led5_r,
     output wire        ja_uart_tx,
-    input  wire        ja_uart_rx
+    input  wire        ja_uart_rx,
+    // PMOD JB：JTAG 除錯（JB1 TCK、JB2 TMS、JB3 TDI、JB4 TDO）與外部 NMI（JB7）
+    input  wire        jb_tck,
+    input  wire        jb_tms,
+    input  wire        jb_tdi,
+    output wire        jb_tdo,
+    input  wire        jb_nmi
 );
     wire        clk, aresetn;
     wire [31:0] awaddr, araddr, wdata, rdata;
@@ -69,7 +75,8 @@ module m0_pynq_z2_ps_top (
         .s_axi_araddr(araddr[7:0]), .s_axi_arvalid(arvalid), .s_axi_arready(arready),
         .s_axi_rdata(rdata), .s_axi_rresp(rresp), .s_axi_rvalid(rvalid), .s_axi_rready(rready),
         .uart_rx_pad(ja_uart_rx), .uart_tx(ja_uart_tx), .led(led),
-        .pass_led(pass_led), .fail_led(fail_led), .dcls_err(dcls_err), .soc_held(soc_held));
+        .pass_led(pass_led), .fail_led(fail_led), .dcls_err(dcls_err), .soc_held(soc_held),
+        .jtag_tck(jb_tck), .jtag_tms(jb_tms), .jtag_tdi(jb_tdi), .jtag_tdo(jb_tdo), .nmi_pad(jb_nmi));
 
     assign led4_g = pass_led;
     assign led4_r = fail_led;

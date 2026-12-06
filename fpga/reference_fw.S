@@ -3,6 +3,7 @@
 _start:
   la t0, fail
   csrw mtvec, t0
+  csrsi 0x744, 8 # mnstatus.NMIE = 1（Smrnmi：reset 後為 0）
   li s0, 0x10002000 # GPIO to the APB mailbox
   li s1, 0x10000000 # M0 UART
   li s2, 0x10003000 # M0 I2C (reference FPGA only)

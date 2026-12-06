@@ -43,7 +43,12 @@
 // Coding rules: Verilog-2005, all flops reset, no initial, no X, every case has a default.
 module rv32i_csr #(
   parameter [31:0] MISA_VAL = 32'h4000_0100,
-  parameter integer C_EXT = 0
+  parameter integer C_EXT = 0,
+  parameter integer FAST_IRQ = 0,
+  parameter integer RNMI = 0,
+  parameter [31:0] RNMI_VEC = 32'h8000_0100,
+  parameter [31:0] RNMI_EXC_VEC = 32'h8000_0180,
+  parameter integer DEBUG_STD = 0
 ) (
   input  wire        clk,
   input  wire        rst_n,
@@ -92,12 +97,21 @@ module rv32i_csr #(
   output wire [31:0] mstatus_a_o,
   output wire [31:0] mepc_a_o,
   output wire [31:0] mcause_a_o,
-  output wire [31:0] mtval_a_o
+  output wire [31:0] mtval_a_o,
+  input  wire [14:0] irq_fast_i,
+  input  wire        irq_nm_i,
+  input  wire        in_debug_i,
+  input  wire        rnmi_sync_ok_i,
+  output wire        is_mnret_o,
+  output wire [31:0] mnepc_o
 );
   `include "rv32_defs.vh"
 
 
-  // ---------------------------------------------------------------- addresses
+  localparam [11:0] A_MNSCRATCH = 12'h740;
+  localparam [11:0] A_MNEPC     = 12'h741;
+  localparam [11:0] A_MNCAUSE   = 12'h742;
+  localparam [11:0] A_MNSTATUS  = 12'h744;
 
 
 
@@ -131,9 +145,12 @@ module rv32i_csr #(
   reg         inh_cy_q, inh_ir_q;           // mcountinhibit
   reg  [63:0] mcycle_q, minstret_q;
 
+  wire [14:0] fast_enable, fast_pending;
+  wire [31:0] mnscratch_v, mnepc_v, mncause_v, mnstatus_v;
+
   wire [31:0] mstatus_v = {19'd0, 2'b11, 3'd0, st_mpie_q, 3'd0, st_mie_q, 3'd0};
-  wire [31:0] mie_v     = {20'd0, meie_q, 3'd0, mtie_q, 3'd0, msie_q, 3'd0};
-  wire [31:0] mip_v     = {20'd0, irq_m_ext_i, 3'd0, irq_m_timer_i, 3'd0, irq_m_soft_i, 3'd0};
+  wire [31:0] mie_v     = {1'b0, fast_enable, 4'd0, meie_q, 3'd0, mtie_q, 3'd0, msie_q, 3'd0};
+  wire [31:0] mip_v     = {1'b0, fast_pending, 4'd0, irq_m_ext_i, 3'd0, irq_m_timer_i, 3'd0, irq_m_soft_i, 3'd0};
   wire [31:0] mtvec_v   = {mtvec_base_q, 1'b0, mtvec_mode_q};
   wire [31:0] mepc_v    = {mepc_q, (C_EXT != 0) && mepc_bit1_q, 1'b0};
   wire [31:0] mcinh_v   = {29'd0, inh_ir_q, 1'b0, inh_cy_q};
@@ -147,6 +164,8 @@ module rv32i_csr #(
         A_MTVAL, A_MIP, A_MCYCLE, A_MINSTRET, A_MCYCLEH, A_MINSTRETH, A_CYCLE, A_INSTRET,
         A_CYCLEH, A_INSTRETH, 12'hF11, 12'hF12, 12'hF13, 12'hF14, 12'hF15:
           csr_exists = 1'b1;
+        A_MNSCRATCH, A_MNEPC, A_MNCAUSE, A_MNSTATUS:
+          csr_exists = (RNMI != 0);
         default:
           // mhpmevent3-31 (0x323-0x33f), mhpmcounter3-31 (0xb03-0xb1f), mhpmcounter3-31h
           // (0xb83-0xb9f)
@@ -174,6 +193,10 @@ module rv32i_csr #(
         A_MCYCLEH,  A_CYCLEH:   csr_read = mcycle_q[63:32];
         A_MINSTRET, A_INSTRET:  csr_read = minstret_q[31:0];
         A_MINSTRETH, A_INSTRETH: csr_read = minstret_q[63:32];
+        A_MNSCRATCH:            csr_read = mnscratch_v;
+        A_MNEPC:                csr_read = mnepc_v;
+        A_MNCAUSE:              csr_read = mncause_v;
+        A_MNSTATUS:             csr_read = mnstatus_v;
         default:                csr_read = 32'd0;    // mstatush, hpm*, id registers, unimplemented
       endcase
     end
@@ -187,6 +210,7 @@ module rv32i_csr #(
   wire        i_csr   = i_sys && (i_f3[1:0] != 2'b00);
   wire        i_wr    = (i_f3[1:0] == 2'b01) || (i_rs1f != 5'd0);
   wire        i_mret  = (ir_i == 32'h3020_0073);
+  wire        i_mnret = (RNMI != 0) && (ir_i == 32'h7020_0073);
   wire        i_wfi   = (ir_i == 32'h1050_0073);
   wire [31:0] i_old   = csr_read(i_addr);
   wire [31:0] i_src   = i_f3[2] ? {27'd0, i_rs1f} : rs1_val_i;
@@ -200,9 +224,11 @@ module rv32i_csr #(
   end
 
   assign sys_legal_o = (i_csr && csr_exists(i_addr) && !(i_wr && (i_addr[11:10] == 2'b11))) ||
-                       i_mret || i_wfi;
+                       i_mret || i_mnret || i_wfi;
   assign is_csr_o    = i_csr;
   assign is_mret_o   = i_mret;
+  assign is_mnret_o  = i_mnret;
+  assign mnepc_o     = mnepc_v;
   assign csr_rdata_o = i_old;
 
   // ---------------------------------------------------------------- write port
@@ -239,12 +265,99 @@ module rv32i_csr #(
   wire       p_mei = irq_m_ext_i   && meie_a;
   wire       p_msi = irq_m_soft_i  && msie_a;
   wire       p_mti = irq_m_timer_i && mtie_a;
-  wire       irq_take = irq_ok_i && st_mie_a && (p_mei || p_msi || p_mti);
-  wire [3:0] irq_code = p_mei ? 4'd11 : (p_msi ? 4'd3 : 4'd7);
-  assign irq_take_o = irq_take;
+  wire [14:0] fast_active;
+  generate
+    if (FAST_IRQ != 0) begin : g_fast
+      reg [14:0] enable_q;
+      always @(posedge clk or negedge rst_n) begin
+        if (!rst_n)
+          enable_q <= 15'd0;
+        else if (w_mie)
+          enable_q <= wdata[30:16];
+      end
+      assign fast_enable = enable_q;
+      assign fast_pending = irq_fast_i;
+      assign fast_active = fast_pending & (w_mie ? wdata[30:16] : enable_q);
+    end else begin : g_no_fast
+      assign fast_enable = 15'd0;
+      assign fast_pending = 15'd0;
+      assign fast_active = 15'd0;
+    end
+  endgenerate
+
+  function [4:0] fast_cause;
+    input [14:0] pending;
+    integer i;
+    reg [4:0] cause;
+    begin
+      fast_cause = 5'd16;
+      cause = 5'd30;
+      for (i = 14; i >= 0; i = i - 1) begin
+        if (pending[i])
+          fast_cause = cause;
+        cause = cause - 5'd1;
+      end
+    end
+  endfunction
+
+  wire       nmie_a, rnmi_take, rnmi_exception;
+  generate
+    if (RNMI != 0) begin : g_rnmi
+      reg        nmie_q;
+      reg [31:0] scratch_q, epc_q;
+
+      // Software can set NMIE. Only RNMI entry and reset can clear it.
+      assign nmie_a = nmie_q || (ex_ret_i && i_mnret) ||
+                      (we && (waddr == A_MNSTATUS) && wdata[3]);
+      // If an exception reaches the same boundary, retry its PC after MNRET.
+      assign rnmi_take = (irq_ok_i || (trap_i && rnmi_sync_ok_i)) && nmie_a && irq_nm_i;
+      assign rnmi_exception = trap_i && !nmie_q;
+      assign mnscratch_v = scratch_q;
+      assign mnepc_v = epc_q;
+      // The single implemented RNMI cause is interrupt 0.
+      assign mncause_v = 32'h8000_0000;
+      assign mnstatus_v = {19'd0, 2'b11, 7'd0, nmie_q, 3'd0};
+
+      always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+          nmie_q <= 1'b0;
+          scratch_q <= 32'd0;
+          epc_q <= 32'd0;
+        end else begin
+          nmie_q <= nmie_a && !rnmi_take;
+          if (we && (waddr == A_MNSCRATCH))
+            scratch_q <= wdata;
+          if (rnmi_take) begin
+            if (trap_i)
+              epc_q <= {trap_epc_i[31:2], ((C_EXT != 0) && trap_epc_i[1]), 1'b0};
+            else
+              epc_q <= {irq_epc_i[31:2], ((C_EXT != 0) && irq_epc_i[1]), 1'b0};
+          end else if (we && (waddr == A_MNEPC)) begin
+            epc_q <= {wdata[31:2], ((C_EXT != 0) && wdata[1]), 1'b0};
+          end
+        end
+      end
+    end else begin : g_no_rnmi
+      assign nmie_a = 1'b1;
+      assign rnmi_take = 1'b0;
+      assign rnmi_exception = 1'b0;
+      assign mnscratch_v = 32'd0;
+      assign mnepc_v = 32'd0;
+      assign mncause_v = 32'd0;
+      assign mnstatus_v = 32'd0;
+    end
+  endgenerate
+
+  wire       irq_take = irq_ok_i && st_mie_a && nmie_a && !rnmi_take &&
+                         ((|fast_active) || p_mei || p_msi || p_mti);
+  wire [4:0] irq_code = (|fast_active) ? fast_cause(fast_active) :
+                       (p_mei ? 5'd11 : (p_msi ? 5'd3 : 5'd7));
+  assign irq_take_o = irq_take || rnmi_take;
 
   wire [31:0] tvec_base = {mtvec_base_a, 2'b00};
-  assign trap_pc_o = (!trap_i && mtvec_mode_a) ? (tvec_base + {26'd0, irq_code, 2'b00}) : tvec_base;
+  wire [31:0] mtvec_target = (!trap_i && mtvec_mode_a) ?
+                            (tvec_base + {25'd0, irq_code, 2'b00}) : tvec_base;
+  assign trap_pc_o = rnmi_take ? RNMI_VEC : (rnmi_exception ? RNMI_EXC_VEC : mtvec_target);
 
   // ---------------------------------------------------------------- flops
   always @(posedge clk or negedge rst_n) begin
@@ -278,7 +391,7 @@ module rv32i_csr #(
         inh_ir_q <= wdata[2];
       end
 
-      if (trap_i) begin
+      if (trap_i && !rnmi_take) begin
         mepc_q    <= trap_epc_i[31:2];
         mepc_bit1_q <= (C_EXT != 0) && trap_epc_i[1];
         mcause_q  <= {28'd0, trap_code_i};
@@ -288,7 +401,7 @@ module rv32i_csr #(
       end else if (irq_take) begin
         mepc_q    <= irq_epc_i[31:2];
         mepc_bit1_q <= (C_EXT != 0) && irq_epc_i[1];
-        mcause_q  <= {1'b1, 27'd0, irq_code};
+        mcause_q  <= {1'b1, 26'd0, irq_code};
         mtval_q   <= 32'd0;
         st_mpie_q <= st_mie_a;
         st_mie_q  <= 1'b0;
@@ -309,21 +422,22 @@ module rv32i_csr #(
         mcycle_q <= {mcycle_q[63:32], wdata};
       else if (w_mcycleh)
         mcycle_q <= {wdata, mcycle_q[31:0]};
-      else if (!inh_cy_q)
+      else if (!inh_cy_q && !((DEBUG_STD != 0) && in_debug_i))
         mcycle_q <= mcycle_q + 64'd1;
 
       if (w_minstret)
         minstret_q <= {minstret_q[63:32], wdata};
       else if (w_minstreth)
         minstret_q <= {wdata, minstret_q[31:0]};
-      else if (retire_i && !inh_ir_q)
+      else if (retire_i && !inh_ir_q && !((DEBUG_STD != 0) && in_debug_i))
         minstret_q <= minstret_q + 64'd1;
     end
   end
 
   // ---------------------------------------------------------------- outputs
   assign mepc_o      = mepc_v;
-  assign dbg_ok_o    = csr_exists(dbg_addr_i);
+  assign dbg_ok_o    = csr_exists(dbg_addr_i) ||
+                       ((DEBUG_STD != 0) && (dbg_addr_i[11:2] == 10'h1e8));
   assign dbg_ro_o    = (dbg_addr_i[11:10] == 2'b11);
   assign dbg_rdata_o = csr_read(dbg_addr_i);
   assign mstatus_o   = mstatus_v;
@@ -341,6 +455,6 @@ module rv32i_csr #(
   assign mtval_a_o   = w_mtval  ? wdata : mtval_q;
 
   // mepc keeps [31:2] only (IALIGN = 32)
-  wire unused_ok = &{1'b0, trap_epc_i[1:0], irq_epc_i[1:0]};
+  wire unused_ok = &{1'b0, trap_epc_i[1:0], irq_epc_i[1:0], irq_fast_i, irq_nm_i, rnmi_sync_ok_i};
 
 endmodule

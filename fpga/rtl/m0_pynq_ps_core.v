@@ -38,7 +38,13 @@ module m0_pynq_ps_core #(
     output wire        pass_led,
     output wire        fail_led,
     output wire        dcls_err,
-    output wire        soc_held
+    output wire        soc_held,
+    // JTAG 除錯與外部 NMI（PMOD JB，見 fpga/boards/pynq_z2_ps/pynq_z2_ps.xdc）
+    input  wire        jtag_tck,
+    input  wire        jtag_tms,
+    input  wire        jtag_tdi,
+    output wire        jtag_tdo,
+    input  wire        nmi_pad
 );
     wire run;
     wire [31:0] gpio_o, gpio_oe;
@@ -62,7 +68,8 @@ module m0_pynq_ps_core #(
         .gpio_i({14'd0, dcls_st_ok, dcls_err, 16'h00a5}), .gpio_o(gpio_o), .gpio_oe(gpio_oe),
         .i2c_scl_i(1'b1), .i2c_sda_i(1'b1), .i2c_scl_pull(), .i2c_sda_pull(),
         .dcls_err_o(dcls_err), .dcls_st_ok_o(dcls_st_ok),
-        .dcls_selftest_i(gpio_drv[16]), .dcls_err_clr_i(gpio_drv[17]), .dcls_fi_i(gpio_drv[18]));
+        .dcls_selftest_i(gpio_drv[16]), .dcls_err_clr_i(gpio_drv[17]), .dcls_fi_i(gpio_drv[18]),
+        .tck_i(jtag_tck), .tms_i(jtag_tms), .tdi_i(jtag_tdi), .tdo_o(jtag_tdo), .nmi_i(nmi_pad));
 
     assign led      = gpio_drv[3:0];
     assign pass_led = gpio_drv[8];
