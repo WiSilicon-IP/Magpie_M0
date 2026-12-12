@@ -1135,10 +1135,85 @@ text{font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",He
 </style>"""
 
 
+def ibuf_wave(stall=False):
+    """Rising-edge samples from tb_early, with optional AR backpressure at cycle 35."""
+    start, count = (35, 5) if stall else (29, 9)
+    x, w = 155, 810 // count
+    title = 'Loop exit with AXI backpressure' if stall else 'IBUF timing in a three-iteration loop'
+    phases = ([(2, 'Address held', '#fff8c5'), (1, 'AR accepted', '#ddf4ff'),
+               (1, 'Data returned', '#ddf4ff'), (1, 'Execute', '#dafbe1')] if stall else
+              [(2, 'First pass', '#ddf4ff'), (4, 'Four hits without a ROM read', '#dafbe1'),
+               (3, 'Loop exit and ROM read', '#fff8c5')])
+    # Bus values are omitted when inactive. Each cycle ends at a rising edge.
+    rows = ([('State', 'EXEC FETCH_AR FETCH_AR FETCH_R EXEC'),
+             ('PC', '0x18 0x1C 0x1C 0x1C 0x1C'),
+             ('i_araddr', '0x1C 0x1C 0x1C - -'),
+             ('i_arvalid', '11100'), ('i_arready', '00101'),
+             ('i_rvalid', '00010'), ('i_rready', '00010')] if stall else
+            [('State', 'EXEC FETCH_R EXEC EXEC EXEC EXEC EXEC FETCH_R EXEC'),
+             ('PC', '0x14 0x18 0x18 0x14 0x18 0x14 0x18 0x1C 0x1C'),
+             ('Instruction', 'ADDI - BNE ADDI BNE ADDI BNE - Illegal'),
+             ('Branch', '- - Taken - Taken - Fall-through - -'),
+             ('IBUF write PC', '0x14 - 0x18 0x14 0x18 0x14 0x18 - -'),
+             ('Next PC lookup', '0x18 - 0x14 0x18 0x14 0x18 0x1C - -'),
+             ('ibuf_hit', '001111000'), ('i_araddr', '0x18 - - - - - 0x1C - -'),
+             ('i_arvalid', '100000100'), ('i_arready', '101010101'),
+             ('i_rvalid', '010000010'), ('i_rready', '010000010')])
+    bottom = 114 + 32 * len(rows)
+    svg = [f'<svg class="fig" viewBox="0 0 980 {bottom+40}" role="img" aria-label="{title}"><defs></defs>']
+    def label(a, b, value, size=14, anchor='middle', color='#1f2328'):
+        svg.append(f'<text x="{a}" y="{b}" font-size="{size}" font-weight="600" '
+                   f'text-anchor="{anchor}" fill="{color}">{value}</text>')
+    def path(d, color='#0969da'):
+        svg.append(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="2.2"/>')
+    label(16, 24, title, 18, 'start')
+    label(965, 24, 'tb_early   /   FETCH_EARLY = 2', 13, 'end', '#59636e')
+    a = x
+    for n, name, color in phases:
+        svg.append(f'<rect x="{a}" y="36" width="{n*w}" height="{bottom-36}" fill="{color}" opacity=".45"/>')
+        svg.append(f'<rect x="{a}" y="36" width="{n*w}" height="26" fill="{color}"/>')
+        label(a+n*w//2, 54, name)
+        a += n*w
+    label(16, 53, 'Cycle group', 13, 'start')
+    label(16, 79, 'Clock cycle', 13, 'start')
+    label(16, 104, 'clk', 14, 'start')
+    for i in range(count+1):
+        a = x + w*i
+        svg.append(f'<path d="M{a} 62 V{bottom}" stroke="#afb8c1" stroke-dasharray="3 4"/>')
+        if i < count:
+            label(a+w//2, 79, start+i)
+    path(f'M{x} 107' + f' v-15 h{w//2} v15 h{w//2}' * count + ' v-15', '#57606a')
+    for j, (name, values) in enumerate(rows):
+        y = 130 + j*32
+        label(16, y+5, name, 14, 'start')
+        svg.append(f'<path d="M16 {y-16} H965" stroke="#d8dee4"/>')
+        if ' ' in values:
+            cells = values.split()
+            assert len(cells) == count
+            for i, value in enumerate(cells):
+                a = x+i*w
+                if value == '-':
+                    label(a+w//2, y+4, '—', 13, color='#8c959f')
+                else:
+                    svg.append(f'<path d="M{a} {y} l5 -12 h{w-10} l5 12 -5 12 h{10-w} Z" '
+                               'fill="#fff" stroke="#8c959f"/>')
+                    label(a+w//2, y+4, value, 13)
+        else:
+            assert len(values) == count
+            d = f'M{x} {y+8-16*int(values[0])}'
+            for i, bit in enumerate(values):
+                d += f' V{y+8-16*int(bit)} H{x+(i+1)*w}'
+            path(d, '#1a7f37' if name == 'ibuf_hit' else '#0969da')
+    note = ('The address stays at 0x1C until ARVALID and ARREADY are both high in cycle 37.'
+            if stall else 'A hit loads the next instruction at the rising edge. A dash marks an inactive field.')
+    label(16, bottom+25, note, 14, 'start', '#424a53')
+    return ''.join(svg) + '</svg>'
+
+
 def write_svgs():
     """GitHub 以 <img> 顯示 SVG，不吃頁面 CSS：輸出內嵌樣式、白底的獨立檔。"""
     os.makedirs(os.path.join(DOCS, 'img'), exist_ok=True)
-    for name, svg in (('soc_toplevel.svg', SOC_SVG), ('rv32_architecture.svg', RV32_ARCH_SVG), ('cpu_block.svg', CPU_SVG), ('cpu_fsm.svg', FSM_SVG), ('cpu_dcls.svg', DCLS_SVG), ('fusa_flow.svg', FUSA_SVG)):
+    for name, svg in (('soc_toplevel.svg', SOC_SVG), ('rv32_architecture.svg', RV32_ARCH_SVG), ('cpu_block.svg', CPU_SVG), ('cpu_fsm.svg', FSM_SVG), ('ibuf_loop.svg', ibuf_wave()), ('ibuf_stall.svg', ibuf_wave(True)), ('cpu_dcls.svg', DCLS_SVG), ('fusa_flow.svg', FUSA_SVG)):
         svg = svg.strip().replace(' class="fig"', ' xmlns="http://www.w3.org/2000/svg"', 1)
         vb = re.search(r'viewBox="0 0 (\d+) (\d+)"', svg)
         svg = svg.replace('<defs>', SVG_STYLE + '<rect class="bgr" width="%s" height="%s"/><defs>' % vb.groups(), 1)
@@ -1473,7 +1548,23 @@ CPU 一次執行一條指令。ALU 與分支可在退休時送出下一筆取指
 - **未命中**　Balanced 和 Performance 在 N 拍送出取指位址，N+1 進入 `FETCH_R`。Small 在 N+1 才進入 `FETCH_AR`，N+2 進入 `FETCH_R`。
 - **其他情況**　未成立時，若 CBUF 已有完整的下一條壓縮指令，Balanced／Performance 可在 N+1 執行，Small 可在 N+2 執行。跨字指令可能需要第二次讀取，AXI 停等也會增加週期。JAL 可提前送出目標位址，JALR 則走 `FETCH_AR`。
 
-**迴圈範例**　[`tb_early.sv`](dv/cpu/tb_early.sv) 將 x4 設為 3，在 `0x0014` 執行減一，接著在 `0x0018` 執行 `bne x4, x0, -4`。前兩次分支成立，回跳命中 `0x0014`，下一拍就能再做減一。第三次 x4 為 0，改查 `0x001C`。該指令尚未執行過，因此要向 ROM 取指。
+#### IBUF 時序圖
+
+以下取自 [`tb_early.sv`](dv/cpu/tb_early.sv) 的 8 筆 IBUF 迴圈測試。x4 初值為 3，每次執行 `addi x4, x4, -1` 後，以 `bne x4, x0, -4` 判斷是否回跳。
+
+每欄代表一拍，**看同一欄的兩個 PC** 即可分辨寫入與查詢。`IBUF write PC` 是本拍執行的指令位址，`Next PC lookup` 是下一條指令的查詢位址。每欄右側的時脈上升緣更新暫存器，橫線表示該欄位未使用。
+
+[![IBUF loop timing from cycle 29 to 37, including four hits and a fall-through miss](docs/img/ibuf_loop.svg)](docs/img/ibuf_loop.svg)
+
+1. **第 29–30 拍，首次填入。** 執行 `0x14` 的 ADDI 時寫入該指令，並查詢 `0x18`。BNE 尚未填入，因此第 29 拍送出位址，第 30 拍接收 ROM 資料。
+2. **第 31–34 拍，連續命中。** 第 31 拍執行 BNE，寫入 `0x18`，同時回跳命中 `0x14`。第 32 拍 ADDI 又命中剛寫入的 `0x18`。這四拍 `ibuf_hit=1`、`i_arvalid=0`，每拍都在 `EXEC`。
+3. **第 35–37 拍，離開迴圈。** 第 35 拍 BNE 未成立，改查 `0x1C`，未命中。第 36 拍接收資料，第 37 拍進入 `EXEC`。測試刻意在此放入非法 store，驗證例外處理。
+
+**如果 ROM 暫時無法接受位址，會發生什麼事？** 下圖沿用同一測試，額外讓第 35 拍的 `i_arready` 為 0。原測試在偶數拍也不接受位址，因此請求延後兩拍。
+
+[![AXI address held through cycles 35 to 37, data returned in cycle 38 and execution in cycle 39](docs/img/ibuf_stall.svg)](docs/img/ibuf_stall.svg)
+
+第 35–37 拍，CPU 保持 `i_arvalid=1` 和 `i_araddr=0x1C`，直到第 37 拍 `i_arready=1` 才完成位址握手。第 38 拍 `i_rvalid` 與 `i_rready` 同時為 1，下一條指令從原本的第 37 拍延至**第 39 拍**執行。
 
 RTL 參考 [取指與緩衝](rtl/rv32_ifu.v)、[分支控制與退休](rtl/rv32i.v)。[IBUF 定向測試](dv/cpu/tb_ibuf.sv) 涵蓋 8、64、128 筆的索引、衝突替換與失效行為。
 

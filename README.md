@@ -303,7 +303,23 @@ CPU 一次執行一條指令。ALU 與分支可在退休時送出下一筆取指
 - **未命中**　Balanced 和 Performance 在 N 拍送出取指位址，N+1 進入 `FETCH_R`。Small 在 N+1 才進入 `FETCH_AR`，N+2 進入 `FETCH_R`。
 - **其他情況**　未成立時，若 CBUF 已有完整的下一條壓縮指令，Balanced／Performance 可在 N+1 執行，Small 可在 N+2 執行。跨字指令可能需要第二次讀取，AXI 停等也會增加週期。JAL 可提前送出目標位址，JALR 則走 `FETCH_AR`。
 
-**迴圈範例**　[`tb_early.sv`](dv/cpu/tb_early.sv) 將 x4 設為 3，在 `0x0014` 執行減一，接著在 `0x0018` 執行 `bne x4, x0, -4`。前兩次分支成立，回跳命中 `0x0014`，下一拍就能再做減一。第三次 x4 為 0，改查 `0x001C`。該指令尚未執行過，因此要向 ROM 取指。
+#### IBUF 時序圖
+
+以下取自 [`tb_early.sv`](dv/cpu/tb_early.sv) 的 8 筆 IBUF 迴圈測試。x4 初值為 3，每次執行 `addi x4, x4, -1` 後，以 `bne x4, x0, -4` 判斷是否回跳。
+
+每欄代表一拍，**看同一欄的兩個 PC** 即可分辨寫入與查詢。`IBUF write PC` 是本拍執行的指令位址，`Next PC lookup` 是下一條指令的查詢位址。每欄右側的時脈上升緣更新暫存器，橫線表示該欄位未使用。
+
+[![IBUF loop timing from cycle 29 to 37, including four hits and a fall-through miss](docs/img/ibuf_loop.svg)](docs/img/ibuf_loop.svg)
+
+1. **第 29–30 拍，首次填入。** 執行 `0x14` 的 ADDI 時寫入該指令，並查詢 `0x18`。BNE 尚未填入，因此第 29 拍送出位址，第 30 拍接收 ROM 資料。
+2. **第 31–34 拍，連續命中。** 第 31 拍執行 BNE，寫入 `0x18`，同時回跳命中 `0x14`。第 32 拍 ADDI 又命中剛寫入的 `0x18`。這四拍 `ibuf_hit=1`、`i_arvalid=0`，每拍都在 `EXEC`。
+3. **第 35–37 拍，離開迴圈。** 第 35 拍 BNE 未成立，改查 `0x1C`，未命中。第 36 拍接收資料，第 37 拍進入 `EXEC`。測試刻意在此放入非法 store，驗證例外處理。
+
+**如果 ROM 暫時無法接受位址，會發生什麼事？** 下圖沿用同一測試，額外讓第 35 拍的 `i_arready` 為 0。原測試在偶數拍也不接受位址，因此請求延後兩拍。
+
+[![AXI address held through cycles 35 to 37, data returned in cycle 38 and execution in cycle 39](docs/img/ibuf_stall.svg)](docs/img/ibuf_stall.svg)
+
+第 35–37 拍，CPU 保持 `i_arvalid=1` 和 `i_araddr=0x1C`，直到第 37 拍 `i_arready=1` 才完成位址握手。第 38 拍 `i_rvalid` 與 `i_rready` 同時為 1，下一條指令從原本的第 37 拍延至**第 39 拍**執行。
 
 RTL 參考 [取指與緩衝](rtl/rv32_ifu.v)、[分支控制與退休](rtl/rv32i.v)。[IBUF 定向測試](dv/cpu/tb_ibuf.sv) 涵蓋 8、64、128 筆的索引、衝突替換與失效行為。
 
