@@ -24,27 +24,60 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 
 `rv32i` 是多週期 CPU，一次執行一條指令：控制 FSM 依序驅動**取指**（`rv32_ifu`，RV32C 由 `rv32i_cdec` 展開）、**解碼**（`rv32_idu`）、**執行**（`rv32_alu` 共用加減法器與移位器、`rv32i_muldiv`）與**存取**（`rv32_lsu`，跨字非對齊拆成兩筆）。`rv32i_csr`／`rv32_trap` 處理 M-mode trap、15 條 fast interrupt 與 Smrnmi，`rv32_dbg` 提供 Debug 0.13.2 的 dcsr 與 abstract 暫存器存取。
 
-### Small、Balanced、Performance 效能總覽
+### CPU 架構與效能
 
-| 指標 | Small | Balanced | Performance |
+| 項目 | Small | Balanced | Performance |
 |---|---:|---:|---:|
-| M0_CONFIG | 1 | 2 | 3 |
-| ROM 指令緩衝 | 關閉 | 64 筆 | 128 筆 |
-| CoreMark 10 次迭代週期數 | 7,241,765 | 4,779,745 | 4,282,043 |
+| ISA | RV32IMC | RV32IMC | RV32IMC |
+| Pipeline | 無 | 無 | 無 |
+| `M0_CONFIG` | 1 | 2 | 3 |
+| `FETCH_EARLY` | 1 | 2 | 2 |
+| `LSU_EARLY` | OFF | ON | ON |
+| IBUF | OFF | 64 筆 | 128 筆 |
+| MUL cycles | 2 | 2 | 2 |
+| DIV cycles | 34 | 34 | 34 |
+| CoreMark 週期數（10 次迭代） | 7,241,765 | 4,779,745 | 4,282,043 |
 | CPI | 2.660 | 1.756 | 1.573 |
-| **CoreMark/MHz** | **1.381** | **2.092** | **2.335** |
-| LVT 慢角最高頻率（MHz） | 1,000.0 | 885.0 | 847.5 |
-| LVT 慢角元件面積（µm²） | 14,616 | 28,877 | 42,116 |
-| LVT 快角最高頻率（MHz） | 1,754.4 | 1,369.9 | 1,369.9 |
-| LVT 快角元件面積（µm²） | 17,019 | 28,560 | 41,002 |
-| SVT 典型角功耗（µW） | 74.66 | 158.06 | 242.18 |
-| SVT 低電壓角功耗（µW） | 51.37 | 108.58 | 161.85 |
-| SVT 低電壓角每次迭代能量（nJ） | 744 | 1,038 | 1,386 |
-| SVT 低電壓角元件面積（µm²） | 9,936 | 19,077 | 27,797 |
+| **CoreMark/MHz** | 1.381 | 2.092 | 2.335 |
+| 同頻效能（相對 Small） | 100.0% | 151.5% | 169.1% |
 
 單核與 DCLS 使用相同的零等待 Boot ROM 韌體，各組週期數和 CRC 一致。模擬未滿 CoreMark 官方 10 秒規則。
 
-TSMC 28 nm 僅合成單核 CPU，使用 Design Compiler，未做 APR。LVT 慢角為 SS 0.81 V 125 °C，快角為 FF 0.99 V 0 °C。SVT 固定 50 MHz，典型角為 TT 0.90 V 25 °C，低電壓角為 SS 0.81 V −40 °C。頻率與功耗來自不同網表。
+### TSMC 28 nm LVT — 最高操作頻率
+
+| 項目 | Small | Balanced | Performance |
+|---|---:|---:|---:|
+| SS 最短週期（ns） | 1.00 | 1.13 | 1.18 |
+| **SS Fmax（MHz）** | 1,000.0 | 885.0 | 847.5 |
+| SS 元件面積（µm²） | 14,616 | 28,877 | 42,116 |
+| SS 理想 CoreMark（估算） | 1,380.9 | 1,851.5 | 1,979.1 |
+| FF 最短週期（ns） | 0.57 | 0.73 | 0.73 |
+| **FF Fmax（MHz）** | 1,754.4 | 1,369.9 | 1,369.9 |
+| FF 元件面積（µm²） | 17,019 | 28,560 | 41,002 |
+| FF 理想 CoreMark（估算） | 2,422.6 | 2,866.0 | 3,199.1 |
+
+SS 慢角為 0.81 V、125 °C，FF 快角為 0.99 V、0 °C。理想 CoreMark 以零等待模擬的 CoreMark/MHz 乘上各角落的 Fmax，使用未四捨五入的數值計算。
+
+### TSMC 28 nm SVT — 低功耗設計
+
+| 項目 | Small | Balanced | Performance |
+|---|---:|---:|---:|
+| 暫存器數量 | 1,723 | 5,499 | 9,147 |
+| Clock Gating 覆蓋率 | 98.78% | 99.62% | 99.77% |
+| TT 元件面積（µm²） | 9,977 | 19,107 | 27,831 |
+| TT 動態功耗（µW） | 68.12 | 143.98 | 220.77 |
+| TT 漏電功耗（µW） | 6.54 | 14.08 | 21.41 |
+| **TT 總功耗（µW）** | 74.66 | 158.06 | 242.18 |
+| SS 元件面積（µm²） | 9,936 | 19,077 | 27,797 |
+| SS 動態功耗（µW） | 50.96 | 107.78 | 160.67 |
+| SS 漏電功耗（µW） | 0.41 | 0.80 | 1.18 |
+| **SS 總功耗（µW）** | 51.37 | 108.58 | 161.85 |
+| SS 每 MHz 功耗（µW/MHz） | 1.027 | 2.172 | 3.237 |
+| SS 每次迭代能量（nJ） | 744 | 1,038 | 1,386 |
+
+固定 50 MHz，啟用 Clock Gating，依 CoreMark RTL SAIF 估算功耗。TT 典型角為 0.90 V、25 °C，SS 低電壓角為 0.81 V、−40 °C。
+
+LVT 和 SVT 各自使用 Design Compiler 合成單核 CPU，包含暫存器檔與 IBUF，未做 APR。最高頻率和最低功耗來自不同網表。
 
 [完整量測條件與重現方法](docs/m0_performance.md) · [15 組 DC 結果 CSV](docs/ppa_summary.csv)
 
@@ -52,7 +85,7 @@ TSMC 28 nm 僅合成單核 CPU，使用 Design Compiler，未做 APR。LVT 慢�
 
 ## 特色
 
-- **CPU**：RV32IMC_S（Zicsr / M / C），單 hart、M-mode，單級無管線的多週期 CPU；提前取指與資料存取、8 筆 ROM 指令緩衝、兩拍乘法與可變延遲除法；加減法與移位共用運算器；硬體非對齊 load／store（跨字拆成兩筆存取）
+- **CPU**：RV32IMC_S（Zicsr / M / C），單 hart、M-mode，單級無管線的多週期 CPU；提前取指與資料存取、可配置的 ROM 指令緩衝、兩拍乘法與可選的除法提前完成機制；加減法與移位共用運算器；硬體非對齊 load／store（跨字拆成兩筆存取）
 - **中斷與 NMI**：15 條 fast interrupt（`mie`／`mip` bit 16–30，SoC 接 [0] UART、[1] GPIO、[2] TIMER、[3] I²C），Smrnmi 1.0 可回復 NMI（`mnret`，外部 `nmi_i` 經 2-FF 同步）
 - **除錯**：RISC-V Debug 0.13.2，JTAG DTM + Debug Module（abstract 暫存器存取、system bus access），可用 OpenOCD／gdb；沒有 program buffer 與硬體 trigger
 - **互連**：CPU 的 I／D 兩個 AXI-Lite 埠與 Debug Module 的 system bus access → 3×5 AXI4 crossbar（SBA 可存取全部 slave）；AXI→APB4 橋；未映射位址回 DECERR、ROM 寫入回 SLVERR
