@@ -1,0 +1,104 @@
+<svg viewBox="0 0 980 606" role="img" aria-label="IBUF entry layout, tag comparison, fill path and conditional branch timing by configuration" xmlns="http://www.w3.org/2000/svg">
+<style>
+text{font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",Helvetica,Arial,sans-serif}
+.bgr{fill:#ffffff}.ttl{font-size:14px;font-weight:600;fill:#1f2328}
+.blk{fill:#f6f8fa;stroke:#8c959f;stroke-width:1.2}.cpu{fill:#ddf4ff;stroke:#54aeff}.xbar{fill:#f6f8fa;stroke:#1f2328}
+.mem{fill:#fff8c5;stroke:#d4a72c}.per{fill:#dafbe1;stroke:#4ac26b}.sys{fill:#fbefff;stroke:#c297ff}.dashb{stroke-dasharray:5 3}
+.st{fill:#f6f8fa;stroke:#54aeff;stroke-width:1.4}.hot{fill:#ffebe9;stroke:#ff8182}
+.bt{font-size:15px;font-weight:700;fill:#1f2328}.bt2{font-size:13px;font-weight:600;fill:#1f2328}
+.bt3{font-size:12.5px;font-weight:600;fill:#1f2328}.bs{font-size:11px;fill:#59636e}.bm{font-size:11.5px;fill:#1f2328}
+.lbl{font-size:11px;fill:#59636e}.ln{stroke:#1f2328;stroke-width:1.4;fill:none}.dash{stroke-dasharray:5 3}.ah{fill:#1f2328}
+.irq{stroke:#bc4c00;stroke-width:1.4;fill:none;stroke-dasharray:6 3}.ahi{fill:#bc4c00}.irqt{font-size:11.5px;fill:#bc4c00}
+</style><rect class="bgr" width="980" height="606"/><defs>
+ <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker>
+ <marker id="rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z" class="ah"/></marker>
+ <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahi"/></marker>
+</defs>
+<g text-anchor="middle">
+<text x="490" y="25" class="ttl">Magpie M0 · Instruction buffer (IBUF) · rv32_ifu</text>
+<text x="490" y="47" class="bm">Direct-mapped by instruction start address · 64 KiB Boot ROM only · Halfword-aligned PC</text>
+<rect x="20" y="70" width="210" height="108" rx="8" class="blk cpu"/>
+<text x="125" y="92" class="bt">Next PC lookup</text>
+<text x="125" y="113" class="bm">Taken branch / JAL → target</text>
+<text x="125" y="133" class="bm">Fall-through → PC + 2 or 4</text>
+<text x="125" y="155" class="bs">Eligible early fetch only</text>
+<path d="M230 123H268" class="ln" marker-end="url(#ar)"/>
+<rect x="270" y="70" width="420" height="108" rx="8" class="blk mem"/>
+<text x="480" y="92" class="bt">Indexed entry · Read by next PC</text>
+<rect x="282" y="104" width="68" height="60" rx="4" class="blk"/>
+<rect x="354" y="104" width="86" height="60" rx="4" class="blk"/>
+<rect x="444" y="104" width="234" height="60" rx="4" class="blk"/>
+<text x="316" y="126" class="bt2">Valid</text>
+<text x="316" y="146" class="bs">1 bit</text>
+<text x="397" y="126" class="bt2">Tag</text>
+<text x="397" y="146" class="bs">Upper PC bits</text>
+<text x="561" y="126" class="bt2">Instruction data · 49 bits</text>
+<text x="561" y="146" class="bs">Expanded IR [32] · Raw [16] · C flag [1]</text>
+<rect x="730" y="70" width="230" height="108" rx="8" class="blk cpu"/>
+<text x="845" y="92" class="bt">Fill from EXEC</text>
+<text x="845" y="113" class="bm">Write by current PC</text>
+<text x="845" y="133" class="bm">Replace the indexed entry</text>
+<text x="845" y="155" class="bs">Skip traps, flushes and PC 0xFFFE</text>
+<path d="M730 123H692" class="ln dash" marker-end="url(#ar)"/>
+<path d="M397 164V221" class="ln" marker-end="url(#ar)"/>
+<path d="M316 164V221" class="ln" marker-end="url(#ar)"/>
+<path d="M125 178V260H268" class="ln" marker-end="url(#ar)"/>
+<text x="193" y="251" class="bs">Next PC tag</text>
+<rect x="270" y="223" width="198" height="76" rx="8" class="blk cpu"/>
+<text x="369" y="244" class="bt">Hit check</text>
+<text x="369" y="264" class="bm">Valid and matching tag</text>
+<text x="369" y="282" class="bs">ROM address · No FENCE</text>
+<path d="M468 260H728" class="ln" marker-end="url(#ar)"/>
+<text x="597" y="282" class="bt2">Hit · No AXI request</text>
+<path d="M561 164V209H845V221" class="ln" marker-end="url(#ar)"/>
+<text x="658" y="201" class="bs">Expanded instruction</text>
+<rect x="730" y="223" width="230" height="76" rx="8" class="blk per"/>
+<text x="845" y="244" class="bt">Instruction register</text>
+<text x="845" y="264" class="bm">IBUF hit → ir_q = ibuf_ir</text>
+<text x="845" y="282" class="bs">Next EXEC at N + 1 on a hit</text>
+<path d="M369 299V346H492" class="ln" marker-end="url(#ar)"/>
+<text x="431" y="337" class="bt2">Miss</text>
+<rect x="494" y="318" width="466" height="60" rx="8" class="blk"/>
+<text x="727" y="340" class="bt2">Use a sequential CBUF parcel or read the I port</text>
+<text x="727" y="361" class="bs">Align 32-bit instructions or expand RV32C before loading ir_q.</text>
+<path d="M960 348H971V260H962" class="ln" marker-end="url(#ar)"/>
+<rect x="20" y="305" width="306" height="73" rx="8" class="blk sys"/>
+<text x="173" y="326" class="bt2">Clear all valid bits</text>
+<text x="173" y="345" class="bm">Reset · Debug · FENCE · zc_flush</text>
+<text x="173" y="363" class="bs">A taken branch clears CBUF and keeps IBUF.</text>
+<rect x="20" y="398" width="940" height="170" rx="8" class="st"/>
+<text x="490" y="421" class="bt">Conditional branch in EXEC at clock cycle N · Next EXEC cycle</text>
+<path d="M36 456H944" class="ln" opacity=".25"/>
+<text x="120" y="448" class="bt2">Configuration</text>
+<text x="272" y="448" class="bt2">Entries</text>
+<text x="407" y="448" class="bt2">Index</text>
+<text x="550" y="448" class="bt2">Tag</text>
+<text x="707" y="448" class="bt2">IBUF hit</text>
+<text x="865" y="448" class="bt2">Miss / off</text>
+<text x="120" y="474" class="bm">Default SoC</text>
+<text x="272" y="474" class="bm">8</text>
+<text x="407" y="474" class="bm">PC[3:1]</text>
+<text x="550" y="474" class="bm">PC[15:4]</text>
+<text x="707" y="474" class="bm">N + 1</text>
+<text x="865" y="474" class="bm">N + 2</text>
+<text x="120" y="500" class="bm">Small</text>
+<text x="272" y="500" class="bm">Off</text>
+<text x="407" y="500" class="bm">—</text>
+<text x="550" y="500" class="bm">—</text>
+<text x="707" y="500" class="bm">—</text>
+<text x="865" y="500" class="bm">N + 3</text>
+<text x="120" y="526" class="bm">Balanced</text>
+<text x="272" y="526" class="bm">64</text>
+<text x="407" y="526" class="bm">PC[6:1]</text>
+<text x="550" y="526" class="bm">PC[15:7]</text>
+<text x="707" y="526" class="bm">N + 1</text>
+<text x="865" y="526" class="bm">N + 2</text>
+<text x="120" y="552" class="bm">Performance</text>
+<text x="272" y="552" class="bm">128</text>
+<text x="407" y="552" class="bm">PC[7:1]</text>
+<text x="550" y="552" class="bm">PC[15:8]</text>
+<text x="707" y="552" class="bm">N + 1</text>
+<text x="865" y="552" class="bm">N + 2</text>
+<text x="490" y="589" class="bs">Assumes one word per fetch, no CBUF hit, no stalls or interrupts, and read data one clock cycle after address acceptance.</text>
+</g>
+</svg>

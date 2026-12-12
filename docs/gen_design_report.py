@@ -167,30 +167,51 @@ SOC_SVG = r"""
 
 
 RV32_ARCH_SVG = r"""
-<svg viewBox="0 0 980 528" role="img" aria-label="Magpie M0 RV32IMC datapath and clock cycles from execution to retirement with zero wait states" class="fig">
+<svg viewBox="0 0 1060 576" role="img" aria-label="Magpie M0 RV32IMC datapath with IBUF lookup, fill, AXI-Lite fetch and clock cycles" class="fig">
 <defs>
  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker>
  <marker id="rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z" class="ah"/></marker>
  <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahi"/></marker>
 </defs>
 <g text-anchor="middle">
-<text x="490" y="22" class="ttl">Magpie M0 — RV32IMC CPU Datapath · Multi-cycle, non-pipelined · Default SoC configuration</text>
-<path d="M732 70V51H231V114" class="ln dash" marker-end="url(#ar)"/>
-<text x="485" y="45" class="lbl">Branch decision and jump target</text>
-
-<!-- Instruction fetch and operand selection -->
-<rect x="20" y="152" width="102" height="64" rx="6" class="blk"/>
-<text x="71" y="179" class="bt3">Instruction port</text>
-<text x="71" y="198" class="bs">AXI-Lite read</text>
-<path d="M124 184H148" class="ln" marker-start="url(#rev)" marker-end="url(#ar)"/>
-<rect x="150" y="116" width="162" height="136" rx="8" class="blk cpu"/>
-<text x="231" y="141" class="bt">Fetch</text>
-<text x="231" y="162" class="bt3">rv32_ifu</text>
-<text x="231" y="180" class="bs">Next PC · Early fetch</text>
-<text x="231" y="197" class="bs">8-entry ROM buffer</text>
-<text x="231" y="219" class="bt3">rv32i_cdec</text>
-<text x="231" y="237" class="bs">RV32C expansion</text>
-<path d="M312 184H338" class="ln" marker-end="url(#ar)"/>
+<text x="530" y="24" class="ttl">Magpie M0 · RV32IMC CPU datapath · Multi-cycle, non-pipelined</text>
+<path d="M812 70V52H100V68" class="ln dash" marker-end="url(#ar)"/>
+<text x="460" y="46" class="lbl">Branch decision and PC-relative target</text>
+<rect x="20" y="70" width="376" height="256" rx="8" class="st"/>
+<text x="245" y="93" class="bt">Instruction fetch · rv32_ifu</text>
+<rect x="32" y="108" width="136" height="86" rx="6" class="blk cpu"/>
+<text x="100" y="129" class="bt2">Early next PC</text>
+<text x="100" y="150" class="bs">Sequential PC + 2 / 4</text>
+<text x="100" y="168" class="bs">Taken branch / JAL</text>
+<text x="100" y="185" class="bs">JALR uses normal fetch</text>
+<path d="M168 150H196" class="ln" marker-end="url(#ar)"/>
+<rect x="198" y="108" width="186" height="86" rx="6" class="blk mem"/>
+<text x="291" y="128" class="bt2">IBUF · ROM instructions</text>
+<text x="291" y="147" class="bs">Direct-mapped · Valid + tag</text>
+<text x="291" y="165" class="bm">Small OFF · Balanced 64</text>
+<text x="291" y="182" class="bm">Performance 128 · Default 8</text>
+<path d="M100 194V212H81V240" class="ln" marker-end="url(#ar)"/>
+<text x="185" y="224" class="lbl">Read if buffers cannot supply IR</text>
+<rect x="32" y="242" width="98" height="68" rx="6" class="blk"/>
+<text x="81" y="261" class="bt2">I port</text>
+<text x="81" y="280" class="bs">AXI-Lite read</text>
+<text x="81" y="297" class="bs">32-bit word</text>
+<path d="M130 276H148" class="ln" marker-end="url(#ar)"/>
+<rect x="150" y="242" width="126" height="68" rx="6" class="blk cpu"/>
+<text x="213" y="261" class="bt2">Align / expand</text>
+<text x="213" y="280" class="bs">CBUF · 16-bit parcel</text>
+<text x="213" y="297" class="bs">RV32C · rv32i_cdec</text>
+<path d="M276 276H298" class="ln" marker-end="url(#ar)"/>
+<rect x="300" y="242" width="84" height="68" rx="6" class="blk cpu"/>
+<text x="342" y="261" class="bt2">IR select</text>
+<text x="342" y="280" class="bs">ir_q</text>
+<text x="342" y="297" class="bs">32 bits</text>
+<path d="M318 194V240" class="ln" marker-end="url(#ar)"/>
+<text x="302" y="216" class="bt3">Hit</text>
+<path d="M368 242V196" class="ln dash" marker-end="url(#ar)"/>
+<text x="351" y="230" class="lbl">Fill</text>
+<path d="M384 276H408V184H418" class="ln" marker-end="url(#ar)"/>
+<g transform="translate(80 0)">
 <rect x="340" y="116" width="122" height="136" rx="8" class="blk cpu"/>
 <text x="401" y="141" class="bt">Decode</text>
 <text x="401" y="162" class="bt3">rv32_idu</text>
@@ -239,28 +260,127 @@ RV32_ARCH_SVG = r"""
 <path d="M960 143H972V321H552V254" class="ln" marker-end="url(#ar)"/>
 <text x="759" y="315" class="lbl">Write result to rd</text>
 
-<!-- Control, interrupts and debug -->
-<rect x="20" y="342" width="402" height="64" rx="8" class="st"/>
-<text x="221" y="367" class="bt">Control FSM</text>
-<text x="221" y="388" class="bs">The next fetch can start as the current instruction retires.</text>
-<rect x="444" y="342" width="270" height="64" rx="8" class="blk sys"/>
-<text x="579" y="367" class="bt">CSRs and traps</text>
-<text x="579" y="388" class="bs">rv32i_csr · rv32_trap · M-mode</text>
-<path d="M481 297V340" class="irq" marker-end="url(#ai)"/>
-<text x="481" y="288" class="irqt">Fast IRQ · Smrnmi</text>
-<rect x="736" y="342" width="224" height="64" rx="8" class="blk sys"/>
-<text x="848" y="367" class="bt">Debug</text>
-<text x="848" y="388" class="bs">rv32_dbg · Debug 0.13.2</text>
-<!-- Zero-wait timing for the default SoC, excluding instruction fetch -->
-<rect x="20" y="422" width="940" height="88" rx="8" class="st"/>
-<text x="490" y="443" class="bt2">Clock cycles from EXEC to retirement · Zero wait states</text>
-<path d="M208 451V478M396 451V478M584 451V478M772 451V478" class="ln" opacity=".22"/>
-<text x="114" y="469" class="bt2">ALU / branch · 1</text>
-<text x="302" y="469" class="bt2">MUL · 2</text>
-<text x="490" y="469" class="bt2">DIV / REM · 1–34</text>
-<text x="678" y="469" class="bt2">Load / store · 2</text>
-<text x="866" y="469" class="bt2">Split load / store · 4</text>
-<text x="490" y="497" class="bs">Fetch adds 0 cycles on an early buffer hit, 1 for an early single-word read or 2 for a normal single-word read. Bus stalls add cycles.</text>
+</g>
+<rect x="20" y="344" width="376" height="64" rx="8" class="st"/>
+<text x="208" y="368" class="bt">Control FSM · One instruction at a time</text>
+<text x="208" y="390" class="bs">An early IBUF hit skips FETCH_AR and FETCH_R.</text>
+<rect x="420" y="344" width="368" height="64" rx="8" class="blk sys"/>
+<text x="604" y="368" class="bt">M-mode CSRs and traps</text>
+<text x="604" y="390" class="bs">rv32i_csr · rv32_trap · Fast IRQ · Smrnmi</text>
+<rect x="812" y="344" width="228" height="64" rx="8" class="blk sys"/>
+<text x="926" y="368" class="bt">Debug</text>
+<text x="926" y="390" class="bs">rv32_dbg · Debug 0.13.2</text>
+<rect x="20" y="426" width="1020" height="132" rx="8" class="st"/>
+<text x="530" y="449" class="bt">Clock cycles · Default SoC settings · Zero wait states</text>
+<text x="138" y="476" class="bt2">EXEC to retirement</text>
+<text x="333" y="476" class="bt2">ALU / branch: 1</text>
+<text x="474" y="476" class="bt2">MUL: 2</text>
+<text x="605" y="476" class="bt2">DIV / REM: 1–34</text>
+<text x="775" y="476" class="bt2">Load / store: 2</text>
+<text x="942" y="476" class="bt2">Split access: 4</text>
+<path d="M40 490H1020" class="ln" opacity=".2"/>
+<text x="138" y="513" class="bt2">Extra fetch cycles</text>
+<text x="355" y="513" class="bt2">Early IBUF hit: +0</text>
+<text x="610" y="513" class="bt2">Early word read: +1</text>
+<text x="885" y="513" class="bt2">Normal word read: +2</text>
+<text x="530" y="541" class="bs">A complete compressed instruction in CBUF can also save both fetch cycles. Cross-word reads and bus stalls can add cycles.</text>
+</g>
+</svg>
+"""
+
+IBUF_ARCH_SVG = r"""
+<svg viewBox="0 0 980 606" role="img" aria-label="IBUF entry layout, tag comparison, fill path and conditional branch timing by configuration" class="fig">
+<defs>
+ <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker>
+ <marker id="rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z" class="ah"/></marker>
+ <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahi"/></marker>
+</defs>
+<g text-anchor="middle">
+<text x="490" y="25" class="ttl">Magpie M0 · Instruction buffer (IBUF) · rv32_ifu</text>
+<text x="490" y="47" class="bm">Direct-mapped by instruction start address · 64 KiB Boot ROM only · Halfword-aligned PC</text>
+<rect x="20" y="70" width="210" height="108" rx="8" class="blk cpu"/>
+<text x="125" y="92" class="bt">Next PC lookup</text>
+<text x="125" y="113" class="bm">Taken branch / JAL → target</text>
+<text x="125" y="133" class="bm">Fall-through → PC + 2 or 4</text>
+<text x="125" y="155" class="bs">Eligible early fetch only</text>
+<path d="M230 123H268" class="ln" marker-end="url(#ar)"/>
+<rect x="270" y="70" width="420" height="108" rx="8" class="blk mem"/>
+<text x="480" y="92" class="bt">Indexed entry · Read by next PC</text>
+<rect x="282" y="104" width="68" height="60" rx="4" class="blk"/>
+<rect x="354" y="104" width="86" height="60" rx="4" class="blk"/>
+<rect x="444" y="104" width="234" height="60" rx="4" class="blk"/>
+<text x="316" y="126" class="bt2">Valid</text>
+<text x="316" y="146" class="bs">1 bit</text>
+<text x="397" y="126" class="bt2">Tag</text>
+<text x="397" y="146" class="bs">Upper PC bits</text>
+<text x="561" y="126" class="bt2">Instruction data · 49 bits</text>
+<text x="561" y="146" class="bs">Expanded IR [32] · Raw [16] · C flag [1]</text>
+<rect x="730" y="70" width="230" height="108" rx="8" class="blk cpu"/>
+<text x="845" y="92" class="bt">Fill from EXEC</text>
+<text x="845" y="113" class="bm">Write by current PC</text>
+<text x="845" y="133" class="bm">Replace the indexed entry</text>
+<text x="845" y="155" class="bs">Skip traps, flushes and PC 0xFFFE</text>
+<path d="M730 123H692" class="ln dash" marker-end="url(#ar)"/>
+<path d="M397 164V221" class="ln" marker-end="url(#ar)"/>
+<path d="M316 164V221" class="ln" marker-end="url(#ar)"/>
+<path d="M125 178V260H268" class="ln" marker-end="url(#ar)"/>
+<text x="193" y="251" class="bs">Next PC tag</text>
+<rect x="270" y="223" width="198" height="76" rx="8" class="blk cpu"/>
+<text x="369" y="244" class="bt">Hit check</text>
+<text x="369" y="264" class="bm">Valid and matching tag</text>
+<text x="369" y="282" class="bs">ROM address · No FENCE</text>
+<path d="M468 260H728" class="ln" marker-end="url(#ar)"/>
+<text x="597" y="282" class="bt2">Hit · No AXI request</text>
+<path d="M561 164V209H845V221" class="ln" marker-end="url(#ar)"/>
+<text x="658" y="201" class="bs">Expanded instruction</text>
+<rect x="730" y="223" width="230" height="76" rx="8" class="blk per"/>
+<text x="845" y="244" class="bt">Instruction register</text>
+<text x="845" y="264" class="bm">IBUF hit → ir_q = ibuf_ir</text>
+<text x="845" y="282" class="bs">Next EXEC at N + 1 on a hit</text>
+<path d="M369 299V346H492" class="ln" marker-end="url(#ar)"/>
+<text x="431" y="337" class="bt2">Miss</text>
+<rect x="494" y="318" width="466" height="60" rx="8" class="blk"/>
+<text x="727" y="340" class="bt2">Use a sequential CBUF parcel or read the I port</text>
+<text x="727" y="361" class="bs">Align 32-bit instructions or expand RV32C before loading ir_q.</text>
+<path d="M960 348H971V260H962" class="ln" marker-end="url(#ar)"/>
+<rect x="20" y="305" width="306" height="73" rx="8" class="blk sys"/>
+<text x="173" y="326" class="bt2">Clear all valid bits</text>
+<text x="173" y="345" class="bm">Reset · Debug · FENCE · zc_flush</text>
+<text x="173" y="363" class="bs">A taken branch clears CBUF and keeps IBUF.</text>
+<rect x="20" y="398" width="940" height="170" rx="8" class="st"/>
+<text x="490" y="421" class="bt">Conditional branch in EXEC at clock cycle N · Next EXEC cycle</text>
+<path d="M36 456H944" class="ln" opacity=".25"/>
+<text x="120" y="448" class="bt2">Configuration</text>
+<text x="272" y="448" class="bt2">Entries</text>
+<text x="407" y="448" class="bt2">Index</text>
+<text x="550" y="448" class="bt2">Tag</text>
+<text x="707" y="448" class="bt2">IBUF hit</text>
+<text x="865" y="448" class="bt2">Miss / off</text>
+<text x="120" y="474" class="bm">Default SoC</text>
+<text x="272" y="474" class="bm">8</text>
+<text x="407" y="474" class="bm">PC[3:1]</text>
+<text x="550" y="474" class="bm">PC[15:4]</text>
+<text x="707" y="474" class="bm">N + 1</text>
+<text x="865" y="474" class="bm">N + 2</text>
+<text x="120" y="500" class="bm">Small</text>
+<text x="272" y="500" class="bm">Off</text>
+<text x="407" y="500" class="bm">—</text>
+<text x="550" y="500" class="bm">—</text>
+<text x="707" y="500" class="bm">—</text>
+<text x="865" y="500" class="bm">N + 3</text>
+<text x="120" y="526" class="bm">Balanced</text>
+<text x="272" y="526" class="bm">64</text>
+<text x="407" y="526" class="bm">PC[6:1]</text>
+<text x="550" y="526" class="bm">PC[15:7]</text>
+<text x="707" y="526" class="bm">N + 1</text>
+<text x="865" y="526" class="bm">N + 2</text>
+<text x="120" y="552" class="bm">Performance</text>
+<text x="272" y="552" class="bm">128</text>
+<text x="407" y="552" class="bm">PC[7:1]</text>
+<text x="550" y="552" class="bm">PC[15:8]</text>
+<text x="707" y="552" class="bm">N + 1</text>
+<text x="865" y="552" class="bm">N + 2</text>
+<text x="490" y="589" class="bs">Assumes one word per fetch, no CBUF hit, no stalls or interrupts, and read data one clock cycle after address acceptance.</text>
 </g>
 </svg>
 """
@@ -1213,7 +1333,7 @@ def ibuf_wave(stall=False):
 def write_svgs():
     """GitHub 以 <img> 顯示 SVG，不吃頁面 CSS：輸出內嵌樣式、白底的獨立檔。"""
     os.makedirs(os.path.join(DOCS, 'img'), exist_ok=True)
-    for name, svg in (('soc_toplevel.svg', SOC_SVG), ('rv32_architecture.svg', RV32_ARCH_SVG), ('cpu_block.svg', CPU_SVG), ('cpu_fsm.svg', FSM_SVG), ('ibuf_loop.svg', ibuf_wave()), ('ibuf_stall.svg', ibuf_wave(True)), ('cpu_dcls.svg', DCLS_SVG), ('fusa_flow.svg', FUSA_SVG)):
+    for name, svg in (('soc_toplevel.svg', SOC_SVG), ('rv32_architecture.svg', RV32_ARCH_SVG), ('ibuf_architecture.svg', IBUF_ARCH_SVG), ('cpu_block.svg', CPU_SVG), ('cpu_fsm.svg', FSM_SVG), ('ibuf_loop.svg', ibuf_wave()), ('ibuf_stall.svg', ibuf_wave(True)), ('cpu_dcls.svg', DCLS_SVG), ('fusa_flow.svg', FUSA_SVG)):
         svg = svg.strip().replace(' class="fig"', ' xmlns="http://www.w3.org/2000/svg"', 1)
         vb = re.search(r'viewBox="0 0 (\d+) (\d+)"', svg)
         svg = svg.replace('<defs>', SVG_STYLE + '<rect class="bgr" width="%s" height="%s"/><defs>' % vb.groups(), 1)
@@ -1258,7 +1378,7 @@ def write_readme(soc, fpga, ref, wave, links, t_main, mul_c, div_c, board_log):
 {badges}
 </p>
 
-<p align="center"><a href="docs/img/rv32_architecture.svg"><img src="docs/img/rv32_architecture.svg" width="820" alt="Magpie M0 RV32IMC datapath and clock cycles from execution to retirement with zero wait states"></a></p>
+<p align="center"><a href="docs/img/rv32_architecture.svg"><img src="docs/img/rv32_architecture.svg" width="960" alt="Magpie M0 RV32IMC datapath with IBUF lookup, fill, AXI-Lite fetch and clock cycles"></a></p>
 
 Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並提供**雙核 lockstep（DCLS）**功能安全選項：
 編譯時定義 `M0_DCLS`，CPU 就換成 main + shadow 兩顆核心逐 cycle 比對，任何不一致都以 `dcls_err_o` 告警。
@@ -1520,6 +1640,8 @@ CPU 一次執行一條指令。ALU 與分支可在退休時送出下一筆取指
 </details>
 
 ### IBUF 架構與分支取指
+
+[![IBUF entry layout, tag comparison, fill path and conditional branch timing by configuration](docs/img/ibuf_architecture.svg)](docs/img/ibuf_architecture.svg)
 
 **IBUF（Instruction Buffer）** 是以指令起始 PC 為索引的直接映射緩衝。它只保存不可改寫的 64 KiB Boot ROM 指令。CPU 在分支執行當拍算出實際的下一個 PC，再依該位址決定能否重用指令。沒有分支預測或推測執行，SRAM 程式也不使用 IBUF。
 

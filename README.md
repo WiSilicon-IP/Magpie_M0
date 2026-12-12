@@ -10,7 +10,7 @@
   <a href="LICENSE"><img alt="license: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
-<p align="center"><a href="docs/img/rv32_architecture.svg"><img src="docs/img/rv32_architecture.svg" width="820" alt="Magpie M0 RV32IMC datapath and clock cycles from execution to retirement with zero wait states"></a></p>
+<p align="center"><a href="docs/img/rv32_architecture.svg"><img src="docs/img/rv32_architecture.svg" width="960" alt="Magpie M0 RV32IMC datapath with IBUF lookup, fill, AXI-Lite fetch and clock cycles"></a></p>
 
 Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並提供**雙核 lockstep（DCLS）**功能安全選項：
 編譯時定義 `M0_DCLS`，CPU 就換成 main + shadow 兩顆核心逐 cycle 比對，任何不一致都以 `dcls_err_o` 告警。
@@ -275,6 +275,8 @@ CPU 一次執行一條指令。ALU 與分支可在退休時送出下一筆取指
 </details>
 
 ### IBUF 架構與分支取指
+
+[![IBUF entry layout, tag comparison, fill path and conditional branch timing by configuration](docs/img/ibuf_architecture.svg)](docs/img/ibuf_architecture.svg)
 
 **IBUF（Instruction Buffer）** 是以指令起始 PC 為索引的直接映射緩衝。它只保存不可改寫的 64 KiB Boot ROM 指令。CPU 在分支執行當拍算出實際的下一個 PC，再依該位址決定能否重用指令。沒有分支預測或推測執行，SRAM 程式也不使用 IBUF。
 
