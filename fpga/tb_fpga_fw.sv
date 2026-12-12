@@ -19,7 +19,7 @@ module tb_fpga_fw;
   int alarm_edges = 0, st_pulse_len = 0, fi_rise = -1, fi_alarm = -1, st_rise = -1;
   logic prev_err = 0, prev_fi = 0, prev_st = 0, prev_ok = 0;
 `endif
-  magpie_m0_top dut (
+  magpie_m0_top #(.FPGA_TIMING(1)) dut (
     .clk(clk), .reset_n(reset_n), .uart_rx_i(1'b1), .uart_tx_o(tx),
     .gpio_i({14'd0, dcls_st_ok, dcls_err, 16'h00a5}), .gpio_o(gpio_o), .gpio_oe(gpio_oe),
     .i2c_scl_i(1'b1), .i2c_sda_i(1'b1), .i2c_scl_pull(), .i2c_sda_pull(),

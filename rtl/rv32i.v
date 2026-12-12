@@ -16,8 +16,14 @@
 // response cycle for loads, the B response cycle for stores. There is no separate
 // RETIRE state. Zero-wait cycle counts (slave gives arready with arvalid and the
 // response one cycle after the address handshake): ALU/branch/jump/fence 3,
+// (FETCH_EARLY = 1: the next fetch AR is issued in the retirement cycle, one cycle less each,
+// except after JALR, SYSTEM instructions, traps and interrupts, and (FETCH_EARLY = 1) branches;
+// a compressed instruction held in the residual buffer goes straight to EXEC, 1 cycle;
+// i_arvalid / i_araddr are then combinational from the retirement logic)
 // load 5, store 5; M_EXT: MUL* +3 (EXEC 4 cycles), DIV/REM +33 (EXEC 34 cycles).
-// (The dv/tb SRAM model adds one cycle per fetch: ALU 4, MUL 7, DIV 37 there.) AXI ready/valid outputs are decoded from flops only.
+// (The dv/tb SRAM model adds one cycle per fetch: ALU 4, MUL 7, DIV 37 there.) These figures assume the default CPU parameters.
+// LSU_EARLY starts legal data transfers in EXEC. ROM_FAST is valid only
+// for an immutable first 64 KiB. SoC overrides are in magpie_m0_top.v.
 //
 // Halt causes (halt_cause_o): 1 illegal, 2 ECALL, 3 EBREAK (dcsr.ebreakm=0),
 // 4 instruction-address misaligned, 5 load misaligned, 6 store misaligned,
@@ -67,8 +73,8 @@
 //    DEBUG/HALT, writes in DEBUG; a write to a read-only CSR errors).
 //
 // M_EXT (parameter, default 0; needs ZICSR = 1): MUL/MULH/MULHSU/MULHU/DIV/DIVU/REM/REMU in
-//  rv32i_muldiv.v (g_muldiv). The instruction stays in EXEC until md_done (fixed 4 cycles for
-//  multiply, XLEN+2 for divide, no early-out); ex_ret waits for md_done, so interrupts and debug
+//  rv32i_muldiv.v (g_muldiv). The instruction stays in EXEC until md_done (MUL_CYCLES for
+//  multiply, up to XLEN+2 for divide with DIV_EARLY); ex_ret waits for md_done, so interrupts and debug
 //  halt are taken only after it retires. No exceptions (divide by 0 / overflow per the M spec).
 // C_EXT (parameter, default 0; needs ZICSR = 1): Zca (rv32i_cdec.v expands a 16-bit parcel in
 //  FETCH_R; an illegal parcel expands to 0 and traps with mtval = the parcel). Fetches are word
@@ -77,13 +83,13 @@
 //  a cross-word 32-bit instruction takes its low half from it and fetches one word. Without a
 //  buffer hit a cross-word instruction fetches two words (fetch_hi_q, same FSM states). The
 //  buffer is invalidated on every non-sequential pc (taken branch, jal/jalr, mret, trap,
-//  interrupt, debug entry/resume) and on every store executed by this core; other bus masters
+//  interrupt, debug entry/resume) and on stores outside immutable ROM code. Other masters
 //  writing instruction memory are not observed (FENCE.I stays illegal, D4). mepc/dpc keep bit 1;
 //  the instruction-address-misaligned trap is removed. Fetch fault on the second word of a
 //  cross-word instruction: mcause 1, mtval = pc+2. misa = 0x4000_0100 | M<<12 | C<<2.
 //  ZICSR = 0 with M_EXT, C_EXT, or MISALIGN is unsupported: elaboration fails (rv32i_unsupported_config).
 //
-// Coding rules: Verilog-2005, all flops reset, no initial, no X, every case has a
+// Coding rules: Verilog-2005, reset control and valid bits, no initial, no X, every case has a
 // default, no latches, single clock, only `ifdef RV32_RVFI (and RV32_ALTOPS in rv32i_muldiv.v,
 // formal builds only).
 
@@ -97,7 +103,13 @@ module rv32i #(
   parameter integer RNMI = 0,
   parameter [31:0] RNMI_VEC = 32'h8000_0100,
   parameter [31:0] RNMI_EXC_VEC = 32'h8000_0180,
-  parameter integer DEBUG_STD = 0
+  parameter integer DEBUG_STD = 0,
+  parameter integer FETCH_EARLY = 0,             // 1: 下一道指令的取指 AR 併入 retire 當拍（見 rv32_ifu.v）；2: 分支也提前
+  parameter integer LSU_EARLY = 0,
+  parameter integer MUL_CYCLES = 4,
+  parameter integer DIV_EARLY = 0,
+  parameter integer ROM_FAST = 0,
+  parameter integer IBUF = 0
 ) (
   input  wire        clk,
   input  wire        rst_n,
@@ -206,6 +218,13 @@ module rv32i #(
   wire [15:0] c_parcel;
   wire [31:0] c_expanded;
   wire zc_flush;
+  wire early_ar;
+  wire early_cexec;
+  // FETCH_EARLY：下一個 pc 在 retire 當拍就確定是 pc_plus4（early_seq）或 pc_imm（early_tgt）。
+  // irq_maybe 是「本拍可能接受中斷」的保守判斷（只看輸入與 mie flop）；SYSTEM 指令
+  // （csr*、mret、mnret、wfi、ecall、ebreak）一律不提前，所以 mie 在本拍不會被改寫。
+  wire irq_maybe;
+  wire early_seq, early_tgt;
 
   // ---------------------------------------------------------------- register file
   // 31 x 32 flops, reset to 0; x0 hard-wired to 0. 2 combinational reads, 1 write.
@@ -253,7 +272,7 @@ module rv32i #(
     if (M_EXT != 0) begin : g_muldiv
       wire md_busy;
       assign is_m_op = is_op && (f7 == 7'b0000001);
-      rv32i_muldiv #(.XLEN(32)) u_md (
+      rv32i_muldiv #(.XLEN(32), .MUL_CYCLES(MUL_CYCLES), .DIV_EARLY(DIV_EARLY)) u_md (
         .clk(clk), .rst_n(rst_n),
         .req_i((state_q == S_EXEC) && is_m_op && legal),
         .op_i(f3), .a_i(rs1_val), .b_i(rs2_val),
@@ -461,6 +480,7 @@ module rv32i #(
         .mstatus_a_o(zc_mstatus_a), .mepc_a_o(zc_mepc_a), .mcause_a_o(zc_mcause_a),
         .mtval_a_o(zc_mtval_a));
       assign sync_preempted = zc_sync_trap && zc_irq_take;
+      assign irq_maybe = (|(zc_mip & zc_mie)) || ((RNMI != 0) && irq_nm_i);
       assign zc_trap_ev = zc_sync_trap || zc_irq_take;
       assign zc_flush = zc_trap_ev || (ex_ret && zc_is_mnret);
       // the CSR file's current values are read only by RVFI (rvfi.svh)
@@ -469,6 +489,7 @@ module rv32i #(
                               zc_mstatus_a, zc_mepc_a, zc_mcause_a, zc_mtval_a};
     end else begin : g_no_zicsr
       assign zc_flush = 1'b0;
+      assign irq_maybe = 1'b0;
       assign sync_preempted = 1'b0;
       assign legal = legal_base;
       assign next_pc = next_pc_base;
@@ -483,7 +504,19 @@ module rv32i #(
     end
   endgenerate
 
-  rv32_ifu #(.C_EXT(C_EXT)) u_ifu (.clk(clk), .rst_n(rst_n), .state_q(state_q), .pc_q(pc_q), .ir_q(ir_q), .i_rdata(i_rdata), .i_rresp(i_rresp), .i_rvalid(i_rvalid), .i_arready(i_arready), .is_store(is_store), .zc_flush(zc_flush), .bnd_ev(bnd_ev), .halt_now(halt_now), .dcsr_step_q(dcsr_step_q), .is_jal(is_jal), .is_jalr(is_jalr), .is_branch(is_branch), .br_take(br_take), .in_debug(in_debug), .resume_go(resume_go), .ebreak_dbg(ebreak_dbg), .ex_trap(ex_trap), .bnd_pc(bnd_pc), .pc_plus4(pc_plus4), .ir_c_q(ir_c_q), .fetch_hi_q(fetch_hi_q), .cbuf_hit(cbuf_hit), .ir_raw16_q(ir_raw16_q), .fetch_low(fetch_low), .c_parcel(c_parcel), .c_expanded(c_expanded), .i_araddr(i_araddr), .i_arprot(i_arprot), .i_arvalid(i_arvalid), .i_rready(i_rready));
+  wire early_base = (FETCH_EARLY != 0) && retire_ev && !halt_now && !dcsr_step_q &&
+                    !irq_maybe && (opc != 7'b1110011);
+  // FETCH_EARLY = 1：分支不提前（位址與 arvalid 都不依賴分支比較）；= 2：分支也提前。
+  wire early_br = (FETCH_EARLY >= 2);
+  assign early_tgt = early_base && (is_jal || (early_br && is_branch && br_take));
+  assign early_seq = early_base && !is_jal && !is_jalr &&
+                     (early_br ? !(is_branch && br_take) : !is_branch);
+  wire tgt_sel = (FETCH_EARLY != 0) && (state_q == S_EXEC) &&
+                 (is_jal || (early_br && is_branch && br_take));
+  wire ibuf_hit;
+  wire [31:0] ibuf_ir;
+  rv32_ifu #(.C_EXT(C_EXT), .FETCH_EARLY(FETCH_EARLY), .ROM_FAST(ROM_FAST), .IBUF(IBUF))
+    u_ifu (.ibuf_hit(ibuf_hit), .ibuf_ir(ibuf_ir), .early_ar(early_ar), .early_cexec(early_cexec), .early_seq(early_seq), .early_tgt(early_tgt), .tgt_sel(tgt_sel), .pc_imm(pc_imm), .clk(clk), .rst_n(rst_n), .state_q(state_q), .pc_q(pc_q), .ir_q(ir_q), .i_rdata(i_rdata), .i_rresp(i_rresp), .i_rvalid(i_rvalid), .i_arready(i_arready), .is_store(is_store), .zc_flush(zc_flush), .bnd_ev(bnd_ev), .halt_now(halt_now), .dcsr_step_q(dcsr_step_q), .is_jal(is_jal), .is_jalr(is_jalr), .is_branch(is_branch), .br_take(br_take), .in_debug(in_debug), .resume_go(resume_go), .ebreak_dbg(ebreak_dbg), .ex_trap(ex_trap), .bnd_pc(bnd_pc), .pc_plus4(pc_plus4), .ir_c_q(ir_c_q), .fetch_hi_q(fetch_hi_q), .cbuf_hit(cbuf_hit), .ir_raw16_q(ir_raw16_q), .fetch_low(fetch_low), .c_parcel(c_parcel), .c_expanded(c_expanded), .i_araddr(i_araddr), .i_arprot(i_arprot), .i_arvalid(i_arvalid), .i_rready(i_rready));
 
   // ---------------------------------------------------------------- register file write
   wire dbg_gpr_wr = acc_wr && acc_gpr;
@@ -494,16 +527,22 @@ module rv32i #(
   // ---------------------------------------------------------------- AXI-Lite outputs
   wire [31:0] bus_addr = (MISALIGN != 0) ?
                           {maddr_q[31:2] + {29'd0, second_q}, 2'b00} : maddr_q;
-  assign d_araddr  = bus_addr;
+  // Only issue the first beat of a legal access. If a channel stalls,
+  // the MEM state drives the same payload from its saved registers.
+  wire issue = (LSU_EARLY != 0) && (state_q == S_EXEC) && !ex_trap && !ebreak_dbg;
+  wire issue_ld = issue && is_load;
+  wire issue_st = issue && is_store;
+  wire [31:0] addr_mask = (MISALIGN != 0) ? 32'hffff_fffc : 32'hffff_ffff;
+  assign d_araddr  = issue_ld ? (ld_addr & addr_mask) : bus_addr;
   assign d_arprot  = 3'b001;
-  assign d_arvalid = (state_q == S_MEM_RD) && !ar_done_q;
+  assign d_arvalid = issue_ld || ((state_q == S_MEM_RD) && !ar_done_q);
   assign d_rready  = (state_q == S_MEM_RD) &&  ar_done_q;
-  assign d_awaddr  = bus_addr;
+  assign d_awaddr  = issue_st ? (st_addr & addr_mask) : bus_addr;
   assign d_awprot  = 3'b001;
-  assign d_awvalid = (state_q == S_MEM_WR) && !aw_done_q;
-  assign d_wdata   = second_q ? second_st_data : mwdata_q;
-  assign d_wstrb   = second_q ? second_st_strb : mwstrb_q;
-  assign d_wvalid  = (state_q == S_MEM_WR) && !w_done_q;
+  assign d_awvalid = issue_st || ((state_q == S_MEM_WR) && !aw_done_q);
+  assign d_wdata   = issue_st ? st_data : second_q ? second_st_data : mwdata_q;
+  assign d_wstrb   = issue_st ? st_strb : second_q ? second_st_strb : mwstrb_q;
+  assign d_wvalid  = issue_st || ((state_q == S_MEM_WR) && !w_done_q);
   assign d_bready  = (state_q == S_MEM_WR) && aw_done_q && w_done_q;
 
   assign halt_o       = in_halt;
@@ -576,9 +615,9 @@ module rv32i #(
         end
 
         S_EXEC: begin
-          ar_done_q <= 1'b0;
-          aw_done_q <= 1'b0;
-          w_done_q  <= 1'b0;
+          ar_done_q <= issue_ld && d_arready;
+          aw_done_q <= issue_st && d_awready;
+          w_done_q  <= issue_st && d_wready;
           if (ebreak_dbg) begin
             // software breakpoint into debug mode; dpc = address of the EBREAK
             state_q      <= S_DEBUG;
@@ -671,7 +710,12 @@ module rv32i #(
 
 
         end else begin
-          state_q      <= S_FETCH_AR;
+          if (early_cexec || ibuf_hit) begin
+            ir_q         <= ibuf_hit ? ibuf_ir : c_expanded;
+            state_q      <= S_EXEC;
+          end else begin
+            state_q      <= (early_ar && i_arready) ? S_FETCH_R : S_FETCH_AR;
+          end
         end
       end
 

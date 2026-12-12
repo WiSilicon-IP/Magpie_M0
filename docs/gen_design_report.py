@@ -176,7 +176,7 @@ CPU_SVG = r"""
 <!-- FSM -->
 <rect x="20" y="36" width="940" height="50" rx="8" class="st"/>
 <text x="490" y="57" class="bt2" text-anchor="middle">控制 FSM：BOOT → FETCH_AR → FETCH_R → EXEC → [ MEM_RD ｜ MEM_WR ] → FETCH_AR　＋ DEBUG（debug mode）· HALT</text>
-<text x="490" y="76" class="bs" text-anchor="middle">零等待 cycles：ALU／分支 3 · load／store 5 · MUL 4 · DIV 34；退休在指令最後一個 cycle</text>
+<text x="490" y="76" class="bs" text-anchor="middle">SoC 預設啟用提前取指、提前資料存取與 ROM 指令緩衝；退休在指令最後一個 cycle</text>
 <!-- ports -->
 <rect x="20" y="118" width="112" height="56" rx="6" class="blk"/>
 <text x="76" y="141" class="bt3" text-anchor="middle">I 埠</text><text x="76" y="158" class="bs" text-anchor="middle">AXI-Lite 唯讀</text>
@@ -202,7 +202,7 @@ CPU_SVG = r"""
 <text x="652" y="165" class="bs" text-anchor="middle">共用加減法器與移位器</text>
 <text x="652" y="182" class="bs" text-anchor="middle">分支比較 · 下一個 PC</text>
 <text x="652" y="207" class="bt3" text-anchor="middle">rv32i_muldiv</text>
-<text x="652" y="224" class="bs" text-anchor="middle">MUL 4 cycles · DIV 34 cycles</text>
+<text x="652" y="224" class="bs" text-anchor="middle">MUL 2 cycles · DIV 1–34 cycles</text>
 <rect x="778" y="104" width="182" height="146" rx="8" class="blk cpu"/>
 <text x="869" y="128" class="bt" text-anchor="middle">存取</text>
 <text x="869" y="148" class="bt3" text-anchor="middle">rv32_lsu</text>
@@ -307,7 +307,7 @@ FUSA_SVG = r"""
 <text x="315" y="118" class="bs" text-anchor="middle">ERROR → BLOCKED</text>
 <rect x="440" y="48" width="170" height="78" rx="8" class="blk"/>
 <text x="525" y="70" class="bt2" text-anchor="middle">固定 commit 匯出</text>
-<text x="525" y="88" class="bs" text-anchor="middle">git archive rtl/ dv/ fusa/</text>
+<text x="525" y="88" class="bs" text-anchor="middle">git archive rtl/ ip/ soc/ dv/ fusa/</text>
 <text x="525" y="104" class="bs" text-anchor="middle">建 ROM · Verilator</text>
 <text x="525" y="118" class="bs" text-anchor="middle">DCLS 與單核兩個模擬器</text>
 <rect x="650" y="48" width="310" height="78" rx="8" class="blk cpu"/>
@@ -341,7 +341,7 @@ FUSA_SVG = r"""
 <line x1="650" y1="208" x2="612" y2="208" class="ln" marker-end="url(#fa2)"/>
 <line x1="410" y1="208" x2="372" y2="208" class="ln" marker-end="url(#fa2)"/>
 <line x1="170" y1="208" x2="142" y2="208" class="ln" marker-end="url(#fa2)"/>
-<text x="490" y="282" class="lbl" text-anchor="middle">設計（rtl/、dv/、fusa/probe、runner、規格檔）自證據 commit 後一有變更，fusa-check 即判 STALE，須重跑並重新發佈</text>
+<text x="490" y="282" class="lbl" text-anchor="middle">設計（rtl/、ip/、soc/rtl/、dv/、fusa/probe、runner、規格檔）自證據 commit 後一有變更，fusa-check 即判 STALE，須重跑並重新發佈</text>
 </svg>"""
 
 FSM_SVG = r"""
@@ -696,7 +696,7 @@ def perf_fmt():
 
 
 def perf_info():
-    """效能與面積（perf/）：CoreMark/MHz、DC（商用 28 nm）kGE。缺檔的項目回傳 None。"""
+    """效能與面積（dv/perf/）：CoreMark/MHz、DC（商用 28 nm）kGE。缺檔的項目回傳 None。"""
     def load(*parts):
         try:
             return json.load(open(p(*parts)))
@@ -900,12 +900,12 @@ FPGA 指南：<a href="../fpga/fpga_user_guide.html"><code>fpga_user_guide.html<
 <h2>架構</h2>
 <h3>SoC 頂層架構圖</h3>
 %(soc_svg)s
-<p class="cap">依 <code>rtl/soc/magpie_m0_top.v</code> 繪製：xbar 的 <code>S_BASE/S_MASK</code> 與 <code>CONN=10'b11111_00101</code>（I 埠只連 SRAM、ROM）。I²C 只在 FPGA 互通設計（<code>FPGA_I2C=1</code>）實例化。</p>
+<p class="cap">依 <code>soc/rtl/magpie_m0_top.v</code> 繪製：xbar 的 <code>S_BASE/S_MASK</code> 與 <code>CONN=10'b11111_00101</code>（I 埠只連 SRAM、ROM）。I²C 只在 FPGA 互通設計（<code>FPGA_I2C=1</code>）實例化。</p>
 <h3>CPU 微架構 — 多週期控制狀態機</h3>
 %(fsm_svg)s
 <ul>
-<li><b>核心</b>：<code>rv32i</code>，RV32IMC_S（<code>ZICSR=1 M_EXT=1 C_EXT=1</code>），single-issue <b>多週期、無管線</b>，一次執行一條指令（<code>rtl/cpu/rv32i.v</code>）。</li>
-<li><b>週期數</b>（RTL 零等待規格）：ALU/分支 3、load/store 5；MUL 的 EXEC 4 cycles、DIV/REM 34 cycles。實測波形：MUL EXEC <b>%(mul)s</b> cycles、DIV EXEC <b>%(div)s</b> cycles（<a href="waveform.html#mul">MUL</a> · <a href="waveform.html#div">DIV</a>）。</li>
+<li><b>核心</b>：<code>rv32i</code>，RV32IMC_S（<code>ZICSR=1 M_EXT=1 C_EXT=1</code>），single-issue <b>多週期、無管線</b>，一次執行一條指令（<code>rtl/rv32i.v</code>）。</li>
+<li><b>週期數</b>取決於 AXI 等待與指令緩衝命中。SoC 預設 MUL 執行 2 拍，DIV/REM 執行 1 至 34 拍。歷史波形記錄為MUL EXEC <b>%(mul)s</b> cycles、DIV EXEC <b>%(div)s</b> cycles（<a href="waveform.html#mul">MUL</a> · <a href="waveform.html#div">DIV</a>）。</li>
 <li><b>壓縮指令</b>：FETCH_R 階段展開 C 指令並處理跨字邊界，<code>ir_q</code> 保存展開後的 32-bit 指令。</li>
 <li><b>例外</b>：匯流排錯誤回應轉成 access fault（mcause 1/5/7，mtval＝位址），經 mtvec 進入 trap；量測從錯誤回應到 PC 進入 trap 為 1 cycle。</li>
 <li><b>中斷</b>：MEIP ← PLIC（UART src1、GPIO src2）；MTIP ← APB TIMER ∨ CLINT mtip；MSIP ← CLINT msip。</li>
@@ -973,14 +973,12 @@ make fpga-ps-sim fpga-ps-bit fpga-ps-dcls-bit
 make fpga-board-run BOARD_IP=$BOARD_IP</code></pre>
 
 <h2>目錄結構</h2>
-<pre><code>rtl/
-  cpu/                 rv32i（RV32IMC_S）、RVFI、DCLS、axil2axi4
-  ip/bus/              axi_xbar、axi2apb
-  ip/periph/           UART · GPIO · TIMER · SPI · I²C · CAN · WDT
-  ip/sys/              CLINT · PLIC · axi4_to_reg
-  ip/common/           FIFO、同步器
-  soc/                 magpie_m0_top、m0_axi_mem（ROM/SRAM）
+<pre><code>magpie_m0_soc.core      FuseSoC SoC 頂層
+rtl/                    rv32i、RVFI、DCLS、axil2axi4、m0_core.core、m0_top.core
+ip/                     magpie_platform.core、bus/、common/、periph/
+soc/rtl/                magpie_m0_top、m0_axi_mem、CLINT、PLIC、JTAG Debug Module
 dv/
+  perf/                 CoreMark、效能測試、DC 面積量測
   cpu/  ip/            展開檢查與來源雜湊清單
   soc/                 SoC testbench（含 DCLS 故障注入 tb_m0_dcls.svh）、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py、run_dcls.py
 fpga/
@@ -1004,7 +1002,7 @@ build/                 產物（不納入版控）</code></pre>
 </ul>
 
 <h2>授權</h2>
-<p>HDL 原始碼（<code>rtl/</code>、<code>fpga/</code>、<code>dv/</code> 的 .v/.sv/.vh/.svh）以 <b>Apache License 2.0</b> 授權（<code>SPDX-License-Identifier: Apache-2.0</code>），全文見 %(apache)s。Copyright (c) 2026 WiSilicon。其餘檔案依各檔標頭；標示 <code>LicenseRef-WiSilicon-Proprietary</code> 者適用 %(lic)s。</p>
+<p>HDL 原始碼（<code>rtl/</code>、<code>ip/</code>、<code>soc/rtl/</code>、<code>fpga/</code>、<code>dv/</code> 的 .v/.sv/.vh/.svh）以 <b>Apache License 2.0</b> 授權（<code>SPDX-License-Identifier: Apache-2.0</code>），全文見 %(apache)s。Copyright (c) 2026 WiSilicon。其餘檔案依各檔標頭；標示 <code>LicenseRef-WiSilicon-Proprietary</code> 者適用 %(lic)s。</p>
 <p class="foot">本頁由 <code>docs/gen_design_report.py</code> 依 build/ 與 docs/waveform.json 的證據產生；證據檔不存在時顯示「未產生」。</p>
 </article></div></body></html>
 """ % {'css': CSS, 'now': now, 'soc_svg': SOC_SVG, 'fsm_svg': FSM_SVG, 'dcls_svg': DCLS_SVG, 'mul': mul_c or '—', 'div': div_c or '—',
@@ -1101,7 +1099,7 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 
 ## 特色
 
-- **CPU**：RV32IMC_S（Zicsr / M / C），單 hart、M-mode，單級無管線的多週期 CPU；ALU 3、load／store 5、MUL 4、DIV 34 cycles；加減法與移位共用運算器；硬體非對齊 load／store（跨字拆成兩筆存取）
+- **CPU**：RV32IMC_S（Zicsr / M / C），單 hart、M-mode，單級無管線的多週期 CPU；提前取指與資料存取、8 筆 ROM 指令緩衝、兩拍乘法與可變延遲除法；加減法與移位共用運算器；硬體非對齊 load／store（跨字拆成兩筆存取）
 - **中斷與 NMI**：15 條 fast interrupt（`mie`／`mip` bit 16–30，SoC 接 [0] UART、[1] GPIO、[2] TIMER、[3] I²C），Smrnmi 1.0 可回復 NMI（`mnret`，外部 `nmi_i` 經 2-FF 同步）
 - **除錯**：RISC-V Debug 0.13.2，JTAG DTM + Debug Module（abstract 暫存器存取、system bus access），可用 OpenOCD／gdb；沒有 program buffer 與硬體 trigger
 - **互連**：CPU 的 I／D 兩個 AXI-Lite 埠與 Debug Module 的 system bus access → 3×5 AXI4 crossbar（SBA 可存取全部 slave）；AXI→APB4 橋；未映射位址回 DECERR、ROM 寫入回 SLVERR
@@ -1111,6 +1109,9 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 - **FPGA**：PYNQ-Z2（xc7z020）50 MHz，單核與 DCLS 兩版 bitstream 皆時序收斂；PYNQ overlay（PS 經 AXI 讀 SoC UART）：v1.0.0 已在實板執行，v1.1.0 以 Verilator 模擬驗證同一路徑、未重新上板
 
 ## 組態
+
+[非管線化效能與 FuseSoC 使用說明](docs/m0_performance.md) 包含各組態的量測、記憶體限制和重現指令。
+
 
 | 組態 | 單核 | DCLS |
 |---|---|---|
@@ -1146,7 +1147,7 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 
 **與 ibex 同基準的比較**：ibex 以**同一套 DC 流程、同一製程庫與約束**實測（lowRISC ibex v2.1.0，頂層 `ibex_top`）。
 ibex 預設使用 latch 暫存器檔，M0 的實際設計用正反器（帶 reset），所以兩種暫存器檔都量：M0 的 latch 版把暫存器檔換成只用於比對的
-latch 模型（[`perf/area/rv32_rfu_latch.v`](perf/area/rv32_rfu_latch.v)，結構同 ibex：寫入資料先打一拍、每個字一個 clock gate、
+latch 模型（[`dv/perf/area/rv32_rfu_latch.v`](dv/perf/area/rv32_rfu_latch.v)，結構同 ibex：寫入資料先打一拍、每個字一個 clock gate、
 latch 不 reset），其餘不變；這個模型不進 RTL，也不用於 FPGA 或 DCLS。ibex 的正反器版用其 `RegFile = RegFileFF`。
 
 | 項目（kGE，2.0 ns／10 ns） | M0 `rv32i` | ibex small | M0 `rv32i_dcls` | ibex small + SecureIbex |
@@ -1163,9 +1164,7 @@ latch 不 reset），其餘不變；這個模型不進 RTL，也不用於 FPGA �
   程式放在零等待的 Boot ROM，資料放在 SRAM。2K performance run 的 CRC 全部正確。模擬無法滿足 CoreMark 要求的 ≥10 秒執行時間，
   ibex 在模擬中也有同樣限制；數字是 cycle-accurate 的，和實際時脈無關。DCLS 的 main 直接驅動匯流排，所以效能與單核相同。
 - **面積**：Design Compiler `compile_ultra` 的合成結果，沒有經過 APR；I/O 各保留 30% 週期，製程庫與晶圓廠資料不在本 repo。
-- **對照 ibex**：同基準下，M0 單核比 ibex small 略大（M0 另含 Smrnmi 可回復 NMI、標準除錯 CSR、硬體非對齊存取），
-  M0 DCLS 與 ibex small + SecureIbex 相當；CoreMark/MHz 約為 ibex small 的 41%，因為 M0 是無管線的多週期 CPU
-  （取指與執行不重疊，CPI 3.63）。
+- **比較限制**：更換 CPU 組態後需重新合成，才能用同一版 RTL 比較面積與效能。
 
 ## 驗證現況
 
@@ -1235,7 +1234,7 @@ make fusa-verify fusa-check
 # 流程波形 → docs/waveform.html（需 Magpie_skill/wave，內部工具）
 make fpga-wave
 
-# 效能與面積（perf/，方法同 ibex）
+# 效能與面積（dv/perf/，方法同 ibex）
 make perf-coremark                                         # CoreMark/MHz（Verilator）
 make perf-area-dc REF_CELL=<NAND2 D1 cell>                 # 需 Design Compiler 與 28 nm 製程庫設定
 
@@ -1256,7 +1255,7 @@ make fpga-board-run BOARD_IP=<board-ip>       # 部署、執行、取回 build/f
 
 <p align="center"><img src="docs/img/cpu_fsm.svg" width="820" alt="rv32i 控制狀態機：BOOT → FETCH_AR → FETCH_R → EXEC → MEM_RD / MEM_WR"></p>
 
-一次只執行一條指令：ALU／分支／CSR 在 EXEC 即 retire（3 cycles），load／store 多走 MEM_RD／MEM_WR（5 cycles）。
+CPU 一次執行一條指令。ALU 與分支可在退休時送出下一筆取指，緩衝命中時直接進入 EXEC。Load 和 store 可在 EXEC 送出請求，收到回應後才退休。
 
 <details><summary><b>SoC 與 CPU 說明</b></summary>
 
@@ -1268,10 +1267,10 @@ make fpga-board-run BOARD_IP=<board-ip>       # 部署、執行、取回 build/f
 - **時脈／重置**：單一時脈；`reset_n` 非同步拉低，經 2 級同步器同步釋放為 `rst_n`。
 - **DCLS 埠**（藍色虛線框）：`dcls_err_o`、`dcls_st_ok_o`、`dcls_selftest_i`、`dcls_err_clr_i`；單核組態下輸出固定為 0。FPGA 頂層接到 GPIO bit 16–18，讓韌體觸發自測並讀回告警。
 - **核心**：`rv32i`，RV32IMC_S（`ZICSR=1 M_EXT=1 C_EXT=1`），single-issue **單級、無管線的多週期 CPU**，一次只執行一條指令。
-- **週期數**（零等待）：ALU／分支／CSR 3 cycles（FETCH_AR → FETCH_R → EXEC 即 retire）；load／store 5；MUL 的 EXEC 4、DIV／REM 34（波形實測 MUL {mul}、DIV {div}）。
+- **週期數**取決於緩衝命中與 AXI 等待時間。SoC 預設 MUL 執行 2 拍，DIV／REM 執行 1 至 34 拍。
 - **壓縮指令**：FETCH_R 展開 C 指令並處理跨字邊界的 32-bit 指令，`ir_q` 保存展開後的指令。
 - **例外**：AXI 錯誤回應轉成 access fault（mcause 1/5/7，mtval＝位址），錯誤回應後 1 cycle 進入 mtvec。
-- **除錯**：保留 DEBUG 狀態與 `halt_cause_o`；SoC 未接 Debug Module（輸入接 0）。
+- **除錯**：保留 DEBUG 狀態與 `halt_cause_o`；SoC 經 JTAG Debug Module 存取。
 
 | 位址 | 用途 |
 |---|---|
@@ -1322,19 +1321,16 @@ make fpga-board-run BOARD_IP=<board-ip>       # 部署、執行、取回 build/f
 <details><summary><b>目錄結構</b></summary>
 
 ```
-rtl/
-  cpu/                 rv32i（RV32IMC_S）、RVFI、DCLS、axil2axi4
-  ip/bus/              axi_xbar、axi2apb
-  ip/periph/           UART · GPIO · TIMER · SPI · I²C · CAN · WDT
-  ip/sys/              CLINT · PLIC · axi4_to_reg
-  ip/common/           FIFO、同步器
-  soc/                 magpie_m0_top、m0_axi_mem（ROM/SRAM）
+magpie_m0_soc.core      FuseSoC SoC 頂層
+rtl/                    rv32i、RVFI、DCLS、axil2axi4、m0_core.core、m0_top.core
+ip/                     magpie_platform.core、bus/、common/、periph/
+soc/rtl/                magpie_m0_top、m0_axi_mem、CLINT、PLIC、JTAG Debug Module
 dv/
+  perf/                 CoreMark、效能測試、DC 面積量測
   cpu/  ip/            展開檢查與來源雜湊清單
   soc/                 SoC testbench（含 DCLS 故障注入 tb_m0_dcls.svh）、xbar/bridge BFM、韌體 fw/boot.S、files.f、run_trial.py、run_dcls.py
 fpga/                  板級頂層、Xilinx IP 互通設計、Vivado 建構、PYNQ 部署、wave/
 fusa/                  DCLS FuSa：HSR、AoU、DFMEA、故障模型、probe、verify.py、hsr_check.py、metrics.py、evidence/
-perf/                  效能與面積：CoreMark 移植層（coremark/）、tb_perf.sv、run_coremark.py、run_area.py（DC）
 docs/                  README.md（圖文摘要）· design_report.html · waveform.html/json · img/ · 指南
 ```
 
@@ -1342,7 +1338,7 @@ docs/                  README.md（圖文摘要）· design_report.html · wavef
 
 ## 授權
 
-HDL 原始碼（`rtl/`、`fpga/`、`dv/` 的 `.v/.sv/.vh/.svh`）以 **Apache License 2.0** 授權（`SPDX-License-Identifier: Apache-2.0`），全文見 [`LICENSE`](LICENSE)。Copyright (c) 2026 WiSilicon.\\n\\n其餘檔案依各檔標頭；標示 `LicenseRef-WiSilicon-Proprietary` 者（部分腳本與工具檔）適用 [`docs/LICENSE.M1A`](docs/LICENSE.M1A)。
+HDL 原始碼（`rtl/`、`ip/`、`soc/rtl/`、`fpga/`、`dv/` 的 `.v/.sv/.vh/.svh`）以 **Apache License 2.0** 授權（`SPDX-License-Identifier: Apache-2.0`），全文見 [`LICENSE`](LICENSE)。Copyright (c) 2026 WiSilicon.\\n\\n其餘檔案依各檔標頭；標示 `LicenseRef-WiSilicon-Proprietary` 者（部分腳本與工具檔）適用 [`docs/LICENSE.M1A`](docs/LICENSE.M1A)。
 """.format(
         nw=nw, npw=npw, mul=mul_c or '—', div=div_c or '—',
         wns=('+%s ns' % t_main[0]) if t_main else '—', whs=('+%s ns' % t_main[1]) if t_main else '—',

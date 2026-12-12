@@ -1,0 +1,51 @@
+CAPI=2:
+# SPDX-License-Identifier: Apache-2.0
+name: "wisilicon:m0:core:1.0.0"
+
+filesets:
+  rtl:
+    files:
+      - rv32_defs.vh: {is_include_file: true}
+      - rvfi.svh: {is_include_file: true}
+      - rvfi_ports.svh: {is_include_file: true}
+      - rv32_alu.v
+      - rv32_dbg.v
+      - rv32_idu.v
+      - rv32_ifu.v
+      - rv32_lsu.v
+      - rv32_rfu.v
+      - rv32_trap.v
+      - rv32i.v
+      - rv32i_cdec.v
+      - rv32i_csr.v
+      - rv32i_muldiv.v
+    file_type: systemVerilogSource
+
+parameters:
+  ZICSR: {datatype: int, paramtype: vlogparam}
+  M_EXT: {datatype: int, paramtype: vlogparam}
+  C_EXT: {datatype: int, paramtype: vlogparam}
+  MISALIGN: {datatype: int, paramtype: vlogparam}
+  FAST_IRQ: {datatype: int, paramtype: vlogparam}
+  RNMI: {datatype: int, paramtype: vlogparam}
+  DEBUG_STD: {datatype: int, paramtype: vlogparam}
+  FETCH_EARLY: {datatype: int, paramtype: vlogparam}
+  LSU_EARLY: {datatype: int, paramtype: vlogparam}
+  MUL_CYCLES: {datatype: int, paramtype: vlogparam}
+  DIV_EARLY: {datatype: int, paramtype: vlogparam}
+  ROM_FAST: {datatype: int, paramtype: vlogparam}
+  IBUF: {datatype: int, paramtype: vlogparam}
+
+targets:
+  default:
+    filesets: [rtl]
+    toplevel: rv32i
+    parameters: [ZICSR, M_EXT, C_EXT, MISALIGN, FAST_IRQ, RNMI, DEBUG_STD, FETCH_EARLY, LSU_EARLY, MUL_CYCLES, DIV_EARLY, ROM_FAST, IBUF]
+  lint:
+    filesets: [rtl]
+    toplevel: rv32i
+    parameters: [ZICSR=1, M_EXT=1, C_EXT=1, MISALIGN=1, FAST_IRQ, RNMI, DEBUG_STD, FETCH_EARLY=2, LSU_EARLY=1, MUL_CYCLES=2, DIV_EARLY=1, ROM_FAST=1, IBUF=1]
+    flow: lint
+    flow_options:
+      tool: verilator
+      verilator_options: [-Wno-fatal]

@@ -40,7 +40,7 @@ read_xdc [file join $root fpga/pynq_z2.xdc]
 if {!$reference} { read_xdc [file join $root fpga/pynq_z2_uart_rx.xdc] }
 
 if {$mode eq "reference-sim"} {
-    set_property include_dirs [file join $root rtl/cpu] [get_filesets sources_1]
+    set_property include_dirs [file join $root rtl] [get_filesets sources_1]
     set_property top $top [get_filesets sources_1]
     add_files -fileset sim_1 [file join $root fpga/tb_fpga_reference.sv]
     set_property top tb_fpga_reference [get_filesets sim_1]
@@ -56,7 +56,7 @@ if {$mode eq "reference-sim"} {
     return
 }
 
-synth_design -top $top -part $part -include_dirs [file join $root rtl/cpu] {*}$defines
+synth_design -top $top -part $part -include_dirs [file join $root rtl] {*}$defines
 report_utilization -file post_synth_utilization.rpt
 set ram_count [llength [get_cells -hier -filter {REF_NAME =~ RAMB*}]]
 if {$ram_count == 0} { error "M0 SRAM did not infer block RAM" }

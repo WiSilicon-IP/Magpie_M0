@@ -1,0 +1,56 @@
+CAPI=2:
+# SPDX-License-Identifier: Apache-2.0
+name: "wisilicon:m0:soc:1.0.0"
+
+filesets:
+  rtl:
+    depend:
+      - "wisilicon:m0:top:1.0.0"
+      - "wisilicon:m0:platform:1.0.0"
+    files:
+      - soc/rtl/m0_axi_mem.v
+      - soc/rtl/clint.v
+      - soc/rtl/axi4_to_reg.v
+      - soc/rtl/soc_plic.v
+      - soc/rtl/dm.v
+      - soc/rtl/dtm.v
+      - soc/rtl/rv_debug_dtm.v
+      - soc/rtl/magpie_m0_top.v
+    file_type: systemVerilogSource
+  rom:
+    files:
+      - build/soc/generated/m0_boot_image.v
+    file_type: systemVerilogSource
+
+parameters:
+  FPGA_TIMING: {datatype: int, paramtype: vlogparam}
+  FPGA_I2C: {datatype: int, paramtype: vlogparam}
+  FETCH_EARLY: {datatype: int, paramtype: vlogparam}
+  LSU_EARLY: {datatype: int, paramtype: vlogparam}
+  MUL_CYCLES: {datatype: int, paramtype: vlogparam}
+  DIV_EARLY: {datatype: int, paramtype: vlogparam}
+  ROM_FAST: {datatype: int, paramtype: vlogparam}
+  IBUF: {datatype: int, paramtype: vlogparam}
+  M0_DCLS: {datatype: bool, paramtype: vlogdefine}
+
+targets:
+  default:
+    filesets: [rtl, rom]
+    toplevel: magpie_m0_top
+    parameters: [FPGA_I2C, FPGA_TIMING, FETCH_EARLY, LSU_EARLY, MUL_CYCLES, DIV_EARLY, ROM_FAST, IBUF, M0_DCLS]
+  lint:
+    filesets: [rtl, rom]
+    toplevel: magpie_m0_top
+    parameters: [FPGA_I2C, FPGA_TIMING, FETCH_EARLY, LSU_EARLY, MUL_CYCLES, DIV_EARLY, ROM_FAST, IBUF, M0_DCLS]
+    flow: lint
+    flow_options:
+      tool: verilator
+      verilator_options: [-Wno-fatal]
+  lint_dcls:
+    filesets: [rtl, rom]
+    toplevel: magpie_m0_top
+    parameters: [FPGA_I2C, FPGA_TIMING, FETCH_EARLY, LSU_EARLY, MUL_CYCLES, DIV_EARLY, ROM_FAST, IBUF, M0_DCLS=true]
+    flow: lint
+    flow_options:
+      tool: verilator
+      verilator_options: [-Wno-fatal]

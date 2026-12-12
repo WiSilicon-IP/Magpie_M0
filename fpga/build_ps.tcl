@@ -51,7 +51,7 @@ read_verilog [list [file join $root fpga rtl m0_pynq_ctrl.v] [file join $root fp
 read_xdc [file join $root fpga boards pynq_z2_ps pynq_z2_ps.xdc]
 
 # ---------------------------------------------------------------- implement
-synth_design -top $top -part $part -include_dirs [file join $root rtl/cpu] {*}$defines
+synth_design -top $top -part $part -include_dirs [file join $root rtl] {*}$defines
 if {[llength [get_cells -hier -filter {REF_NAME =~ RAMB*}]] == 0} { error "M0 SRAM did not infer block RAM" }
 opt_design
 place_design

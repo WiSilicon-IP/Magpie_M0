@@ -21,7 +21,7 @@ module m0_pynq_z2_top (
   wire dcls_err, dcls_st_ok;
   wire [31:0] gpio_drv = gpio_o & gpio_oe;
   m0_pynq_z2_clock board_clock(.sysclk(sysclk), .clk(clk), .locked(locked));
-  magpie_m0_top soc (
+  magpie_m0_top #(.FPGA_TIMING(1)) soc (
     .clk(clk), .reset_n(locked & ~reset_button),
     .uart_rx_i(ja_uart_rx), .uart_tx_o(ja_uart_tx),
     .gpio_i({14'd0, dcls_st_ok, dcls_err, 16'h00a5}), .gpio_o(gpio_o), .gpio_oe(gpio_oe),

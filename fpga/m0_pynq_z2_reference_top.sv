@@ -57,7 +57,7 @@ module m0_pynq_z2_reference_top (
     .scl_i(scl), .scl_o(scl_o), .scl_t(scl_t), .sda_i(sda), .sda_o(sda_o), .sda_t(sda_t),
     .uart_tx(reference_tx), .uart_rx(ja_uart_tx)
   );
-  magpie_m0_top #(.FPGA_I2C(1)) soc (
+  magpie_m0_top #(.FPGA_I2C(1), .FPGA_TIMING(1)) soc (
     .clk(clk), .reset_n(reset_n), .uart_rx_i(reference_tx), .uart_tx_o(ja_uart_tx),
     .gpio_i(mailbox), .gpio_o(gpio_o), .gpio_oe(gpio_oe),
     .i2c_scl_i(scl), .i2c_sda_i(sda), .i2c_scl_pull(m0_scl_pull), .i2c_sda_pull(m0_sda_pull),

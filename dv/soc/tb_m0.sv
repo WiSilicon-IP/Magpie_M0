@@ -137,10 +137,10 @@ module tb_m0;
   always @(negedge clk) if (reset_n) begin
     cycles++;
     // Completion observes the CPU transaction; SRAM is never initialized by the testbench.
-    if (dut.sram.have_aw && dut.sram.have_w && !dut.sram.bvalid
-        && dut.sram.addr == 14'h3fff && dut.sram.strb == 4'hf) begin
-      if (dut.sram.data !== 32'd1)
-        tb_fail($sformatf("firmware failed: tohost=%h pc=%h", dut.sram.data, `M0_CORE.pc_q));
+    if (dut.sram.wr_fire
+        && dut.sram.wr_addr == 14'h3fff && dut.sram.wr_strb == 4'hf) begin
+      if (dut.sram.wr_data !== 32'd1)
+        tb_fail($sformatf("firmware failed: tohost=%h pc=%h", dut.sram.wr_data, `M0_CORE.pc_q));
     end
     if (!tb_passed && bridge_done && xbar_done && received == 3 && phase_sent == 5 &&
         dut.sram.g_ram.words[16383] === 32'd1) begin

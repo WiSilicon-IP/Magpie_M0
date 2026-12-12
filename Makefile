@@ -99,15 +99,16 @@ fpga-board-run:
 	@if [ -z "$(BOARD_IP)" ]; then echo "usage: make fpga-board-run BOARD_IP=<ip>"; exit 1; fi
 	@bash fpga/pynq/deploy.sh run $(BOARD_IP)
 
-# 效能與面積（方法同 lowRISC ibex；perf/）
+# 效能與面積（方法同 lowRISC ibex；dv/perf/）
 # CoreMark/MHz：Verilator cycle-accurate，ibex 同款編譯旗標，CoreMark 原始碼於執行時下載（不進 repo）
+PROFILE ?= soc
 perf-coremark:
-	@$(call run_dv,$(PY) perf/run_coremark.py --iterations $(or $(ITERATIONS),10))
+	@$(call run_dv,$(PY) dv/perf/run_coremark.py --profile $(PROFILE) --iterations $(or $(ITERATIONS),10))
 # Design Compiler + 商用 28 nm（lib 設定取自 Magpie_M1A tech/）：REF_CELL=<NAND2 D1 元件名稱>
 perf-area-dc:
 	@if [ -z "$(REF_CELL)" ]; then echo "usage: make perf-area-dc REF_CELL=<NAND2 D1 cell>"; exit 1; fi
-	@$(PY) perf/run_area.py dc --ref-cell "$(REF_CELL)" --period 2.0
-	@$(PY) perf/run_area.py dc --ref-cell "$(REF_CELL)" --period 10.0 --out build/perf/area_relaxed
+	@$(PY) dv/perf/run_area.py dc --ref-cell "$(REF_CELL)" --period 2.0
+	@$(PY) dv/perf/run_area.py dc --ref-cell "$(REF_CELL)" --period 10.0 --out build/perf/area_relaxed
 
 fpga-deploy:
 	@bash fpga/pynq/deploy.sh package
@@ -133,3 +134,15 @@ fusa-lint:
 fusa-test:
 	@PYTHONDONTWRITEBYTECODE=1 $(PY) -m unittest discover -s fusa/tests
 
+
+FUSESOC ?= $(or $(shell command -v fusesoc 2>/dev/null),$(wildcard ../Magpie_M1A/build/layout/env/bin/fusesoc),fusesoc)
+.PHONY: fuse-lint cpu-opt-test
+fuse-lint: rom
+	@set -e; for unit in core top soc; do \
+	  $(FUSESOC) --cores-root=. run --target=lint wisilicon:m0:$$unit; \
+	done
+	@$(FUSESOC) --cores-root=. run --target=lint_dcls wisilicon:m0:soc
+
+cpu-opt-test:
+	@$(call run_dv,verilator --binary --timing -j 4 --top-module tb_muldiv --Mdir build/cpu/muldiv rtl/rv32i_muldiv.v dv/cpu/tb_muldiv.sv && build/cpu/muldiv/Vtb_muldiv)
+	@$(call run_dv,verilator --binary --assert --timing -Wno-PINMISSING -j 4 --top-module tb_early --Mdir build/cpu/early -Irtl rtl/*.v dv/cpu/tb_early.sv && build/cpu/early/Vtb_early)

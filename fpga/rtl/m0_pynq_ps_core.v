@@ -62,7 +62,7 @@ module m0_pynq_ps_core #(
         .soc_run(run), .soc_uart_tx(uart_tx), .pass_led(pass_led), .fail_led(fail_led),
         .dcls_err(dcls_err), .dcls_st_ok(dcls_st_ok), .leds(led));
 
-    magpie_m0_top soc (
+    magpie_m0_top #(.FPGA_TIMING(1)) soc (
         .clk(clk), .reset_n(soc_rst_n),
         .uart_rx_i(uart_rx_pad), .uart_tx_o(uart_tx),
         .gpio_i({14'd0, dcls_st_ok, dcls_err, 16'h00a5}), .gpio_o(gpio_o), .gpio_oe(gpio_oe),

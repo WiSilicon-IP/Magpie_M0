@@ -8,7 +8,7 @@
   verify.py check                    核對 fusa/evidence.yaml 的雜湊，並確認設計自證據 commit 後未變更
 
 run 流程：
-  1. 匯出原始碼：--rev（預設 HEAD）以 git archive 匯出固定 commit 的 rtl/ dv/ fusa/（正式證據）；
+  1. 匯出原始碼：--rev（預設 HEAD）以 git archive 匯出固定 commit 的 rtl/ ip/ soc/rtl/ dv/ fusa/（正式證據）；
      --worktree 複製工作目錄（開發用，formal=false，不可 publish）。
   2. 在匯出目錄內建 ROM（dv/soc/run_trial.py --rom-only），以 Verilator 建兩個模擬器：
      DCLS（+define+M0_DCLS）與單核，頂層皆為 fusa/probe/fusa_dcls_probe.sv 的 fusa_dcls_top。
@@ -36,8 +36,8 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-PATHS = ['rtl', 'dv', 'fusa', 'docs/LICENSE.M1A']   # 匯出的設計範圍（LICENSE.M1A 供 IP manifest 檢查）
-DESIGN_PATHS = ['rtl', 'dv/soc', 'dv/cpu', 'fusa/probe', 'fusa/verify.py', 'fusa/hsr_check.py', 'fusa/metrics.py',
+PATHS = ['rtl', 'ip', 'soc/rtl', 'dv', 'fusa', 'docs/LICENSE.M1A']   # 匯出的設計範圍（LICENSE.M1A 供 IP manifest 檢查）
+DESIGN_PATHS = ['rtl', 'ip', 'soc/rtl', 'dv/soc', 'dv/cpu', 'fusa/probe', 'fusa/verify.py', 'fusa/hsr_check.py', 'fusa/metrics.py',
                 'fusa/hsr.yaml', 'fusa/dfmea.yaml', 'fusa/aou.yaml']   # check：證據 commit 之後不得變更
 EVID_DIR = ROOT / 'fusa' / 'evidence' / 'dcls'
 EVID_YAML = ROOT / 'fusa' / 'evidence.yaml'
@@ -209,7 +209,9 @@ def export_source(args, src):
         dirty = bool(git('status', '--porcelain', '--', *PATHS).strip())
         return commit, dirty, False
     commit = git('rev-parse', '--verify', args.rev + '^{commit}').strip()
-    with subprocess.Popen(['git', '-C', str(ROOT), 'archive', commit, *PATHS], stdout=subprocess.PIPE) as p:
+    # Historical releases kept both SoC and IP under rtl/.
+    paths = git('ls-tree', '--name-only', commit, '--', *PATHS).splitlines()
+    with subprocess.Popen(['git', '-C', str(ROOT), 'archive', commit, *paths], stdout=subprocess.PIPE) as p:
         with tarfile.open(fileobj=p.stdout, mode='r|') as t:
             t.extractall(src, filter='data')
         if p.wait():
@@ -231,7 +233,7 @@ def consistency(src, case_ids):
 
 def cmd_run(args):
     out = Path(args.out or ROOT / 'build' / 'fusa' / 'verify' /
-               datetime.datetime.now().strftime('%Y%m%d-%H%M%S')).resolve()
+               datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')).resolve()
     if out.exists() and any(out.iterdir()):
         print('BLOCKED 輸出目錄已存在且非空：%s' % out)
         return 2
@@ -315,10 +317,12 @@ def cmd_run(args):
     allst = [c['status'] for c in cases.values()]
     ctl_ok = all(c['control_ok'] for c in ctrls.values())
     status = ('BLOCKED' if 'BLOCKED' in allst or not ctl_ok else 'FAIL' if 'FAIL' in allst else 'PASS')
+    rtl_inputs = (['rtl/rv32i_dcls.v', 'soc/rtl/magpie_m0_top.v'] if (src / 'soc/rtl').is_dir()
+                  else ['rtl/cpu/rv32i_dcls.v', 'rtl/soc/magpie_m0_top.v'])
     inputs = {f: sha(src / f) for f in ['fusa/verify.py', 'fusa/hsr_check.py', 'fusa/metrics.py',
                                         'fusa/probe/fusa_dcls_probe.sv', 'fusa/hsr.yaml',
                                         'fusa/dfmea.yaml', 'fusa/aou.yaml', 'dv/soc/tb_m0.sv',
-                                        'dv/soc/tb_m0_dcls.svh', 'rtl/cpu/rv32i_dcls.v', 'rtl/soc/magpie_m0_top.v']}
+                                        'dv/soc/tb_m0_dcls.svh', *rtl_inputs]}
     inputs['rom:build/soc/generated/m0_boot_image.v'] = sha(rom)
     res = dict(status=status, design='Magpie_M0', scope='DCLS 指定案例（P1）', generated=now(), **meta,
                config=hsr['config'], params=p,

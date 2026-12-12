@@ -2,7 +2,7 @@
 // Copyright (c) 2026 WiSilicon. All rights reserved.
 // 僅供面積比對：與 lowRISC ibex Yosys 面積數字相同基準的 latch 暫存器檔
 // （ibex_register_file_latch：寫入資料先打一拍、每個字一個 clock gate、latch 不 reset）。
-// 介面與 rtl/cpu/rv32_rfu.v 相同；perf/run_area.py --rf latch 以它取代正反器版。
+// 介面與 rtl/rv32_rfu.v 相同；dv/perf/run_area.py --rf latch 以它取代正反器版。
 // 不在 RTL 檔案清單內，不用於模擬、FPGA 或 DCLS（無 reset 會讓 main/shadow 初值不同）。
 module rv32_rfu (
   input wire clk, input wire rst_n, input wire rf_we,

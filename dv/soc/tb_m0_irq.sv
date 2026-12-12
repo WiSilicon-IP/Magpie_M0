@@ -64,9 +64,9 @@ module tb_m0_irq;
       endcase
       last_phase = phase;
     end
-    if (dut.sram.have_aw && dut.sram.have_w && !dut.sram.bvalid && dut.sram.addr == 14'h3fff && dut.sram.strb == 4'hf) begin
-      if (dut.sram.data !== 32'd1)
-        $fatal(1, "irq_nmi firmware failed: tohost=%h phase=%0d pc=%h", dut.sram.data, phase, `M0_CORE.pc_q);
+    if (dut.sram.wr_fire && dut.sram.wr_addr == 14'h3fff && dut.sram.wr_strb == 4'hf) begin
+      if (dut.sram.wr_data !== 32'd1)
+        $fatal(1, "irq_nmi firmware failed: tohost=%h phase=%0d pc=%h", dut.sram.wr_data, phase, `M0_CORE.pc_q);
       if (phase != 5 || nmi_entries != 1 || exc_entries != 1)
         $fatal(1, "coverage: phase=%0d NMI entries=%0d RNMI exception entries=%0d", phase, nmi_entries, exc_entries);
       $display("PASS IRQ/NMI directed: fast IRQ x4, RNMI x1, RNMI exception x1 (cycles=%0d)", cycles);

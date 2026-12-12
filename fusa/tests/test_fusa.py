@@ -82,6 +82,8 @@ class TestHsrCheck(unittest.TestCase):
         for f in ('hsr.yaml', 'dfmea.yaml', 'aou.yaml'):
             shutil.copy(FUSA / f, self.tmp / 'fusa' / f)
         shutil.copytree(ROOT / 'rtl', self.tmp / 'rtl')
+        shutil.copytree(ROOT / 'soc/rtl', self.tmp / 'soc/rtl')
+        shutil.copytree(ROOT / 'ip', self.tmp / 'ip')
 
     def tearDown(self):
         shutil.rmtree(self.tmp)

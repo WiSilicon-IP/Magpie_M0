@@ -60,7 +60,13 @@ module rv32i_dcls #(
   parameter integer RNMI = 0,
   parameter [31:0] RNMI_VEC = 32'h8000_0100,
   parameter [31:0] RNMI_EXC_VEC = 32'h8000_0180,
-  parameter integer DEBUG_STD = 0
+  parameter integer DEBUG_STD = 0,
+  parameter integer FETCH_EARLY = 0,
+  parameter integer LSU_EARLY = 0,
+  parameter integer MUL_CYCLES = 4,
+  parameter integer DIV_EARLY = 0,
+  parameter integer ROM_FAST = 0,
+  parameter integer IBUF = 0
 ) (
   input  wire        clk,
   input  wire        rst_n,
@@ -128,7 +134,8 @@ module rv32i_dcls #(
   // ---------------------------------------------------------------- main core
   rv32i #(.RESET_PC(RESET_PC), .ZICSR(ZICSR), .M_EXT(M_EXT), .C_EXT(C_EXT), .MISALIGN(MISALIGN),
             .FAST_IRQ(FAST_IRQ), .RNMI(RNMI), .RNMI_VEC(RNMI_VEC),
-            .RNMI_EXC_VEC(RNMI_EXC_VEC), .DEBUG_STD(DEBUG_STD)) u_main (
+            .RNMI_EXC_VEC(RNMI_EXC_VEC), .DEBUG_STD(DEBUG_STD), .FETCH_EARLY(FETCH_EARLY),
+            .LSU_EARLY(LSU_EARLY), .MUL_CYCLES(MUL_CYCLES), .DIV_EARLY(DIV_EARLY), .ROM_FAST(ROM_FAST), .IBUF(IBUF)) u_main (
     .clk(clk), .rst_n(rst_n),
     .irq_m_soft_i(irq_m_soft_i), .irq_m_timer_i(irq_m_timer_i), .irq_m_ext_i(irq_m_ext_i),
     .irq_fast_i(irq_fast_i), .irq_nm_i(irq_nm_i),
@@ -221,7 +228,8 @@ module rv32i_dcls #(
 
   rv32i #(.RESET_PC(RESET_PC), .ZICSR(ZICSR), .M_EXT(M_EXT), .C_EXT(C_EXT), .MISALIGN(MISALIGN),
             .FAST_IRQ(FAST_IRQ), .RNMI(RNMI), .RNMI_VEC(RNMI_VEC),
-            .RNMI_EXC_VEC(RNMI_EXC_VEC), .DEBUG_STD(DEBUG_STD)) u_shadow (
+            .RNMI_EXC_VEC(RNMI_EXC_VEC), .DEBUG_STD(DEBUG_STD), .FETCH_EARLY(FETCH_EARLY),
+            .LSU_EARLY(LSU_EARLY), .MUL_CYCLES(MUL_CYCLES), .DIV_EARLY(DIV_EARLY), .ROM_FAST(ROM_FAST), .IBUF(IBUF)) u_shadow (
     .clk(clk), .rst_n(s_rst_n),
     .irq_m_soft_i(s_irq[0]), .irq_m_timer_i(s_irq[1]), .irq_m_ext_i(s_irq[2]),
     .irq_fast_i(s_irq[17:3]), .irq_nm_i(s_irq[18]),

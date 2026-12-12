@@ -13,10 +13,10 @@ The scope matches ibex's numbers: the core alone (no bus fabric, memories or per
   rv32i       single core, RV32IMC_Smrnmi_S (ZICSR M_EXT C_EXT MISALIGN FAST_IRQ RNMI DEBUG_STD = 1)
   rv32i_dcls  dual-core lockstep (2 × rv32i + delay lines + comparator + reset monitor, DELAY=2)
 
-  --rf latch : replace rtl/cpu/rv32_rfu.v with perf/area/rv32_rfu_latch.v (area comparison only, same structure as
+  --rf latch : replace rtl/rv32_rfu.v with dv/perf/area/rv32_rfu_latch.v (area comparison only, same structure as
                ibex's latch register file). Results go to <out>/dc_latch/.
 
-  perf/run_area.py dc --ref-cell <NAND2 D1 cell> [--period 2.0]   (needs dc_shell, a license, and the tech setup)
+  dv/perf/run_area.py dc --ref-cell <NAND2 D1 cell> [--period 2.0]   (needs dc_shell, a license, and the tech setup)
 """
 import argparse
 import json
@@ -26,12 +26,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CPU_FILES = [ln.strip() for ln in (ROOT / 'dv/soc/files.f').read_text().splitlines()
-             if ln.strip().startswith('rtl/cpu/') and 'axil2axi4' not in ln]
+             if ln.strip().startswith('rtl/') and 'axil2axi4' not in ln]
 # magpie_m0_top 使用的組態（RV32IMC_Smrnmi_S：MISALIGN、FAST_IRQ、RNMI、DEBUG_STD；RNMI 向量同 SoC）
 _CFG = {'RESET_PC': "32'h0", 'ZICSR': 1, 'M_EXT': 1, 'C_EXT': 1, 'MISALIGN': 1, 'FAST_IRQ': 1, 'RNMI': 1,
-        'RNMI_VEC': "32'h0000ff00", 'RNMI_EXC_VEC': "32'h0000ff80", 'DEBUG_STD': 1}
+        'RNMI_VEC': "32'h0000ff00", 'RNMI_EXC_VEC': "32'h0000ff80", 'DEBUG_STD': 1, 'FETCH_EARLY': 2,
+        'LSU_EARLY': 1, 'MUL_CYCLES': 2, 'DIV_EARLY': 1, 'ROM_FAST': 1, 'IBUF': 1}
 TOPS = {
     'rv32i': dict(_CFG),
     'rv32i_dcls': dict(_CFG, DELAY=2),
@@ -49,7 +50,7 @@ def tech_tcl(m1a):
 def cpu_files(rf):
     if rf == 'ff':
         return CPU_FILES
-    return [('perf/area/rv32_rfu_latch.v' if f == 'rtl/cpu/rv32_rfu.v' else f) for f in CPU_FILES]
+    return [('dv/perf/area/rv32_rfu_latch.v' if f == 'rtl/rv32_rfu.v' else f) for f in CPU_FILES]
 
 
 DC_TCL = r'''
@@ -62,7 +63,7 @@ set_app_var link_library      [concat * [phys_corner_dbs ss125 0] dw_foundation.
 set_app_var synthetic_library dw_foundation.sldb
 define_design_lib WORK -path ./work
 cd $::env(M0_ROOT)
-analyze -format verilog -vcs "+incdir+rtl/cpu $::env(CPU_FILES)"
+analyze -format verilog -vcs "+incdir+rtl $::env(CPU_FILES)"
 # elaborate 會在目前目錄寫 moduleparamid：先回到輸出目錄，避免留在 repo
 cd $::env(OUT)
 elaborate $::env(TOP) -parameters $::env(PARAMS)

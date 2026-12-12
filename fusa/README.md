@@ -82,7 +82,7 @@ make fusa-check           # 核對已發佈證據的雜湊，並確認設計自�
 - 每個案例的觀察量測、判定與 log 雜湊；
 - HSR 與 DFMEA 各列的彙整。
 
-`check` 依 `evidence.yaml` 重算雜湊，並以 `git diff <證據 commit> HEAD` 確認 `rtl/`、`dv/`、`fusa/probe`、runner 與規格檔都沒有變更。
+`check` 依 `evidence.yaml` 重算雜湊，並以 `git diff <證據 commit> HEAD` 確認 `rtl/`、`soc/rtl/`、`ip/`、`dv/soc/`、`dv/cpu/`、`fusa/probe`、runner 與規格檔都沒有變更。
 
 ## 規劃
 

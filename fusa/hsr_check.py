@@ -9,7 +9,7 @@
   HC-01 需求 ID 唯一，必要欄位齊全（id text block status kind asil methods）
   HC-02 安全目標有 ASIL；需求引用的安全目標存在
   HC-03 ASIL 一致：未宣告分解時，需求 ASIL 等於所屬安全目標的最高 ASIL；沒有安全目標時為 QM
-  HC-04 分配元件：block 中每個名稱都是 rtl/ 內實際存在的 module
+  HC-04 分配元件：block 中每個名稱都是 rtl/、soc/rtl/、ip/ 內實際存在的 module
   HC-05 kind 合法；kind=metric 時 target 必須是 assumed_target 的鍵
   HC-06 驗證方法合法；ASIL ≥ B 的安全機制需求必須含 fault_injection，或以 fi_exempt 說明理由
   HC-07 狀態一致：implemented 必須有驗證案例；planned 不得列驗證案例
@@ -37,7 +37,7 @@ REQUIRED = ('id', 'text', 'block', 'status', 'kind', 'asil', 'methods')
 
 def rtl_modules(root):
     mods = set()
-    for f in (root / 'rtl').rglob('*.v'):
+    for f in (path for folder in ('rtl', 'soc/rtl', 'ip') for path in (root / folder).rglob('*.v')):
         mods.update(re.findall(r'(?m)^\s*module\s+(\w+)', f.read_text(errors='replace')))
     return mods
 
@@ -84,7 +84,7 @@ def check(root, case_ids=None):
                 f('HC-03', rid, 'ASIL %s 與安全目標的 %s 不一致（未宣告分解）' % (asil, want))
         for name in [x.strip() for x in str(r.get('block', '')).split('/') if x.strip()]:
             if name not in modules:
-                f('HC-04', rid, 'block 的 %s 不是 rtl/ 內的 module' % name)
+                f('HC-04', rid, 'block 的 %s 不是 rtl/、soc/rtl/、ip/ 內的 module' % name)
         kind = r.get('kind')
         if kind not in KINDS:
             f('HC-05', rid, 'kind %r 不合法' % kind)

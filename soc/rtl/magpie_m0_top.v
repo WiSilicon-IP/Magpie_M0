@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 WiSilicon. All rights reserved.
 // Adapted from the RV32 repository AXI/APB SoC smoke platform.
-module magpie_m0_top #(parameter integer FPGA_I2C = 0) (
+module magpie_m0_top #(
+  parameter integer FPGA_I2C = 0,
+  // Shorten paths into the crossbar and register file on PYNQ-Z2.
+  // Individual overrides still take precedence over the preset.
+  parameter integer FPGA_TIMING = 0,
+  parameter integer LSU_EARLY = (FPGA_TIMING != 0) ? 0 : 1,
+  parameter integer MUL_CYCLES = 2,
+  parameter integer DIV_EARLY = (FPGA_TIMING != 0) ? 0 : 1,
+  parameter integer ROM_FAST = 1,
+  parameter integer IBUF = (FPGA_TIMING != 0) ? 0 : 1,
+  parameter integer FETCH_EARLY = (FPGA_TIMING != 0) ? 1 : 2
+) (
   input  wire        clk, reset_n,
   input  wire        uart_rx_i,
   output wire        uart_tx_o,
@@ -15,7 +26,7 @@ module magpie_m0_top #(parameter integer FPGA_I2C = 0) (
   input  wire        dcls_selftest_i,  // 上升沿啟動一次比較器自測
   input  wire        dcls_err_clr_i,   // 清除告警
   input  wire        dcls_fi_i,        // 故障注入（僅在另定義 DCLS_FI 時編入，驗證用）
-  // JTAG 除錯埠（RISC-V Debug 0.13.2，rtl/ip/debug）：DTM 以 clk 取樣 TCK，f_clk 須 >= 8 × f_TCK
+  // JTAG 除錯埠（RISC-V Debug 0.13.2，soc/rtl）：DTM 以 clk 取樣 TCK，f_clk 須 >= 8 × f_TCK
   input  wire        tck_i,
   input  wire        tms_i,
   input  wire        tdi_i,
@@ -168,7 +179,8 @@ wire [31:0] dm_acc_wdata, dm_acc_rdata;
 // 雙核 lockstep：main 驅動所有輸出，shadow 延遲 DELAY cycle 執行並逐位元比對 187 個輸出
 rv32i_dcls #(.RESET_PC(32'h0), .ZICSR(1), .M_EXT(1), .C_EXT(1), .DELAY(2),
              .MISALIGN(1), .FAST_IRQ(1), .RNMI(1), .RNMI_VEC(RNMI_VEC), .RNMI_EXC_VEC(RNMI_EXC_VEC),
-             .DEBUG_STD(1)) cpu (
+             .DEBUG_STD(1), .FETCH_EARLY(FETCH_EARLY),
+        .LSU_EARLY(LSU_EARLY), .MUL_CYCLES(MUL_CYCLES), .DIV_EARLY(DIV_EARLY), .ROM_FAST(ROM_FAST), .IBUF(IBUF)) cpu (
 .dcls_err_o(dcls_err_o),
 .dcls_st_ok_o(dcls_st_ok_o),
 .dcls_selftest_i(dcls_selftest_i),
@@ -179,7 +191,8 @@ rv32i_dcls #(.RESET_PC(32'h0), .ZICSR(1), .M_EXT(1), .C_EXT(1), .DELAY(2),
 `else
 rv32i #(.RESET_PC(32'h0), .ZICSR(1), .M_EXT(1), .C_EXT(1),
         .MISALIGN(1), .FAST_IRQ(1), .RNMI(1), .RNMI_VEC(RNMI_VEC), .RNMI_EXC_VEC(RNMI_EXC_VEC),
-        .DEBUG_STD(1)) cpu (
+        .DEBUG_STD(1), .FETCH_EARLY(FETCH_EARLY),
+        .LSU_EARLY(LSU_EARLY), .MUL_CYCLES(MUL_CYCLES), .DIV_EARLY(DIV_EARLY), .ROM_FAST(ROM_FAST), .IBUF(IBUF)) cpu (
 `endif
 .clk(clk),
 .rst_n(rst_n),
@@ -362,7 +375,7 @@ axil2axi4 adapter_d (
 .m_axi_arlock(s_axi_arlock[1 +: 1]),
 .m_axi_arcache(s_axi_arcache[4 +: 4]),
 .m_axi_arqos(),.m_axi_arregion());
-// RISC-V Debug Module＋JTAG DTM（Magpie_M1A 第一方程式，rtl/ip/debug，原檔不改）
+// RISC-V Debug Module＋JTAG DTM（Magpie_M1A 第一方程式，soc/rtl，原檔不改）
 wire [31:0] sba_awaddr, sba_wdata, sba_araddr, sba_rdata;
 wire [3:0]  sba_wstrb;
 wire [1:0]  sba_bresp, sba_rresp;
@@ -537,7 +550,7 @@ axi_xbar #(.NM(NM),.NS(NS),.IDW(IDW),.MAXO(1), .CONN(15'b11111_11111_00101),
 .m_axi_hchk_out(m_axi_hchk_out),
 .m_axi_hchk_in(m_axi_hchk_in),
 .par_inj_i(2'b0),.par_err_o());
-localparam APB_SLOTS = FPGA_I2C ? 4 : 3;
+localparam APB_SLOTS = (FPGA_I2C != 0) ? 4 : 3;
 wire [31:0] paddr,pwdata; wire [APB_SLOTS-1:0] psel,pready,pslverr;
 wire penable,pwrite; wire [3:0] pstrb; wire [2:0] pprot; wire [32*APB_SLOTS-1:0] prdata;
 axi2apb #(.IDW(SIDW),.NSLV(APB_SLOTS)) bridge (

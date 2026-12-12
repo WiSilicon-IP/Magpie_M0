@@ -1,0 +1,53 @@
+CAPI=2:
+# SPDX-License-Identifier: Apache-2.0
+name: "wisilicon:m0:top:1.0.0"
+
+filesets:
+  rtl:
+    depend:
+      - "wisilicon:m0:core:1.0.0"
+    files:
+      - rv32i_dcls.v
+      - dcls_cmp.v
+      - dcls_delay.v
+      - dcls_rst.v
+      - axil2axi4.v
+    file_type: systemVerilogSource
+
+parameters:
+  ZICSR: {datatype: int, paramtype: vlogparam}
+  M_EXT: {datatype: int, paramtype: vlogparam}
+  C_EXT: {datatype: int, paramtype: vlogparam}
+  MISALIGN: {datatype: int, paramtype: vlogparam}
+  FAST_IRQ: {datatype: int, paramtype: vlogparam}
+  RNMI: {datatype: int, paramtype: vlogparam}
+  DEBUG_STD: {datatype: int, paramtype: vlogparam}
+  FETCH_EARLY: {datatype: int, paramtype: vlogparam}
+  LSU_EARLY: {datatype: int, paramtype: vlogparam}
+  MUL_CYCLES: {datatype: int, paramtype: vlogparam}
+  DIV_EARLY: {datatype: int, paramtype: vlogparam}
+  ROM_FAST: {datatype: int, paramtype: vlogparam}
+  IBUF: {datatype: int, paramtype: vlogparam}
+  DELAY: {datatype: int, paramtype: vlogparam}
+
+targets:
+  default:
+    filesets: [rtl]
+    toplevel: rv32i_dcls
+    parameters: [ZICSR, M_EXT, C_EXT, MISALIGN, FAST_IRQ, RNMI, DEBUG_STD, FETCH_EARLY, LSU_EARLY, MUL_CYCLES, DIV_EARLY, ROM_FAST, IBUF, DELAY]
+  lint:
+    filesets: [rtl]
+    toplevel: rv32i_dcls
+    parameters: [ZICSR=1, M_EXT=1, C_EXT=1, MISALIGN=1, FAST_IRQ, RNMI, DEBUG_STD, FETCH_EARLY=2, LSU_EARLY=1, MUL_CYCLES=2, DIV_EARLY=1, ROM_FAST=1, IBUF=1, DELAY]
+    flow: lint
+    flow_options:
+      tool: verilator
+      verilator_options: [-Wno-fatal]
+  lint_dcls:
+    filesets: [rtl]
+    toplevel: rv32i_dcls
+    parameters: [ZICSR=1, M_EXT=1, C_EXT=1, MISALIGN=1, FAST_IRQ, RNMI, DEBUG_STD, FETCH_EARLY=2, LSU_EARLY=1, MUL_CYCLES=2, DIV_EARLY=1, ROM_FAST=1, IBUF=1, DELAY]
+    flow: lint
+    flow_options:
+      tool: verilator
+      verilator_options: [-Wno-fatal]

@@ -13,8 +13,11 @@ proc magpie_fpga_filelist {root} {
     set line [string trim $line]
     if {$line eq "" || [string match {//*} $line]} { continue }
     if {[string match {+incdir+*} $line]} {
-      lappend incdirs [string range $line 8 end]
+      lappend incdirs [file join $root [string range $line 8 end]]
     } else {
+      if {$line eq "build/soc/generated/m0_boot_image.v"} {
+        set line build/fpga/generated/m0_boot_image.v
+      }
       lappend srcs [file join $root $line]
     }
   }

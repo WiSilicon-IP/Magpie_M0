@@ -10,6 +10,13 @@ module m0_axi_mem #(parameter integer READ_ONLY = 0, parameter integer IDW = 2) 
  output reg [IDW-1:0] rid, output wire [31:0] rdata, output wire [1:0] rresp,
  output wire rlast, output reg rvalid, input wire rready);
  reg have_aw,have_w; reg [IDW-1:0] wid; reg [13:0] addr; reg [31:0] data; reg [3:0] strb;
+ // 寫入在 AW 與 W 都到齊的那一拍完成（同拍到齊時不先暫存），B 回應在下一拍。
+ wire aw_hs = awvalid && awready;
+ wire w_hs = wvalid && wready;
+ wire wr_fire = (have_aw || aw_hs) && (have_w || w_hs) && !bvalid;
+ wire [13:0] wr_addr = have_aw ? addr : awaddr[15:2];
+ wire [31:0] wr_data = have_w ? data : wdata;
+ wire [3:0] wr_strb = have_w ? strb : wstrb;
  generate
   if (READ_ONLY != 0) begin : g_rom
    wire [31:0] read_word;
@@ -28,9 +35,9 @@ module m0_axi_mem #(parameter integer READ_ONLY = 0, parameter integer IDW = 2) 
     if (arvalid && arready) read_data <= words[araddr[15:2]];
    assign rdata = rvalid ? read_data : 32'b0;
    always @(posedge clk)
-    if (rst_n && have_aw && have_w && !bvalid)
+    if (rst_n && wr_fire)
      for (lane=0; lane<4; lane=lane+1)
-      if (strb[lane]) words[addr][lane*8 +: 8] <= data[lane*8 +: 8];
+      if (wr_strb[lane]) words[wr_addr][lane*8 +: 8] <= wr_data[lane*8 +: 8];
   end
  endgenerate
  assign awready = !have_aw && !bvalid; assign wready = !have_w && !bvalid;
@@ -38,10 +45,10 @@ module m0_axi_mem #(parameter integer READ_ONLY = 0, parameter integer IDW = 2) 
  always @(posedge clk or negedge rst_n) begin
   if (!rst_n) begin have_aw<=0;have_w<=0;wid<=0;addr<=0;data<=0;strb<=0;bid<=0;bresp<=0;bvalid<=0;rid<=0;rvalid<=0;end
   else begin
-   if (awvalid && awready) begin have_aw<=1;wid<=awid;addr<=awaddr[15:2];end
-   if (wvalid && wready) begin have_w<=1;data<=wdata;strb<=wstrb;end
-   if (have_aw && have_w && !bvalid) begin
-    have_aw<=0;have_w<=0;bid<=wid;bresp<=(READ_ONLY != 0) ? 2'b10 : 2'b00;bvalid<=1;
+   if (aw_hs) begin have_aw<=1;wid<=awid;addr<=awaddr[15:2];end
+   if (w_hs) begin have_w<=1;data<=wdata;strb<=wstrb;end
+   if (wr_fire) begin
+    have_aw<=0;have_w<=0;bid<=have_aw ? wid : awid;bresp<=(READ_ONLY != 0) ? 2'b10 : 2'b00;bvalid<=1;
    end
    if (bvalid && bready) bvalid<=0;
    if (arvalid && arready) begin rid<=arid;rvalid<=1;end

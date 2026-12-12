@@ -49,7 +49,7 @@ def main():
             run('vendor-manifest', [sys.executable, 'dv/ip/check_manifest.py'])
             manifest = json.loads((ROOT / 'dv/cpu/MANIFEST.json').read_text())
             for name, expected in manifest['files'].items():
-                digest = hashlib.sha256((ROOT / 'rtl/cpu' / name).read_bytes()).hexdigest()
+                digest = hashlib.sha256((ROOT / 'rtl' / name).read_bytes()).hexdigest()
                 if digest != expected:
                     raise ValueError(f'RV32IMC_S source digest mismatch: {name}')
             elf = build / 'boot.elf'
