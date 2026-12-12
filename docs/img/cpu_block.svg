@@ -17,7 +17,7 @@ text{font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",He
 <!-- FSM -->
 <rect x="20" y="36" width="940" height="50" rx="8" class="st"/>
 <text x="490" y="57" class="bt2" text-anchor="middle">控制 FSM：BOOT → FETCH_AR → FETCH_R → EXEC → [ MEM_RD ｜ MEM_WR ] → FETCH_AR　＋ DEBUG（debug mode）· HALT</text>
-<text x="490" y="76" class="bs" text-anchor="middle">零等待 cycles：ALU／分支 3 · load／store 5 · MUL 4 · DIV 34；退休在指令最後一個 cycle</text>
+<text x="490" y="76" class="bs" text-anchor="middle">SoC 預設啟用提前取指、提前資料存取與 ROM 指令緩衝；退休在指令最後一個 cycle</text>
 <!-- ports -->
 <rect x="20" y="118" width="112" height="56" rx="6" class="blk"/>
 <text x="76" y="141" class="bt3" text-anchor="middle">I 埠</text><text x="76" y="158" class="bs" text-anchor="middle">AXI-Lite 唯讀</text>
@@ -43,7 +43,7 @@ text{font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",He
 <text x="652" y="165" class="bs" text-anchor="middle">共用加減法器與移位器</text>
 <text x="652" y="182" class="bs" text-anchor="middle">分支比較 · 下一個 PC</text>
 <text x="652" y="207" class="bt3" text-anchor="middle">rv32i_muldiv</text>
-<text x="652" y="224" class="bs" text-anchor="middle">MUL 4 cycles · DIV 34 cycles</text>
+<text x="652" y="224" class="bs" text-anchor="middle">MUL 2 拍 · DIV 1–34 拍</text>
 <rect x="778" y="104" width="182" height="146" rx="8" class="blk cpu"/>
 <text x="869" y="128" class="bt" text-anchor="middle">存取</text>
 <text x="869" y="148" class="bt3" text-anchor="middle">rv32_lsu</text>

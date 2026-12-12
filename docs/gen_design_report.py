@@ -166,6 +166,95 @@ SOC_SVG = r"""
 </svg>"""
 
 
+RV32_ARCH_SVG = r"""
+<svg viewBox="0 0 980 422" role="img" aria-label="Magpie M0 RV32IMC CPU 資料路徑，含取指、解碼、暫存器檔、執行單元、寫回及 AXI-Lite 雙埠" class="fig">
+<defs>
+ <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker>
+ <marker id="rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z" class="ah"/></marker>
+ <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahi"/></marker>
+</defs>
+<g text-anchor="middle">
+<text x="490" y="22" class="ttl">Magpie M0 — RV32IMC CPU 資料路徑（SoC 預設組態 · 多週期 · 無管線）</text>
+<path d="M732 70V51H231V114" class="ln dash" marker-end="url(#ar)"/>
+<text x="485" y="45" class="lbl">分支判斷與跳躍目標</text>
+
+<!-- Instruction fetch and operand selection -->
+<rect x="20" y="152" width="102" height="64" rx="6" class="blk"/>
+<text x="71" y="179" class="bt3">I 埠</text>
+<text x="71" y="198" class="bs">AXI-Lite 唯讀</text>
+<path d="M124 184H148" class="ln" marker-start="url(#rev)" marker-end="url(#ar)"/>
+<rect x="150" y="116" width="162" height="136" rx="8" class="blk cpu"/>
+<text x="231" y="141" class="bt">取指</text>
+<text x="231" y="162" class="bt3">rv32_ifu</text>
+<text x="231" y="180" class="bs">PC 選擇 · 提前取指</text>
+<text x="231" y="197" class="bs">8 筆 ROM 指令緩衝</text>
+<text x="231" y="219" class="bt3">rv32i_cdec</text>
+<text x="231" y="237" class="bs">RV32C 16 → 32 位元展開</text>
+<path d="M312 184H338" class="ln" marker-end="url(#ar)"/>
+<rect x="340" y="116" width="122" height="136" rx="8" class="blk cpu"/>
+<text x="401" y="141" class="bt">解碼</text>
+<text x="401" y="162" class="bt3">rv32_idu</text>
+<text x="401" y="186" class="bs">opcode／funct</text>
+<text x="401" y="205" class="bs">立即值產生</text>
+<text x="401" y="224" class="bs">非法指令偵測</text>
+<path d="M462 184H488" class="ln" marker-end="url(#ar)"/>
+<rect x="490" y="116" width="124" height="136" rx="8" class="blk mem"/>
+<text x="552" y="141" class="bt">暫存器檔</text>
+<text x="552" y="162" class="bt3">rv32_rfu</text>
+<text x="552" y="186" class="bs">x0 – x31</text>
+<text x="552" y="205" class="bs">x0 恆為 0</text>
+<text x="552" y="224" class="bs">32 位元 · 2 讀 1 寫</text>
+<path d="M614 184H648" class="ln" marker-end="url(#ar)"/>
+<path d="M632 184V102H648" class="ln" marker-end="url(#ar)"/>
+<path d="M632 184V266H648" class="ln" marker-end="url(#ar)"/>
+<circle cx="632" cy="184" r="2.6" class="ah"/>
+
+<!-- Execution and memory -->
+<rect x="650" y="70" width="164" height="64" rx="8" class="blk cpu"/>
+<text x="732" y="90" class="bt">算術與邏輯</text>
+<text x="732" y="108" class="bt3">rv32_alu</text>
+<text x="732" y="125" class="bs">加減法 · 移位 · 分支比較</text>
+<rect x="650" y="152" width="164" height="64" rx="8" class="blk cpu"/>
+<text x="732" y="172" class="bt">乘除法</text>
+<text x="732" y="190" class="bt3">rv32i_muldiv</text>
+<text x="732" y="207" class="bs">MUL 2 拍 · DIV 1–34 拍</text>
+<rect x="650" y="234" width="164" height="64" rx="8" class="blk cpu"/>
+<text x="732" y="254" class="bt">資料存取</text>
+<text x="732" y="272" class="bt3">rv32_lsu</text>
+<text x="732" y="289" class="bs">提前請求 · 跨字拆成兩筆</text>
+<rect x="850" y="234" width="110" height="64" rx="6" class="blk"/>
+<text x="905" y="261" class="bt3">D 埠</text>
+<text x="905" y="280" class="bs">AXI-Lite 讀／寫</text>
+<path d="M816 266H848" class="ln" marker-start="url(#rev)" marker-end="url(#ar)"/>
+
+<!-- Writeback -->
+<rect x="850" y="70" width="110" height="146" rx="8" class="blk cpu"/>
+<text x="905" y="107" class="bt">寫回</text>
+<text x="905" y="130" class="bt3">ret_wdata</text>
+<text x="905" y="155" class="bs">執行結果</text>
+<text x="905" y="174" class="bs">或載入資料</text>
+<path d="M814 102H848" class="ln" marker-end="url(#ar)"/>
+<path d="M814 184H848" class="ln" marker-end="url(#ar)"/>
+<path d="M814 246H832V203H848" class="ln" marker-end="url(#ar)"/>
+<path d="M960 143H972V321H552V254" class="ln" marker-end="url(#ar)"/>
+<text x="759" y="315" class="lbl">寫回目的暫存器 rd</text>
+
+<!-- Control, interrupts and debug -->
+<rect x="20" y="342" width="402" height="64" rx="8" class="st"/>
+<text x="221" y="367" class="bt">控制 FSM</text>
+<text x="221" y="388" class="bs">一次執行一條指令 · 指令退休時可同拍送出下一筆取指</text>
+<rect x="444" y="342" width="270" height="64" rx="8" class="blk sys"/>
+<text x="579" y="367" class="bt">CSR 與 trap</text>
+<text x="579" y="388" class="bs">rv32i_csr · rv32_trap · M-mode</text>
+<path d="M481 297V340" class="irq" marker-end="url(#ai)"/>
+<text x="481" y="288" class="irqt">Fast IRQ · Smrnmi</text>
+<rect x="736" y="342" width="224" height="64" rx="8" class="blk sys"/>
+<text x="848" y="367" class="bt">除錯</text>
+<text x="848" y="388" class="bs">rv32_dbg · Debug 0.13.2</text>
+</g>
+</svg>
+"""
+
 CPU_SVG = r"""
 <svg viewBox="0 0 980 500" role="img" aria-label="rv32i CPU 架構圖：控制 FSM 依序驅動取指（rv32_ifu、rv32i_cdec）、解碼（rv32_idu）、執行（rv32_alu、rv32i_muldiv）、存取（rv32_lsu）；暫存器檔、CSR 與 trap（fast irq、Smrnmi）、除錯（rv32_dbg）" class="fig">
 <defs>
@@ -202,7 +291,7 @@ CPU_SVG = r"""
 <text x="652" y="165" class="bs" text-anchor="middle">共用加減法器與移位器</text>
 <text x="652" y="182" class="bs" text-anchor="middle">分支比較 · 下一個 PC</text>
 <text x="652" y="207" class="bt3" text-anchor="middle">rv32i_muldiv</text>
-<text x="652" y="224" class="bs" text-anchor="middle">MUL 2 cycles · DIV 1–34 cycles</text>
+<text x="652" y="224" class="bs" text-anchor="middle">MUL 2 拍 · DIV 1–34 拍</text>
 <rect x="778" y="104" width="182" height="146" rx="8" class="blk cpu"/>
 <text x="869" y="128" class="bt" text-anchor="middle">存取</text>
 <text x="869" y="148" class="bt3" text-anchor="middle">rv32_lsu</text>
@@ -1038,7 +1127,7 @@ text{font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",He
 def write_svgs():
     """GitHub 以 <img> 顯示 SVG，不吃頁面 CSS：輸出內嵌樣式、白底的獨立檔。"""
     os.makedirs(os.path.join(DOCS, 'img'), exist_ok=True)
-    for name, svg in (('soc_toplevel.svg', SOC_SVG), ('cpu_block.svg', CPU_SVG), ('cpu_fsm.svg', FSM_SVG), ('cpu_dcls.svg', DCLS_SVG), ('fusa_flow.svg', FUSA_SVG)):
+    for name, svg in (('soc_toplevel.svg', SOC_SVG), ('rv32_architecture.svg', RV32_ARCH_SVG), ('cpu_block.svg', CPU_SVG), ('cpu_fsm.svg', FSM_SVG), ('cpu_dcls.svg', DCLS_SVG), ('fusa_flow.svg', FUSA_SVG)):
         svg = svg.strip().replace(' class="fig"', ' xmlns="http://www.w3.org/2000/svg"', 1)
         vb = re.search(r'viewBox="0 0 (\d+) (\d+)"', svg)
         svg = svg.replace('<defs>', SVG_STYLE + '<rect class="bgr" width="%s" height="%s"/><defs>' % vb.groups(), 1)
@@ -1083,7 +1172,7 @@ def write_readme(soc, fpga, ref, wave, links, t_main, mul_c, div_c, board_log):
 {badges}
 </p>
 
-<p align="center"><a href="docs/img/rv32_architecture.svg"><img src="docs/img/rv32_architecture.svg" width="100%" alt="Magpie M0 RV32IMC CPU 架構圖（SoC 預設組態），顯示取指、解碼、暫存器、執行單元、AXI-Lite 雙埠與寫回路徑"></a></p>
+<p align="center"><a href="docs/img/rv32_architecture.svg"><img src="docs/img/rv32_architecture.svg" width="820" alt="Magpie M0 RV32IMC CPU 架構圖（SoC 預設組態），顯示取指、解碼、暫存器、執行單元、AXI-Lite 雙埠與寫回路徑"></a></p>
 
 Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並提供**雙核 lockstep（DCLS）**功能安全選項：
 編譯時定義 `M0_DCLS`，CPU 就換成 main + shadow 兩顆核心逐 cycle 比對，任何不一致都以 `dcls_err_o` 告警。

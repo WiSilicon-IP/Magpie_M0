@@ -1,79 +1,96 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="480" viewBox="0 0 1080 480" role="img" aria-labelledby="title desc">
-  <title id="title">Magpie M0 — RV32IMC CPU 架構</title>
-  <desc id="desc">多週期、無管線的單核心。指令經 AXI-Lite 取指、壓縮指令展開、解碼與暫存器讀取，交由 ALU、乘除法器或 LSU 執行。結果寫回暫存器，分支結果回到下一個 PC 的選擇邏輯。</desc>
-  <defs>
-    <marker id="blue" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#2262ac"/></marker>
-    <marker id="reverse" viewBox="0 0 8 8" refX="1" refY="4" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M8 0 0 4 8 8Z" fill="#2262ac"/></marker>
-    <marker id="down" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#2262ac"/></marker>
-    <marker id="green" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#087966"/></marker>
-    <style>
-      text{font-family:"Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",Arial,sans-serif;text-anchor:middle;fill:#132f4b;font-size:18px}
-      .head{font-size:21px;font-weight:700}.sub{font-size:16px;fill:#48627c}
-      .box{fill:#edf5ff;stroke:#80afe0;stroke-width:1.6}
-      .unit{fill:#fff;stroke:#86a7c6;stroke-width:1.6}
-      .flow,.back{fill:none;stroke:#2262ac;stroke-width:2.5;stroke-linejoin:round;marker-end:url(#blue)}
-      .back{stroke:#087966;marker-end:url(#green)}
-      .label{fill:#087966;font-weight:600;font-size:16px}
-    </style>
-  </defs>
-  <rect width="1080" height="480" rx="18" fill="#f8fbff"/>
-  <path fill="#112f50" d="M0 18Q0 0 18 0H1062Q1080 0 1080 18V68H0Z"/>
-  <text x="30" y="44" style="text-anchor:start;fill:white;font-size:28px;font-weight:700">Magpie M0　/　RV32IMC CPU</text>
-  <text x="1050" y="42" style="text-anchor:end;fill:#d1e9ff">SoC 預設　·　單發射　·　多週期　·　無管線</text>
+<svg viewBox="0 0 980 422" role="img" aria-label="Magpie M0 RV32IMC CPU 資料路徑，含取指、解碼、暫存器檔、執行單元、寫回及 AXI-Lite 雙埠" xmlns="http://www.w3.org/2000/svg">
+<style>
+text{font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",Helvetica,Arial,sans-serif}
+.bgr{fill:#ffffff}.ttl{font-size:14px;font-weight:600;fill:#1f2328}
+.blk{fill:#f6f8fa;stroke:#8c959f;stroke-width:1.2}.cpu{fill:#ddf4ff;stroke:#54aeff}.xbar{fill:#f6f8fa;stroke:#1f2328}
+.mem{fill:#fff8c5;stroke:#d4a72c}.per{fill:#dafbe1;stroke:#4ac26b}.sys{fill:#fbefff;stroke:#c297ff}.dashb{stroke-dasharray:5 3}
+.st{fill:#f6f8fa;stroke:#54aeff;stroke-width:1.4}.hot{fill:#ffebe9;stroke:#ff8182}
+.bt{font-size:15px;font-weight:700;fill:#1f2328}.bt2{font-size:13px;font-weight:600;fill:#1f2328}
+.bt3{font-size:12.5px;font-weight:600;fill:#1f2328}.bs{font-size:11px;fill:#59636e}.bm{font-size:11.5px;fill:#1f2328}
+.lbl{font-size:11px;fill:#59636e}.ln{stroke:#1f2328;stroke-width:1.4;fill:none}.dash{stroke-dasharray:5 3}.ah{fill:#1f2328}
+.irq{stroke:#bc4c00;stroke-width:1.4;fill:none;stroke-dasharray:6 3}.ahi{fill:#bc4c00}.irqt{font-size:11.5px;fill:#bc4c00}
+</style><rect class="bgr" width="980" height="422"/><defs>
+ <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker>
+ <marker id="rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z" class="ah"/></marker>
+ <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahi"/></marker>
+</defs>
+<g text-anchor="middle">
+<text x="490" y="22" class="ttl">Magpie M0 — RV32IMC CPU 資料路徑（SoC 預設組態 · 多週期 · 無管線）</text>
+<path d="M732 70V51H231V114" class="ln dash" marker-end="url(#ar)"/>
+<text x="485" y="45" class="lbl">分支判斷與跳躍目標</text>
 
-  <!-- Next PC and instruction memory -->
-  <path class="back" d="M810 126V98H137V166"/>
-  <rect x="364" y="81" width="218" height="32" rx="8" fill="#f8fbff"/>
-  <text class="label" x="473" y="104">分支判斷與跳躍目標</text>
-  <rect class="box" x="28" y="168" width="218" height="132" rx="12"/>
-  <text class="head" x="137" y="201">取指 IFU</text>
-  <text x="137" y="231">PC 選擇與提前取指</text>
-  <text class="sub" x="137" y="258">8 筆 ROM 指令緩衝</text>
-  <text class="sub" x="137" y="282">RV32C 指令展開</text>
-  <path class="flow" style="marker-end:url(#down)" marker-start="url(#reverse)" d="M137 303V340"/>
-  <rect x="28" y="343" width="218" height="40" rx="8" fill="#dbeafb"/>
-  <text x="137" y="370">AXI-Lite　指令埠</text>
+<!-- Instruction fetch and operand selection -->
+<rect x="20" y="152" width="102" height="64" rx="6" class="blk"/>
+<text x="71" y="179" class="bt3">I 埠</text>
+<text x="71" y="198" class="bs">AXI-Lite 唯讀</text>
+<path d="M124 184H148" class="ln" marker-start="url(#rev)" marker-end="url(#ar)"/>
+<rect x="150" y="116" width="162" height="136" rx="8" class="blk cpu"/>
+<text x="231" y="141" class="bt">取指</text>
+<text x="231" y="162" class="bt3">rv32_ifu</text>
+<text x="231" y="180" class="bs">PC 選擇 · 提前取指</text>
+<text x="231" y="197" class="bs">8 筆 ROM 指令緩衝</text>
+<text x="231" y="219" class="bt3">rv32i_cdec</text>
+<text x="231" y="237" class="bs">RV32C 16 → 32 位元展開</text>
+<path d="M312 184H338" class="ln" marker-end="url(#ar)"/>
+<rect x="340" y="116" width="122" height="136" rx="8" class="blk cpu"/>
+<text x="401" y="141" class="bt">解碼</text>
+<text x="401" y="162" class="bt3">rv32_idu</text>
+<text x="401" y="186" class="bs">opcode／funct</text>
+<text x="401" y="205" class="bs">立即值產生</text>
+<text x="401" y="224" class="bs">非法指令偵測</text>
+<path d="M462 184H488" class="ln" marker-end="url(#ar)"/>
+<rect x="490" y="116" width="124" height="136" rx="8" class="blk mem"/>
+<text x="552" y="141" class="bt">暫存器檔</text>
+<text x="552" y="162" class="bt3">rv32_rfu</text>
+<text x="552" y="186" class="bs">x0 – x31</text>
+<text x="552" y="205" class="bs">x0 恆為 0</text>
+<text x="552" y="224" class="bs">32 位元 · 2 讀 1 寫</text>
+<path d="M614 184H648" class="ln" marker-end="url(#ar)"/>
+<path d="M632 184V102H648" class="ln" marker-end="url(#ar)"/>
+<path d="M632 184V266H648" class="ln" marker-end="url(#ar)"/>
+<circle cx="632" cy="184" r="2.6" class="ah"/>
 
-  <!-- Instruction and operands -->
-  <path class="flow" d="M246 234H286"/>
-  <rect class="box" x="289" y="168" width="162" height="132" rx="12"/>
-  <text class="head" x="370" y="201">解碼 IDU</text>
-  <text x="370" y="237">指令暫存器</text>
-  <text class="sub" x="370" y="273">操作碼與立即數</text>
-  <path class="flow" d="M451 234H491"/>
-  <rect x="494" y="168" width="166" height="132" rx="12" stroke="#62b6a8" stroke-width="1.6" fill="#e0f5ef"/>
-  <text class="head" x="577" y="201">暫存器檔</text>
-  <text x="577" y="237">x0 – x31</text>
-  <text class="sub" x="577" y="273">32 位元 · 雙讀單寫</text>
-  <path class="flow" d="M660 234H705"/>
-  <path class="flow" d="M684 234V158H705"/>
-  <path class="flow" d="M684 234V310H705"/>
-  <circle cx="684" cy="234" r="4" fill="#2262ac"/>
+<!-- Execution and memory -->
+<rect x="650" y="70" width="164" height="64" rx="8" class="blk cpu"/>
+<text x="732" y="90" class="bt">算術與邏輯</text>
+<text x="732" y="108" class="bt3">rv32_alu</text>
+<text x="732" y="125" class="bs">加減法 · 移位 · 分支比較</text>
+<rect x="650" y="152" width="164" height="64" rx="8" class="blk cpu"/>
+<text x="732" y="172" class="bt">乘除法</text>
+<text x="732" y="190" class="bt3">rv32i_muldiv</text>
+<text x="732" y="207" class="bs">MUL 2 拍 · DIV 1–34 拍</text>
+<rect x="650" y="234" width="164" height="64" rx="8" class="blk cpu"/>
+<text x="732" y="254" class="bt">資料存取</text>
+<text x="732" y="272" class="bt3">rv32_lsu</text>
+<text x="732" y="289" class="bs">提前請求 · 跨字拆成兩筆</text>
+<rect x="850" y="234" width="110" height="64" rx="6" class="blk"/>
+<text x="905" y="261" class="bt3">D 埠</text>
+<text x="905" y="280" class="bs">AXI-Lite 讀／寫</text>
+<path d="M816 266H848" class="ln" marker-start="url(#rev)" marker-end="url(#ar)"/>
 
-  <!-- Mutually selected execution units -->
-  <rect class="unit" x="708" y="126" width="204" height="64" rx="10"/>
-  <text class="head" x="810" y="154">ALU</text>
-  <text class="sub" x="810" y="178">算術、移位與分支</text>
-  <rect class="unit" x="708" y="202" width="204" height="64" rx="10"/>
-  <text class="head" x="810" y="230">乘除法器</text>
-  <text class="sub" x="810" y="254">兩拍乘法 · 除法提前結束</text>
-  <rect class="unit" x="708" y="278" width="204" height="64" rx="10"/>
-  <text class="head" x="810" y="306">存取 LSU</text>
-  <text class="sub" x="810" y="330">提前請求 · 跨字拆分</text>
-  <path class="flow" style="marker-end:url(#down)" marker-start="url(#reverse)" d="M810 344V364"/>
-  <rect x="708" y="366" width="204" height="31" rx="8" fill="#dbeafb"/>
-  <text x="810" y="388">AXI-Lite　資料埠</text>
+<!-- Writeback -->
+<rect x="850" y="70" width="110" height="146" rx="8" class="blk cpu"/>
+<text x="905" y="107" class="bt">寫回</text>
+<text x="905" y="130" class="bt3">ret_wdata</text>
+<text x="905" y="155" class="bs">執行結果</text>
+<text x="905" y="174" class="bs">或載入資料</text>
+<path d="M814 102H848" class="ln" marker-end="url(#ar)"/>
+<path d="M814 184H848" class="ln" marker-end="url(#ar)"/>
+<path d="M814 246H832V203H848" class="ln" marker-end="url(#ar)"/>
+<path d="M960 143H972V321H552V254" class="ln" marker-end="url(#ar)"/>
+<text x="759" y="315" class="lbl">寫回目的暫存器 rd</text>
 
-  <!-- Register writeback -->
-  <path class="flow" d="M912 158H954"/>
-  <path class="flow" d="M912 234H954"/>
-  <path class="flow" d="M912 310H954"/>
-  <rect x="957" y="126" width="95" height="216" rx="12" fill="#e0f5ef" stroke="#62b6a8" stroke-width="1.6"/>
-  <text class="head" x="1004" y="224">寫回</text>
-  <text class="sub" x="1004" y="253">結果選擇</text>
-  <path class="back" d="M1004 343V408H577V303"/>
-  <text class="label" x="541" y="367">rd</text>
-
-  <rect x="28" y="423" width="1024" height="42" rx="8" fill="#e7edf6"/>
-  <text x="540" y="451">控制 FSM　　 │　　 M-mode CSR 與例外　　 │　　 Fast IRQ / Smrnmi　　 │　　 Debug 0.13.2</text>
+<!-- Control, interrupts and debug -->
+<rect x="20" y="342" width="402" height="64" rx="8" class="st"/>
+<text x="221" y="367" class="bt">控制 FSM</text>
+<text x="221" y="388" class="bs">一次執行一條指令 · 指令退休時可同拍送出下一筆取指</text>
+<rect x="444" y="342" width="270" height="64" rx="8" class="blk sys"/>
+<text x="579" y="367" class="bt">CSR 與 trap</text>
+<text x="579" y="388" class="bs">rv32i_csr · rv32_trap · M-mode</text>
+<path d="M481 297V340" class="irq" marker-end="url(#ai)"/>
+<text x="481" y="288" class="irqt">Fast IRQ · Smrnmi</text>
+<rect x="736" y="342" width="224" height="64" rx="8" class="blk sys"/>
+<text x="848" y="367" class="bt">除錯</text>
+<text x="848" y="388" class="bs">rv32_dbg · Debug 0.13.2</text>
+</g>
 </svg>

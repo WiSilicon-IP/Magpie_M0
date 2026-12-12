@@ -10,7 +10,7 @@
   <a href="LICENSE"><img alt="license: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
-<p align="center"><a href="docs/img/rv32_architecture.svg"><img src="docs/img/rv32_architecture.svg" width="100%" alt="Magpie M0 RV32IMC CPU 架構圖（SoC 預設組態），顯示取指、解碼、暫存器、執行單元、AXI-Lite 雙埠與寫回路徑"></a></p>
+<p align="center"><a href="docs/img/rv32_architecture.svg"><img src="docs/img/rv32_architecture.svg" width="820" alt="Magpie M0 RV32IMC CPU 架構圖（SoC 預設組態），顯示取指、解碼、暫存器、執行單元、AXI-Lite 雙埠與寫回路徑"></a></p>
 
 Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並提供**雙核 lockstep（DCLS）**功能安全選項：
 編譯時定義 `M0_DCLS`，CPU 就換成 main + shadow 兩顆核心逐 cycle 比對，任何不一致都以 `dcls_err_o` 告警。
