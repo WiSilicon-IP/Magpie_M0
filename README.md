@@ -10,7 +10,7 @@
   <a href="LICENSE"><img alt="license: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
-<p align="center"><a href="docs/img/rv32_architecture.svg"><img src="docs/img/rv32_architecture.svg" width="820" alt="Magpie M0 RV32IMC CPU 架構圖（SoC 預設組態），顯示取指、解碼、暫存器、執行單元、AXI-Lite 雙埠與寫回路徑"></a></p>
+<p align="center"><a href="docs/img/rv32_architecture.svg"><img src="docs/img/rv32_architecture.svg" width="820" alt="Magpie M0 RV32IMC datapath and clock cycles from execution to retirement with zero wait states"></a></p>
 
 Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並提供**雙核 lockstep（DCLS）**功能安全選項：
 編譯時定義 `M0_DCLS`，CPU 就換成 main + shadow 兩顆核心逐 cycle 比對，任何不一致都以 `dcls_err_o` 告警。
@@ -181,7 +181,7 @@ make fpga-board-run BOARD_IP=<board-ip>       # 部署、執行、取回 build/f
 
 ## 架構
 
-<p align="center"><img src="docs/img/cpu_block.svg" width="820" alt="rv32i CPU 結構圖 — 控制 FSM；取指 rv32_ifu／rv32i_cdec、解碼 rv32_idu、執行 rv32_alu／rv32i_muldiv、存取 rv32_lsu；暫存器檔 rv32_rfu、CSR 與 trap（fast irq、Smrnmi）、除錯 rv32_dbg"></p>
+<p align="center"><img src="docs/img/cpu_block.svg" width="820" alt="RV32IMC CPU modules, control states, clock cycles, AXI-Lite ports, interrupts and debug"></p>
 
 ### CPU 微架構 — 多週期控制狀態機
 

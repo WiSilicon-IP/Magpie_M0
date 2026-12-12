@@ -167,43 +167,43 @@ SOC_SVG = r"""
 
 
 RV32_ARCH_SVG = r"""
-<svg viewBox="0 0 980 422" role="img" aria-label="Magpie M0 RV32IMC CPU 資料路徑，含取指、解碼、暫存器檔、執行單元、寫回及 AXI-Lite 雙埠" class="fig">
+<svg viewBox="0 0 980 528" role="img" aria-label="Magpie M0 RV32IMC datapath and clock cycles from execution to retirement with zero wait states" class="fig">
 <defs>
  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker>
  <marker id="rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z" class="ah"/></marker>
  <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahi"/></marker>
 </defs>
 <g text-anchor="middle">
-<text x="490" y="22" class="ttl">Magpie M0 — RV32IMC CPU 資料路徑（SoC 預設組態 · 多週期 · 無管線）</text>
+<text x="490" y="22" class="ttl">Magpie M0 — RV32IMC CPU Datapath · Multi-cycle, non-pipelined · Default SoC configuration</text>
 <path d="M732 70V51H231V114" class="ln dash" marker-end="url(#ar)"/>
-<text x="485" y="45" class="lbl">分支判斷與跳躍目標</text>
+<text x="485" y="45" class="lbl">Branch decision and jump target</text>
 
 <!-- Instruction fetch and operand selection -->
 <rect x="20" y="152" width="102" height="64" rx="6" class="blk"/>
-<text x="71" y="179" class="bt3">I 埠</text>
-<text x="71" y="198" class="bs">AXI-Lite 唯讀</text>
+<text x="71" y="179" class="bt3">Instruction port</text>
+<text x="71" y="198" class="bs">AXI-Lite read</text>
 <path d="M124 184H148" class="ln" marker-start="url(#rev)" marker-end="url(#ar)"/>
 <rect x="150" y="116" width="162" height="136" rx="8" class="blk cpu"/>
-<text x="231" y="141" class="bt">取指</text>
+<text x="231" y="141" class="bt">Fetch</text>
 <text x="231" y="162" class="bt3">rv32_ifu</text>
-<text x="231" y="180" class="bs">PC 選擇 · 提前取指</text>
-<text x="231" y="197" class="bs">8 筆 ROM 指令緩衝</text>
+<text x="231" y="180" class="bs">Next PC · Early fetch</text>
+<text x="231" y="197" class="bs">8-entry ROM buffer</text>
 <text x="231" y="219" class="bt3">rv32i_cdec</text>
-<text x="231" y="237" class="bs">RV32C 16 → 32 位元展開</text>
+<text x="231" y="237" class="bs">RV32C expansion</text>
 <path d="M312 184H338" class="ln" marker-end="url(#ar)"/>
 <rect x="340" y="116" width="122" height="136" rx="8" class="blk cpu"/>
-<text x="401" y="141" class="bt">解碼</text>
+<text x="401" y="141" class="bt">Decode</text>
 <text x="401" y="162" class="bt3">rv32_idu</text>
-<text x="401" y="186" class="bs">opcode／funct</text>
-<text x="401" y="205" class="bs">立即值產生</text>
-<text x="401" y="224" class="bs">非法指令偵測</text>
+<text x="401" y="186" class="bs">Opcode / funct</text>
+<text x="401" y="205" class="bs">Immediate values</text>
+<text x="401" y="224" class="bs">Illegal instructions</text>
 <path d="M462 184H488" class="ln" marker-end="url(#ar)"/>
 <rect x="490" y="116" width="124" height="136" rx="8" class="blk mem"/>
-<text x="552" y="141" class="bt">暫存器檔</text>
+<text x="552" y="141" class="bt">Register file</text>
 <text x="552" y="162" class="bt3">rv32_rfu</text>
-<text x="552" y="186" class="bs">x0 – x31</text>
-<text x="552" y="205" class="bs">x0 恆為 0</text>
-<text x="552" y="224" class="bs">32 位元 · 2 讀 1 寫</text>
+<text x="552" y="186" class="bs">x0–x31 · 32 bits</text>
+<text x="552" y="205" class="bs">x0 reads as zero</text>
+<text x="552" y="224" class="bs">2 reads · 1 write</text>
 <path d="M614 184H648" class="ln" marker-end="url(#ar)"/>
 <path d="M632 184V102H648" class="ln" marker-end="url(#ar)"/>
 <path d="M632 184V266H648" class="ln" marker-end="url(#ar)"/>
@@ -211,127 +211,138 @@ RV32_ARCH_SVG = r"""
 
 <!-- Execution and memory -->
 <rect x="650" y="70" width="164" height="64" rx="8" class="blk cpu"/>
-<text x="732" y="90" class="bt">算術與邏輯</text>
+<text x="732" y="90" class="bt">ALU and branch</text>
 <text x="732" y="108" class="bt3">rv32_alu</text>
-<text x="732" y="125" class="bs">加減法 · 移位 · 分支比較</text>
+<text x="732" y="125" class="bs">Add, shift, compare</text>
 <rect x="650" y="152" width="164" height="64" rx="8" class="blk cpu"/>
-<text x="732" y="172" class="bt">乘除法</text>
+<text x="732" y="172" class="bt">Multiply / divide</text>
 <text x="732" y="190" class="bt3">rv32i_muldiv</text>
-<text x="732" y="207" class="bs">MUL 2 拍 · DIV 1–34 拍</text>
+<text x="732" y="207" class="bs">Early division exit</text>
 <rect x="650" y="234" width="164" height="64" rx="8" class="blk cpu"/>
-<text x="732" y="254" class="bt">資料存取</text>
+<text x="732" y="254" class="bt">Load / store</text>
 <text x="732" y="272" class="bt3">rv32_lsu</text>
-<text x="732" y="289" class="bs">提前請求 · 跨字拆成兩筆</text>
+<text x="732" y="289" class="bs">Early issue · Split access</text>
 <rect x="850" y="234" width="110" height="64" rx="6" class="blk"/>
-<text x="905" y="261" class="bt3">D 埠</text>
-<text x="905" y="280" class="bs">AXI-Lite 讀／寫</text>
+<text x="905" y="261" class="bt3">Data port</text>
+<text x="905" y="280" class="bs">AXI-Lite R/W</text>
 <path d="M816 266H848" class="ln" marker-start="url(#rev)" marker-end="url(#ar)"/>
 
 <!-- Writeback -->
 <rect x="850" y="70" width="110" height="146" rx="8" class="blk cpu"/>
-<text x="905" y="107" class="bt">寫回</text>
+<text x="905" y="107" class="bt">Writeback</text>
 <text x="905" y="130" class="bt3">ret_wdata</text>
-<text x="905" y="155" class="bs">執行結果</text>
-<text x="905" y="174" class="bs">或載入資料</text>
+<text x="905" y="155" class="bs">Execute result</text>
+<text x="905" y="174" class="bs">or load data</text>
 <path d="M814 102H848" class="ln" marker-end="url(#ar)"/>
 <path d="M814 184H848" class="ln" marker-end="url(#ar)"/>
 <path d="M814 246H832V203H848" class="ln" marker-end="url(#ar)"/>
 <path d="M960 143H972V321H552V254" class="ln" marker-end="url(#ar)"/>
-<text x="759" y="315" class="lbl">寫回目的暫存器 rd</text>
+<text x="759" y="315" class="lbl">Write result to rd</text>
 
 <!-- Control, interrupts and debug -->
 <rect x="20" y="342" width="402" height="64" rx="8" class="st"/>
-<text x="221" y="367" class="bt">控制 FSM</text>
-<text x="221" y="388" class="bs">一次執行一條指令 · 指令退休時可同拍送出下一筆取指</text>
+<text x="221" y="367" class="bt">Control FSM</text>
+<text x="221" y="388" class="bs">The next fetch can start as the current instruction retires.</text>
 <rect x="444" y="342" width="270" height="64" rx="8" class="blk sys"/>
-<text x="579" y="367" class="bt">CSR 與 trap</text>
+<text x="579" y="367" class="bt">CSRs and traps</text>
 <text x="579" y="388" class="bs">rv32i_csr · rv32_trap · M-mode</text>
 <path d="M481 297V340" class="irq" marker-end="url(#ai)"/>
 <text x="481" y="288" class="irqt">Fast IRQ · Smrnmi</text>
 <rect x="736" y="342" width="224" height="64" rx="8" class="blk sys"/>
-<text x="848" y="367" class="bt">除錯</text>
+<text x="848" y="367" class="bt">Debug</text>
 <text x="848" y="388" class="bs">rv32_dbg · Debug 0.13.2</text>
+<!-- Zero-wait timing for the default SoC, excluding instruction fetch -->
+<rect x="20" y="422" width="940" height="88" rx="8" class="st"/>
+<text x="490" y="443" class="bt2">Clock cycles from EXEC to retirement · Zero wait states</text>
+<path d="M208 451V478M396 451V478M584 451V478M772 451V478" class="ln" opacity=".22"/>
+<text x="114" y="469" class="bt2">ALU / branch · 1</text>
+<text x="302" y="469" class="bt2">MUL · 2</text>
+<text x="490" y="469" class="bt2">DIV / REM · 1–34</text>
+<text x="678" y="469" class="bt2">Load / store · 2</text>
+<text x="866" y="469" class="bt2">Split load / store · 4</text>
+<text x="490" y="497" class="bs">Fetch adds 0 cycles on an early buffer hit, 1 for an early single-word read or 2 for a normal single-word read. Bus stalls add cycles.</text>
 </g>
 </svg>
 """
 
 CPU_SVG = r"""
-<svg viewBox="0 0 980 500" role="img" aria-label="rv32i CPU 架構圖：控制 FSM 依序驅動取指（rv32_ifu、rv32i_cdec）、解碼（rv32_idu）、執行（rv32_alu、rv32i_muldiv）、存取（rv32_lsu）；暫存器檔、CSR 與 trap（fast irq、Smrnmi）、除錯（rv32_dbg）" class="fig">
+<svg viewBox="0 0 980 500" role="img" aria-label="RV32IMC CPU modules, control states, clock cycles, AXI-Lite ports, interrupts and debug" class="fig">
 <defs>
- <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ah"/></marker>
- <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ahi"/></marker>
+ <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker>
+ <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahi"/></marker>
+ <marker id="rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z" class="ah"/></marker>
 </defs>
-<text x="490" y="22" class="ttl" text-anchor="middle">rv32i — RV32IMC_S 多週期 CPU（無管線，一次執行一條指令）</text>
+<text x="490" y="22" class="ttl" text-anchor="middle">rv32i — RV32IMC CPU · Default SoC configuration · One instruction at a time</text>
 <!-- FSM -->
 <rect x="20" y="36" width="940" height="50" rx="8" class="st"/>
-<text x="490" y="57" class="bt2" text-anchor="middle">控制 FSM：BOOT → FETCH_AR → FETCH_R → EXEC → [ MEM_RD ｜ MEM_WR ] → FETCH_AR　＋ DEBUG（debug mode）· HALT</text>
-<text x="490" y="76" class="bs" text-anchor="middle">SoC 預設啟用提前取指、提前資料存取與 ROM 指令緩衝；退休在指令最後一個 cycle</text>
+<text x="490" y="57" class="bt2" text-anchor="middle">Control FSM · BOOT → FETCH_AR → FETCH_R → EXEC → [MEM_RD or MEM_WR] → Next fetch · DEBUG / HALT</text>
+<text x="490" y="76" class="bs" text-anchor="middle">Clock cycles from EXEC to retirement assume zero wait states. Fetch can overlap retirement. A buffer hit can bypass both fetch states.</text>
 <!-- ports -->
 <rect x="20" y="118" width="112" height="56" rx="6" class="blk"/>
-<text x="76" y="141" class="bt3" text-anchor="middle">I 埠</text><text x="76" y="158" class="bs" text-anchor="middle">AXI-Lite 唯讀</text>
+<text x="76" y="141" class="bt3" text-anchor="middle">Instruction port</text><text x="76" y="158" class="bs" text-anchor="middle">AXI-Lite read</text>
 <rect x="20" y="190" width="112" height="56" rx="6" class="blk"/>
-<text x="76" y="213" class="bt3" text-anchor="middle">D 埠</text><text x="76" y="230" class="bs" text-anchor="middle">AXI-Lite 讀/寫</text>
+<text x="76" y="213" class="bt3" text-anchor="middle">Data port</text><text x="76" y="230" class="bs" text-anchor="middle">AXI-Lite read / write</text>
 <!-- stages -->
 <rect x="160" y="104" width="180" height="146" rx="8" class="blk cpu"/>
-<text x="250" y="128" class="bt" text-anchor="middle">取指</text>
+<text x="250" y="128" class="bt" text-anchor="middle">Fetch</text>
 <text x="250" y="148" class="bt3" text-anchor="middle">rv32_ifu</text>
-<text x="250" y="165" class="bs" text-anchor="middle">pc · 取指請求 · IR</text>
+<text x="250" y="165" class="bs" text-anchor="middle">PC selection · Early fetch</text>
 <text x="250" y="190" class="bt3" text-anchor="middle">rv32i_cdec</text>
-<text x="250" y="207" class="bs" text-anchor="middle">RV32C 16 → 32 位元展開</text>
-<text x="250" y="224" class="bs" text-anchor="middle">跨字指令兩次取指組合</text>
+<text x="250" y="207" class="bs" text-anchor="middle">16-bit to 32-bit expansion</text>
+<text x="250" y="224" class="bs" text-anchor="middle">Cross-word assembly</text>
 <rect x="366" y="104" width="160" height="146" rx="8" class="blk cpu"/>
-<text x="446" y="128" class="bt" text-anchor="middle">解碼</text>
+<text x="446" y="128" class="bt" text-anchor="middle">Decode</text>
 <text x="446" y="148" class="bt3" text-anchor="middle">rv32_idu</text>
-<text x="446" y="165" class="bs" text-anchor="middle">opcode／funct</text>
-<text x="446" y="182" class="bs" text-anchor="middle">立即值產生</text>
-<text x="446" y="199" class="bs" text-anchor="middle">非法指令偵測</text>
+<text x="446" y="165" class="bs" text-anchor="middle">Opcode / funct</text>
+<text x="446" y="182" class="bs" text-anchor="middle">Immediate generation</text>
+<text x="446" y="199" class="bs" text-anchor="middle">Illegal instruction check</text>
 <rect x="552" y="104" width="200" height="146" rx="8" class="blk cpu"/>
-<text x="652" y="128" class="bt" text-anchor="middle">執行</text>
+<text x="652" y="128" class="bt" text-anchor="middle">Execute</text>
 <text x="652" y="148" class="bt3" text-anchor="middle">rv32_alu</text>
-<text x="652" y="165" class="bs" text-anchor="middle">共用加減法器與移位器</text>
-<text x="652" y="182" class="bs" text-anchor="middle">分支比較 · 下一個 PC</text>
+<text x="652" y="165" class="bs" text-anchor="middle">ALU / branch · 1 cycle</text>
+<text x="652" y="182" class="bs" text-anchor="middle">Shared adder and shifter</text>
 <text x="652" y="207" class="bt3" text-anchor="middle">rv32i_muldiv</text>
-<text x="652" y="224" class="bs" text-anchor="middle">MUL 2 拍 · DIV 1–34 拍</text>
+<text x="652" y="224" class="bs" text-anchor="middle">MUL 2 · DIV / REM 1–34 cycles</text>
 <rect x="778" y="104" width="182" height="146" rx="8" class="blk cpu"/>
-<text x="869" y="128" class="bt" text-anchor="middle">存取</text>
+<text x="869" y="128" class="bt" text-anchor="middle">Load / store</text>
 <text x="869" y="148" class="bt3" text-anchor="middle">rv32_lsu</text>
-<text x="869" y="165" class="bs" text-anchor="middle">byte lane · 符號延伸</text>
-<text x="869" y="182" class="bs" text-anchor="middle">非對齊：跨字拆兩筆</text>
-<text x="869" y="199" class="bs" text-anchor="middle">mtval = 原始位址</text>
+<text x="869" y="165" class="bs" text-anchor="middle">Byte lanes · Sign extension</text>
+<text x="869" y="182" class="bs" text-anchor="middle">Single access · 2 cycles</text>
+<text x="869" y="199" class="bs" text-anchor="middle">Split access · 4 cycles</text>
 <line x1="132" y1="146" x2="158" y2="146" class="ln" marker-end="url(#ar)"/>
 <line x1="340" y1="177" x2="364" y2="177" class="ln" marker-end="url(#ar)"/>
 <line x1="526" y1="177" x2="550" y2="177" class="ln" marker-end="url(#ar)"/>
 <line x1="752" y1="177" x2="776" y2="177" class="ln" marker-end="url(#ar)"/>
 <path d="M869,250 L869,268 L146,268 L146,218 L134,218" class="ln" marker-end="url(#ar)"/>
-<text x="500" y="262" class="lbl" text-anchor="middle">load／store 交易</text>
+<text x="500" y="262" class="lbl" text-anchor="middle">Load / store transactions</text>
 <!-- second row -->
 <rect x="160" y="290" width="180" height="100" rx="8" class="blk mem"/>
-<text x="250" y="316" class="bt" text-anchor="middle">暫存器檔</text>
+<text x="250" y="316" class="bt" text-anchor="middle">Register file</text>
 <text x="250" y="336" class="bt3" text-anchor="middle">rv32_rfu</text>
-<text x="250" y="353" class="bs" text-anchor="middle">31 × 32 位元 · x0 恆 0</text>
-<text x="250" y="370" class="bs" text-anchor="middle">2 讀 1 寫 · 除錯讀寫埠</text>
+<text x="250" y="353" class="bs" text-anchor="middle">31 × 32 bits · x0 reads zero</text>
+<text x="250" y="370" class="bs" text-anchor="middle">2 reads · 1 write · Debug port</text>
 <rect x="366" y="290" width="300" height="100" rx="8" class="blk sys"/>
-<text x="516" y="316" class="bt" text-anchor="middle">CSR 與 trap</text>
+<text x="516" y="316" class="bt" text-anchor="middle">CSRs and traps</text>
 <text x="516" y="336" class="bt3" text-anchor="middle">rv32i_csr · rv32_trap</text>
-<text x="516" y="353" class="bs" text-anchor="middle">mstatus · mtvec · mie／mip（fast irq 16–30）· 計數器</text>
-<text x="516" y="370" class="bs" text-anchor="middle">Smrnmi：mnscratch · mnepc · mncause · mnstatus · mnret</text>
+<text x="516" y="353" class="bs" text-anchor="middle">mstatus · mtvec · mie / mip · counters</text>
+<text x="516" y="370" class="bs" text-anchor="middle">Smrnmi · mnepc · mncause · mnstatus · mnret</text>
 <rect x="692" y="290" width="268" height="100" rx="8" class="blk sys"/>
-<text x="826" y="316" class="bt" text-anchor="middle">除錯</text>
+<text x="826" y="316" class="bt" text-anchor="middle">Debug</text>
 <text x="826" y="336" class="bt3" text-anchor="middle">rv32_dbg</text>
-<text x="826" y="353" class="bs" text-anchor="middle">dcsr（Debug 0.13.2）· dpc · halt／resume／step</text>
-<text x="826" y="370" class="bs" text-anchor="middle">abstract 暫存器存取（GPR、CSR）</text>
-<line x1="250" y1="288" x2="250" y2="252" class="ln dash" marker-end="url(#ar)" marker-start="url(#ar)"/>
+<text x="826" y="353" class="bs" text-anchor="middle">Debug 0.13.2 · dcsr · dpc · halt / resume / step</text>
+<text x="826" y="370" class="bs" text-anchor="middle">Abstract GPR and CSR access</text>
+<line x1="250" y1="288" x2="250" y2="252" class="ln dash" marker-end="url(#ar)" marker-start="url(#rev)"/>
 <!-- inputs -->
 <line x1="440" y1="428" x2="440" y2="392" class="irq" marker-end="url(#ai)"/>
-<text x="440" y="444" class="irqt" text-anchor="middle">irq_m_soft／timer／ext_i</text>
+<text x="440" y="444" class="irqt" text-anchor="middle">irq_m_soft / timer / ext_i</text>
 <text x="440" y="460" class="irqt" text-anchor="middle">irq_fast_i[14:0]</text>
 <line x1="600" y1="428" x2="600" y2="392" class="irq" marker-end="url(#ai)"/>
 <text x="600" y="444" class="irqt" text-anchor="middle">irq_nm_i</text>
-<text x="600" y="460" class="irqt" text-anchor="middle">（RNMI）</text>
+<text x="600" y="460" class="irqt" text-anchor="middle">RNMI</text>
 <line x1="826" y1="428" x2="826" y2="392" class="ln" marker-end="url(#ar)"/>
 <text x="826" y="444" class="bm" text-anchor="middle">Debug Module</text>
 <text x="826" y="460" class="bs" text-anchor="middle">halt_req · resume_req · dm_acc_*</text>
-<text x="490" y="490" class="bs" text-anchor="middle">M0_DCLS：rv32i_dcls 例化兩顆 rv32i，shadow 晚 2 cycle 執行同一程式，逐位元比對 187 個輸出 → dcls_err_o（見下方 DCLS 微架構）</text>
+<text x="490" y="490" class="bs" text-anchor="middle">Optional dual-core lockstep (M0_DCLS) · The shadow core runs 2 clock cycles behind the main core. The comparator checks 187 output bits each cycle.</text>
 </svg>"""
 DCLS_SVG = r"""
 <svg viewBox="0 0 980 340" role="img" aria-label="rv32i_dcls 雙核 lockstep：u_main 驅動 SoC 輸出；SoC 輸入延遲 2 cycle 送 u_shadow；main 的 187 個輸出延遲 2 cycle 後與 shadow 輸出在 dcls_cmp 逐位元比對，產生 dcls_err_o" class="fig">
@@ -1172,7 +1183,7 @@ def write_readme(soc, fpga, ref, wave, links, t_main, mul_c, div_c, board_log):
 {badges}
 </p>
 
-<p align="center"><a href="docs/img/rv32_architecture.svg"><img src="docs/img/rv32_architecture.svg" width="820" alt="Magpie M0 RV32IMC CPU 架構圖（SoC 預設組態），顯示取指、解碼、暫存器、執行單元、AXI-Lite 雙埠與寫回路徑"></a></p>
+<p align="center"><a href="docs/img/rv32_architecture.svg"><img src="docs/img/rv32_architecture.svg" width="820" alt="Magpie M0 RV32IMC datapath and clock cycles from execution to retirement with zero wait states"></a></p>
 
 Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並提供**雙核 lockstep（DCLS）**功能安全選項：
 編譯時定義 `M0_DCLS`，CPU 就換成 main + shadow 兩顆核心逐 cycle 比對，任何不一致都以 `dcls_err_o` 告警。
@@ -1340,7 +1351,7 @@ make fpga-board-run BOARD_IP=<board-ip>       # 部署、執行、取回 build/f
 
 ## 架構
 
-<p align="center"><img src="docs/img/cpu_block.svg" width="820" alt="rv32i CPU 結構圖 — 控制 FSM；取指 rv32_ifu／rv32i_cdec、解碼 rv32_idu、執行 rv32_alu／rv32i_muldiv、存取 rv32_lsu；暫存器檔 rv32_rfu、CSR 與 trap（fast irq、Smrnmi）、除錯 rv32_dbg"></p>
+<p align="center"><img src="docs/img/cpu_block.svg" width="820" alt="RV32IMC CPU modules, control states, clock cycles, AXI-Lite ports, interrupts and debug"></p>
 
 ### CPU 微架構 — 多週期控制狀態機
 
