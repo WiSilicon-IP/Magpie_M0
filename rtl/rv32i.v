@@ -109,7 +109,8 @@ module rv32i #(
   parameter integer MUL_CYCLES = 4,
   parameter integer DIV_EARLY = 0,
   parameter integer ROM_FAST = 0,
-  parameter integer IBUF = 0
+  parameter integer IBUF = 0,
+  parameter integer IBUF_ENTRIES = 8
 ) (
   input  wire        clk,
   input  wire        rst_n,
@@ -515,7 +516,8 @@ module rv32i #(
                  (is_jal || (early_br && is_branch && br_take));
   wire ibuf_hit;
   wire [31:0] ibuf_ir;
-  rv32_ifu #(.C_EXT(C_EXT), .FETCH_EARLY(FETCH_EARLY), .ROM_FAST(ROM_FAST), .IBUF(IBUF))
+  rv32_ifu #(.C_EXT(C_EXT), .FETCH_EARLY(FETCH_EARLY), .ROM_FAST(ROM_FAST), .IBUF(IBUF),
+            .IBUF_ENTRIES(IBUF_ENTRIES))
     u_ifu (.ibuf_hit(ibuf_hit), .ibuf_ir(ibuf_ir), .early_ar(early_ar), .early_cexec(early_cexec), .early_seq(early_seq), .early_tgt(early_tgt), .tgt_sel(tgt_sel), .pc_imm(pc_imm), .clk(clk), .rst_n(rst_n), .state_q(state_q), .pc_q(pc_q), .ir_q(ir_q), .i_rdata(i_rdata), .i_rresp(i_rresp), .i_rvalid(i_rvalid), .i_arready(i_arready), .is_store(is_store), .zc_flush(zc_flush), .bnd_ev(bnd_ev), .halt_now(halt_now), .dcsr_step_q(dcsr_step_q), .is_jal(is_jal), .is_jalr(is_jalr), .is_branch(is_branch), .br_take(br_take), .in_debug(in_debug), .resume_go(resume_go), .ebreak_dbg(ebreak_dbg), .ex_trap(ex_trap), .bnd_pc(bnd_pc), .pc_plus4(pc_plus4), .ir_c_q(ir_c_q), .fetch_hi_q(fetch_hi_q), .cbuf_hit(cbuf_hit), .ir_raw16_q(ir_raw16_q), .fetch_low(fetch_low), .c_parcel(c_parcel), .c_expanded(c_expanded), .i_araddr(i_araddr), .i_arprot(i_arprot), .i_arvalid(i_arvalid), .i_rready(i_rready));
 
   // ---------------------------------------------------------------- register file write

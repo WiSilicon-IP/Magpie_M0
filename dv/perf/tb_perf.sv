@@ -16,6 +16,12 @@ module tb_perf;
 `ifdef PERF_BASELINE
     #(.FETCH_EARLY(1), .LSU_EARLY(0), .MUL_CYCLES(4), .DIV_EARLY(0),
       .ROM_FAST(0), .IBUF(0))
+`elsif PERF_SMALL
+    #(.M0_CONFIG(1))
+`elsif PERF_BALANCED
+    #(.M0_CONFIG(2))
+`elsif PERF_PERFORMANCE
+    #(.M0_CONFIG(3))
 `elsif PERF_BOARD
     #(.FPGA_TIMING(1))
 `elsif PERF_NO_IBUF
@@ -64,4 +70,52 @@ module tb_perf;
       end
     end
   end
+`ifdef PERF_TRACE
+  bit tracing;
+  int elapsed;
+  always @(posedge clk) begin
+    if (dut.cpu.retire_ev && (dut.cpu.ir_q & 32'hfffff07f) == 32'hb0002073) begin
+      if (tracing) begin
+        $display("SAMPLES %0d", elapsed);
+        $finish;
+      end else begin
+        $dumpfile("core.saif");
+        $dumpvars(0, dut.cpu);
+        tracing = 1;
+      end
+    end
+    if (tracing) elapsed++;
+  end
+`endif
+`ifdef PERF_ACTIVITY
+  // Sample primary inputs between the two retired CSR reads in CoreMark.
+  wire [148:0] pins = {dut.cpu.rst_n, dut.cpu.i_arready, dut.cpu.i_rdata,
+    dut.cpu.i_rresp, dut.cpu.i_rvalid, dut.cpu.d_arready, dut.cpu.d_rdata,
+    dut.cpu.d_rresp, dut.cpu.d_rvalid, dut.cpu.d_awready, dut.cpu.d_wready,
+    dut.cpu.d_bresp, dut.cpu.d_bvalid, dut.cpu.dm_halt_req_i, dut.cpu.dm_resume_req_i,
+    dut.cpu.dm_acc_en_i, dut.cpu.dm_acc_write_i, dut.cpu.dm_acc_regno_i,
+    dut.cpu.dm_acc_wdata_i, dut.cpu.irq_m_soft_i, dut.cpu.irq_m_timer_i,
+    dut.cpu.irq_m_ext_i, dut.cpu.irq_fast_i, dut.cpu.irq_nm_i};
+  bit [$bits(pins)-1:0] prev;
+  int unsigned ones[$bits(pins)], flips[$bits(pins)], samples;
+  bit measuring;
+  always @(posedge clk) begin
+    if (dut.cpu.retire_ev && (dut.cpu.ir_q & 32'hfffff07f) == 32'hb0002073) begin
+      if (measuring) begin
+        $display("SAMPLES %0d", samples);
+        for (int i = $bits(pins)-1; i >= 0; i--)
+          $display("ACT %0d %0d", ones[i], flips[i]);
+      end
+      measuring = !measuring;
+    end
+    if (measuring) begin
+      for (int i = 0; i < $bits(pins); i++) begin
+        ones[i] += pins[i];
+        flips[i] += pins[i] ^ prev[i];
+      end
+      samples++;
+    end
+    prev = pins;
+  end
+`endif
 endmodule

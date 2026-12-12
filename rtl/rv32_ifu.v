@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 WiSilicon. All rights reserved.
 module rv32_ifu #(parameter integer C_EXT = 0, parameter integer FETCH_EARLY = 0,
-                  parameter integer ROM_FAST = 0, parameter integer IBUF = 0) (
+                  parameter integer ROM_FAST = 0, parameter integer IBUF = 0,
+                  parameter integer IBUF_ENTRIES = 8) (
   input wire clk,
   input wire rst_n,
   input wire [2:0] state_q,
@@ -56,28 +57,39 @@ module rv32_ifu #(parameter integer C_EXT = 0, parameter integer FETCH_EARLY = 0
   wire [15:0] ibuf_raw;
   generate
     if ((IBUF != 0) && (ROM_FAST != 0) && (C_EXT != 0)) begin : g_ibuf
-      reg [7:0] valid;
-      reg [11:0] tag [0:7];
-      reg [48:0] data [0:7];
+      localparam integer IW = $clog2(IBUF_ENTRIES);
+      if ((IBUF_ENTRIES < 2) || (IBUF_ENTRIES > 16384) ||
+          ((IBUF_ENTRIES & (IBUF_ENTRIES-1)) != 0)) begin : g_invalid
+        rv32i_unsupported_config bad_depth ();
+      end
+      reg [IBUF_ENTRIES-1:0] valid;
+      reg [14-IW:0] tag [0:IBUF_ENTRIES-1];
+      reg [48:0] data [0:IBUF_ENTRIES-1];
       // Select the address independently of retire (including DIV early-out).
       // Only the hit enable below needs the completed instruction.
       wire [31:0] lookup = tgt_sel ? pc_imm : pc_plus4;
-      wire [2:0] idx = lookup[3:1];
+      wire [IW-1:0] idx = lookup[IW:1];
       wire fence = (ir_q[6:0] == 7'b0001111);
       assign ibuf_hit = (early_seq || early_tgt) && !fence &&
                         (lookup[31:16] == 0) && !lookup[0] && valid[idx] &&
-                        (tag[idx] == lookup[15:4]);
+                        (tag[idx] == lookup[15:IW+1]);
       assign {ibuf_c, ibuf_raw, ibuf_ir} = data[idx];
+      wire flush = zc_flush || in_debug || ((state_q == S_EXEC) && fence);
+      wire fill = !flush && (state_q == S_EXEC) && rom_pc && !ex_trap &&
+                  !pc_q[0] && (pc_q[15:1] != 15'h7fff);
       always @(posedge clk or negedge rst_n) begin
         if (!rst_n)
-          valid <= 8'd0;
-        else if (zc_flush || in_debug || ((state_q == S_EXEC) && fence))
-          valid <= 8'd0;
-        else if ((state_q == S_EXEC) && rom_pc && !ex_trap && !pc_q[0] &&
-                 (pc_q[15:1] != 15'h7fff)) begin
-          valid[pc_q[3:1]] <= 1'b1;
-          tag[pc_q[3:1]] <= pc_q[15:4];
-          data[pc_q[3:1]] <= {ir_c_q, ir_raw16_q, ir_q};
+          valid <= 0;
+        else if (flush)
+          valid <= 0;
+        else if (fill)
+          valid[pc_q[IW:1]] <= 1'b1;
+      end
+      // Unreset storage permits distributed RAM inference. Only valid lines hit.
+      always @(posedge clk) begin
+        if (fill) begin
+          tag[pc_q[IW:1]] <= pc_q[15:IW+1];
+          data[pc_q[IW:1]] <= {ir_c_q, ir_raw16_q, ir_q};
         end
       end
     end else begin : g_no_ibuf

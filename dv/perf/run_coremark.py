@@ -10,10 +10,10 @@
 - The program runs from the Boot ROM (zero wait states, same as SRAM). The timed region uses mcycle and minstret.
   CoreMark/MHz = iterations / (cycles / 1e6).
 - CoreMark's 10-second rule cannot be met in simulation (ibex has the same limit). This is a fixed iteration count; the result is
-  cycle-exact, so it equals what the board would measure at any frequency.
+  cycle-exact for the selected RTL parameters and simulated memory latencies.
 
   dv/perf/run_coremark.py [--iterations N] [--config single|dcls|both] [--out DIR]
-                          [--profile soc|baseline|no-ibuf|mul1|board]
+                          [--profile soc|baseline|no-ibuf|mul1|board|small|balanced|performance]
 """
 import argparse
 import json
@@ -72,7 +72,7 @@ def main():
     ap.add_argument('--iterations', type=int, default=10)
     ap.add_argument('--config', choices=['single', 'dcls', 'both'], default='both')
     ap.add_argument('--out')
-    ap.add_argument('--profile', choices=['soc', 'baseline', 'no-ibuf', 'mul1', 'board'], default='soc')
+    ap.add_argument('--profile', choices=['soc', 'baseline', 'no-ibuf', 'mul1', 'board', 'small', 'balanced', 'performance'], default='soc')
     a = ap.parse_args()
     overrides = [] if a.profile == 'soc' else ['+define+PERF_' + a.profile.upper().replace('-', '_')]
     default_out = ROOT / 'build/perf'
@@ -110,6 +110,8 @@ def main():
         fl = d / 'files.f'
         fl.write_text('\n'.join(files + [str(gen / 'm0_boot_image.v')]) + '\n')
         defs = ['+define+M0_DCLS'] if cfg == 'dcls' else []
+        if cfg == 'single' and a.profile in ('small', 'balanced', 'performance'):
+            defs.append('+define+PERF_ACTIVITY')
         sh(['verilator', '--binary', '--timing', '-O3', '-Wno-fatal', '-Wno-lint', '-Wno-style',
             '--top-module', 'tb_perf', '--Mdir', d / 'obj', '-j', '4', '-Idv/soc', '-Irtl', *defs, *overrides,
             '-f', fl, ROOT / 'dv/perf' / 'tb_perf.sv'], log, cwd=ROOT)

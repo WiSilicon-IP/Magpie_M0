@@ -24,7 +24,31 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 
 `rv32i` 是多週期 CPU，一次執行一條指令：控制 FSM 依序驅動**取指**（`rv32_ifu`，RV32C 由 `rv32i_cdec` 展開）、**解碼**（`rv32_idu`）、**執行**（`rv32_alu` 共用加減法器與移位器、`rv32i_muldiv`）與**存取**（`rv32_lsu`，跨字非對齊拆成兩筆）。`rv32i_csr`／`rv32_trap` 處理 M-mode trap、15 條 fast interrupt 與 Smrnmi，`rv32_dbg` 提供 Debug 0.13.2 的 dcsr 與 abstract 暫存器存取。
 
-> 本次更新的單核與 DCLS 模擬均為 1.747 CoreMark/MHz。PYNQ-Z2 板級組態為 1.381 CoreMark/MHz，單核與 DCLS 均通過 50 MHz 繞線後時序檢查。DC 面積、互通與 overlay 的實作報告、波形及正式 FuSa 證據沿用先前版本。本次工作區的 FuSa 驗證通過 13 個案例與 2 個對照組，未發佈新證據。
+### Small、Balanced、Performance 效能總覽
+
+| 指標 | Small | Balanced | Performance |
+|---|---:|---:|---:|
+| M0_CONFIG | 1 | 2 | 3 |
+| ROM 指令緩衝 | 關閉 | 64 筆 | 128 筆 |
+| CoreMark 10 次迭代週期數 | 7,241,765 | 4,779,745 | 4,282,043 |
+| CPI | 2.660 | 1.756 | 1.573 |
+| **CoreMark/MHz** | **1.381** | **2.092** | **2.335** |
+| LVT 慢角最高頻率（MHz） | 1,000.0 | 885.0 | 847.5 |
+| LVT 慢角元件面積（µm²） | 14,616 | 28,877 | 42,116 |
+| LVT 快角最高頻率（MHz） | 1,754.4 | 1,369.9 | 1,369.9 |
+| LVT 快角元件面積（µm²） | 17,019 | 28,560 | 41,002 |
+| SVT 典型角功耗（µW） | 74.66 | 158.06 | 242.18 |
+| SVT 低電壓角功耗（µW） | 51.37 | 108.58 | 161.85 |
+| SVT 低電壓角每次迭代能量（nJ） | 744 | 1,038 | 1,386 |
+| SVT 低電壓角元件面積（µm²） | 9,936 | 19,077 | 27,797 |
+
+單核與 DCLS 使用相同的零等待 Boot ROM 韌體，各組週期數和 CRC 一致。模擬未滿 CoreMark 官方 10 秒規則。
+
+TSMC 28 nm 僅合成單核 CPU，使用 Design Compiler，未做 APR。LVT 慢角為 SS 0.81 V 125 °C，快角為 FF 0.99 V 0 °C。SVT 固定 50 MHz，典型角為 TT 0.90 V 25 °C，低電壓角為 SS 0.81 V −40 °C。頻率與功耗來自不同網表。
+
+[完整量測條件與重現方法](docs/m0_performance.md) · [15 組 DC 結果 CSV](docs/ppa_summary.csv)
+
+> 原 SoC 相容設定維持 1.747 CoreMark/MHz。PYNQ-Z2 採 Small，先前單核與 DCLS 均通過 50 MHz 繞線後時序檢查。下方 ibex 比較、FPGA 報告、波形與正式 FuSa 證據沿用先前版本。本次 ASIC 評估只到 DC。
 
 ## 特色
 
@@ -63,6 +87,8 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 - 驗證狀態：🟢 主要驗證完成；🟡 部分完成，仍有規劃中項目；🔴 驗證很少。實際投產前請自行評估驗證完整度。
 
 ## 效能與面積
+
+以下為原 SoC 相容設定及歷史面積比較。三種新組態的 DC 結果見[效能總覽](docs/m0_performance.md)。
 
 量測方法比照 [lowRISC ibex](https://github.com/lowrisc/ibex) README 的組態表：效能為 CoreMark/MHz，面積只算 CPU 核心
 （含暫存器檔，不含匯流排、記憶體、週邊），以 NAND2 等效閘數（kGE）表示。

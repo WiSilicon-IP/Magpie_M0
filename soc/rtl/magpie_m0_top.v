@@ -6,12 +6,15 @@ module magpie_m0_top #(
   // Shorten paths into the crossbar and register file on PYNQ-Z2.
   // Individual overrides still take precedence over the preset.
   parameter integer FPGA_TIMING = 0,
-  parameter integer LSU_EARLY = (FPGA_TIMING != 0) ? 0 : 1,
+  // 0 preserves the original SoC defaults. 1 Small, 2 Balanced, 3 Performance.
+  parameter integer M0_CONFIG = (FPGA_TIMING != 0) ? 1 : 0,
+  parameter integer LSU_EARLY = (M0_CONFIG == 1) ? 0 : 1,
   parameter integer MUL_CYCLES = 2,
-  parameter integer DIV_EARLY = (FPGA_TIMING != 0) ? 0 : 1,
+  parameter integer DIV_EARLY = (M0_CONFIG == 0) ? 1 : 0,
   parameter integer ROM_FAST = 1,
-  parameter integer IBUF = (FPGA_TIMING != 0) ? 0 : 1,
-  parameter integer FETCH_EARLY = (FPGA_TIMING != 0) ? 1 : 2
+  parameter integer IBUF = (M0_CONFIG == 1) ? 0 : 1,
+  parameter integer FETCH_EARLY = (M0_CONFIG == 1) ? 1 : 2,
+  parameter integer IBUF_ENTRIES = (M0_CONFIG == 3) ? 128 : (M0_CONFIG == 2) ? 64 : 8
 ) (
   input  wire        clk, reset_n,
   input  wire        uart_rx_i,
@@ -34,6 +37,11 @@ module magpie_m0_top #(
   // 外部 NMI（level，非同步輸入，內部 2-FF 同步）→ 核心 irq_nm_i（Smrnmi RNMI；使用者 2026-12-05 確認：SoC 無 WDT 預警訊號，採外部腳）
   input  wire        nmi_i
 );
+  generate
+    if ((M0_CONFIG < 0) || (M0_CONFIG > 3)) begin : g_invalid_config
+      rv32i_unsupported_config bad_profile ();
+    end
+  endgenerate
   // Boot ROM 0x0000_0000–0x0000_FFFF 的最後 256 B 保留給 RNMI 向量（dv/soc/fw/link.ld 的 .rnmi／.rnmi_exc）
   localparam [31:0] RNMI_VEC     = 32'h0000_FF00;  // RNMI 中斷進入點
   localparam [31:0] RNMI_EXC_VEC = 32'h0000_FF80;  // mnstatus.NMIE=0 期間發生的例外
@@ -180,7 +188,8 @@ wire [31:0] dm_acc_wdata, dm_acc_rdata;
 rv32i_dcls #(.RESET_PC(32'h0), .ZICSR(1), .M_EXT(1), .C_EXT(1), .DELAY(2),
              .MISALIGN(1), .FAST_IRQ(1), .RNMI(1), .RNMI_VEC(RNMI_VEC), .RNMI_EXC_VEC(RNMI_EXC_VEC),
              .DEBUG_STD(1), .FETCH_EARLY(FETCH_EARLY),
-        .LSU_EARLY(LSU_EARLY), .MUL_CYCLES(MUL_CYCLES), .DIV_EARLY(DIV_EARLY), .ROM_FAST(ROM_FAST), .IBUF(IBUF)) cpu (
+        .LSU_EARLY(LSU_EARLY), .MUL_CYCLES(MUL_CYCLES), .DIV_EARLY(DIV_EARLY), .ROM_FAST(ROM_FAST), .IBUF(IBUF),
+            .IBUF_ENTRIES(IBUF_ENTRIES)) cpu (
 .dcls_err_o(dcls_err_o),
 .dcls_st_ok_o(dcls_st_ok_o),
 .dcls_selftest_i(dcls_selftest_i),
@@ -192,7 +201,8 @@ rv32i_dcls #(.RESET_PC(32'h0), .ZICSR(1), .M_EXT(1), .C_EXT(1), .DELAY(2),
 rv32i #(.RESET_PC(32'h0), .ZICSR(1), .M_EXT(1), .C_EXT(1),
         .MISALIGN(1), .FAST_IRQ(1), .RNMI(1), .RNMI_VEC(RNMI_VEC), .RNMI_EXC_VEC(RNMI_EXC_VEC),
         .DEBUG_STD(1), .FETCH_EARLY(FETCH_EARLY),
-        .LSU_EARLY(LSU_EARLY), .MUL_CYCLES(MUL_CYCLES), .DIV_EARLY(DIV_EARLY), .ROM_FAST(ROM_FAST), .IBUF(IBUF)) cpu (
+        .LSU_EARLY(LSU_EARLY), .MUL_CYCLES(MUL_CYCLES), .DIV_EARLY(DIV_EARLY), .ROM_FAST(ROM_FAST), .IBUF(IBUF),
+            .IBUF_ENTRIES(IBUF_ENTRIES)) cpu (
 `endif
 .clk(clk),
 .rst_n(rst_n),

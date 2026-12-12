@@ -23,6 +23,7 @@ filesets:
     file_type: systemVerilogSource
 
 parameters:
+  M0_CONFIG: {datatype: int, paramtype: vlogparam}
   FPGA_TIMING: {datatype: int, paramtype: vlogparam}
   FPGA_I2C: {datatype: int, paramtype: vlogparam}
   FETCH_EARLY: {datatype: int, paramtype: vlogparam}
@@ -30,6 +31,7 @@ parameters:
   MUL_CYCLES: {datatype: int, paramtype: vlogparam}
   DIV_EARLY: {datatype: int, paramtype: vlogparam}
   ROM_FAST: {datatype: int, paramtype: vlogparam}
+  IBUF_ENTRIES: {datatype: int, paramtype: vlogparam}
   IBUF: {datatype: int, paramtype: vlogparam}
   M0_DCLS: {datatype: bool, paramtype: vlogdefine}
 
@@ -37,11 +39,11 @@ targets:
   default:
     filesets: [rtl, rom]
     toplevel: magpie_m0_top
-    parameters: [FPGA_I2C, FPGA_TIMING, FETCH_EARLY, LSU_EARLY, MUL_CYCLES, DIV_EARLY, ROM_FAST, IBUF, M0_DCLS]
+    parameters: [FPGA_I2C, FPGA_TIMING, M0_CONFIG, FETCH_EARLY, LSU_EARLY, MUL_CYCLES, DIV_EARLY, ROM_FAST, IBUF_ENTRIES, IBUF, M0_DCLS]
   lint:
     filesets: [rtl, rom]
     toplevel: magpie_m0_top
-    parameters: [FPGA_I2C, FPGA_TIMING, FETCH_EARLY, LSU_EARLY, MUL_CYCLES, DIV_EARLY, ROM_FAST, IBUF, M0_DCLS]
+    parameters: [FPGA_I2C, FPGA_TIMING, M0_CONFIG, FETCH_EARLY, LSU_EARLY, MUL_CYCLES, DIV_EARLY, ROM_FAST, IBUF_ENTRIES, IBUF, M0_DCLS]
     flow: lint
     flow_options:
       tool: verilator
@@ -49,7 +51,7 @@ targets:
   lint_dcls:
     filesets: [rtl, rom]
     toplevel: magpie_m0_top
-    parameters: [FPGA_I2C, FPGA_TIMING, FETCH_EARLY, LSU_EARLY, MUL_CYCLES, DIV_EARLY, ROM_FAST, IBUF, M0_DCLS=true]
+    parameters: [FPGA_I2C, FPGA_TIMING, M0_CONFIG, FETCH_EARLY, LSU_EARLY, MUL_CYCLES, DIV_EARLY, ROM_FAST, IBUF_ENTRIES, IBUF, M0_DCLS=true]
     flow: lint
     flow_options:
       tool: verilator

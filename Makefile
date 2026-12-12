@@ -143,6 +143,21 @@ fuse-lint: rom
 	done
 	@$(FUSESOC) --cores-root=. run --target=lint_dcls wisilicon:m0:soc
 
+cpu-opt-test: private export MAKEFLAGS += PYTHON3=$(PY)
 cpu-opt-test:
 	@$(call run_dv,verilator --binary --timing -j 4 --top-module tb_muldiv --Mdir build/cpu/muldiv rtl/rv32i_muldiv.v dv/cpu/tb_muldiv.sv && build/cpu/muldiv/Vtb_muldiv)
 	@$(call run_dv,verilator --binary --assert --timing -Wno-PINMISSING -j 4 --top-module tb_early --Mdir build/cpu/early -Irtl rtl/*.v dv/cpu/tb_early.sv && build/cpu/early/Vtb_early)
+	@$(call run_dv,verilator --binary --timing -Wno-PINMISSING -j 4 --top-module tb_ibuf --Mdir build/cpu/ibuf -Irtl rtl/rv32_ifu.v rtl/rv32i_cdec.v dv/cpu/tb_ibuf.sv && build/cpu/ibuf/Vtb_ibuf)
+
+.PHONY: perf-ppa-dc
+perf-ppa-dc:
+	@set -e; for profile in small balanced performance; do \
+	  ( $(call run_dv,$(PY) dv/perf/run_coremark.py --profile $$profile --iterations $(or $(ITERATIONS),10)) ); \
+	  ( $(call run_dv,$(PY) dv/perf/trace_coremark.py $$profile) ); \
+	done
+	@set -e; for run in lvt lvt-tight lvt-ff0 svt svt-ssm40; do \
+	  $(PY) dv/perf/run_ppa.py $$run; \
+	done
+	@$(PY) dv/perf/run_ppa.py svt --saif
+	@$(PY) dv/perf/run_ppa.py svt-ssm40 --saif
+	@$(PY) dv/perf/ppa_summary.py

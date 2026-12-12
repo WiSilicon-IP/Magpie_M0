@@ -34,17 +34,18 @@ parameters:
   MUL_CYCLES: {datatype: int, paramtype: vlogparam}
   DIV_EARLY: {datatype: int, paramtype: vlogparam}
   ROM_FAST: {datatype: int, paramtype: vlogparam}
+  IBUF_ENTRIES: {datatype: int, paramtype: vlogparam}
   IBUF: {datatype: int, paramtype: vlogparam}
 
 targets:
   default:
     filesets: [rtl]
     toplevel: rv32i
-    parameters: [ZICSR, M_EXT, C_EXT, MISALIGN, FAST_IRQ, RNMI, DEBUG_STD, FETCH_EARLY, LSU_EARLY, MUL_CYCLES, DIV_EARLY, ROM_FAST, IBUF]
+    parameters: [ZICSR, M_EXT, C_EXT, MISALIGN, FAST_IRQ, RNMI, DEBUG_STD, FETCH_EARLY, LSU_EARLY, MUL_CYCLES, DIV_EARLY, ROM_FAST, IBUF_ENTRIES, IBUF]
   lint:
     filesets: [rtl]
     toplevel: rv32i
-    parameters: [ZICSR=1, M_EXT=1, C_EXT=1, MISALIGN=1, FAST_IRQ, RNMI, DEBUG_STD, FETCH_EARLY=2, LSU_EARLY=1, MUL_CYCLES=2, DIV_EARLY=1, ROM_FAST=1, IBUF=1]
+    parameters: [ZICSR=1, M_EXT=1, C_EXT=1, MISALIGN=1, FAST_IRQ, RNMI, DEBUG_STD, FETCH_EARLY=2, LSU_EARLY=1, MUL_CYCLES=2, DIV_EARLY=1, ROM_FAST=1, IBUF_ENTRIES, IBUF=1]
     flow: lint
     flow_options:
       tool: verilator
