@@ -33,7 +33,7 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 | `M0_CONFIG` | 1 | 2 | 3 |
 | `FETCH_EARLY` | 1 | 2 | 2 |
 | `LSU_EARLY` | OFF | ON | ON |
-| IBUF | OFF | 64 筆 | 128 筆 |
+| [IBUF](#ibuf-架構與分支取指) | OFF | 64 筆 | 128 筆 |
 | MUL cycles | 2 | 2 | 2 |
 | DIV cycles | 34 | 34 | 34 |
 | CoreMark 週期數（10 次迭代） | 7,241,765 | 4,779,745 | 4,282,043 |
@@ -273,6 +273,39 @@ CPU 一次執行一條指令。ALU 與分支可在退休時送出下一筆取指
 | 其他 | 未映射 → DECERR |
 
 </details>
+
+### IBUF 架構與分支取指
+
+**IBUF（Instruction Buffer）** 是以指令起始 PC 為索引的直接映射緩衝。它只保存不可改寫的 64 KiB Boot ROM 指令。CPU 在分支執行當拍算出實際的下一個 PC，再依該位址決定能否重用指令。沒有分支預測或推測執行，SRAM 程式也不使用 IBUF。
+
+| 組態 | IBUF 筆數 | Index | Tag | 條件分支提前取指 |
+|---|---:|---|---|---|
+| Small | 關閉 | — | — | 否，`FETCH_EARLY=1` |
+| Balanced | 64 | `PC[6:1]` | `PC[15:7]` | 是，`FETCH_EARLY=2` |
+| Performance | 128 | `PC[7:1]` | `PC[15:8]` | 是，`FETCH_EARLY=2` |
+| 原 SoC 相容設定 | 8 | `PC[3:1]` | `PC[15:4]` | 是，`FETCH_EARLY=2` |
+
+- **查詢**　支援 RV32C，因此以 2 bytes 為單位索引。每筆包含有效位元、Tag 與 49 位資料（32 位指令、原始低 16 位、1 位壓縮指令標記）。壓縮指令以展開後的形式保存。有效位元為 1 且 Tag 相符才命中。
+- **填入與替換**　處於 `EXEC` 且無例外或清除事件時，以目前 PC 寫入指令。同一索引只能保存一筆，例如 Balanced 的 `0x0014` 與 `0x0094` 會互相替換。排除 ROM 最後一個半字 `0xFFFE`，避免快取跨越 ROM 邊界的指令。
+- **失效**　重置、進入除錯、執行 FENCE 類指令或 `zc_flush`（例外、中斷進入或 MNRET 退休）會清除全部有效位元。一般分支回跳保留 IBUF，只清除循序取指留下的半字緩衝（CBUF）。
+
+#### 分支成立與未成立時的週期
+
+條件分支本身執行 **1 拍**。下表以該拍為 `N`，列出下一條指令何時進入 `EXEC`。假設取指位址當拍被接受、下一拍回傳資料、一次讀取即可取得完整指令，且沒有中斷、例外、除錯或 CBUF 命中。
+
+| 組態與分支結果 | 下一個 PC | IBUF 命中 | IBUF 未命中或關閉 |
+|---|---|---|---|
+| Balanced／Performance，成立（Taken） | 分支 PC + 分支位移 | N+1 執行目標指令 | N+2 執行目標指令 |
+| Balanced／Performance，未成立（Not taken） | 分支 PC + 2（壓縮）或 + 4 | N+1 執行循序指令 | N+2 執行循序指令 |
+| Small，成立或未成立 | 依比較結果選目標或循序位址 | — | N+3 執行下一條指令 |
+
+- **命中**　分支退休時直接更新指令暫存器，跳過 `FETCH_AR` 和 `FETCH_R`，不送出取指請求。
+- **未命中**　Balanced 和 Performance 在 N 拍送出取指位址，N+1 進入 `FETCH_R`。Small 在 N+1 才進入 `FETCH_AR`，N+2 進入 `FETCH_R`。
+- **其他情況**　未成立時，若 CBUF 已有完整的下一條壓縮指令，Balanced／Performance 可在 N+1 執行，Small 可在 N+2 執行。跨字指令可能需要第二次讀取，AXI 停等也會增加週期。JAL 可提前送出目標位址，JALR 則走 `FETCH_AR`。
+
+**迴圈範例**　[`tb_early.sv`](dv/cpu/tb_early.sv) 將 x4 設為 3，在 `0x0014` 執行減一，接著在 `0x0018` 執行 `bne x4, x0, -4`。前兩次分支成立，回跳命中 `0x0014`，下一拍就能再做減一。第三次 x4 為 0，改查 `0x001C`。該指令尚未執行過，因此要向 ROM 取指。
+
+RTL 參考 [取指與緩衝](rtl/rv32_ifu.v)、[分支控制與退休](rtl/rv32i.v)。[IBUF 定向測試](dv/cpu/tb_ibuf.sv) 涵蓋 8、64、128 筆的索引、衝突替換與失效行為。
 
 ### DCLS 微架構 — 雙核 lockstep（`M0_DCLS`）
 
