@@ -1083,6 +1083,8 @@ def write_readme(soc, fpga, ref, wave, links, t_main, mul_c, div_c, board_log):
 {badges}
 </p>
 
+<p align="center"><a href="docs/img/rv32_architecture.svg"><img src="docs/img/rv32_architecture.svg" width="100%" alt="Magpie M0 RV32IMC CPU 架構圖（SoC 預設組態），顯示取指、解碼、暫存器、執行單元、AXI-Lite 雙埠與寫回路徑"></a></p>
+
 Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並提供**雙核 lockstep（DCLS）**功能安全選項：
 編譯時定義 `M0_DCLS`，CPU 就換成 main + shadow 兩顆核心逐 cycle 比對，任何不一致都以 `dcls_err_o` 告警。
 [`fusa/`](fusa/) 依 ISO 26262 整理 DCLS 的工作產品，並以可重現的故障注入產生綁定 commit 的驗證證據。
@@ -1092,8 +1094,6 @@ Magpie_M0 是一顆可合成的 **RISC-V RV32IMC** 處理器與參考 SoC，並�
 > RTL-verified with Verilator and implemented on PYNQ-Z2 (xc7z020) at 50 MHz.
 
 <p align="center"><img src="docs/img/soc_toplevel.svg" width="820" alt="Magpie_M0 SoC 頂層架構圖 — rv32i／rv32i_dcls → axil2axi4 ×2 → axi_xbar 2×5 → Boot ROM / SRAM / axi2apb（UART·TIMER·GPIO）/ CLINT / PLIC"></p>
-
-<p align="center"><img src="docs/img/cpu_block.svg" width="820" alt="rv32i CPU 結構圖 — 控制 FSM；取指 rv32_ifu／rv32i_cdec、解碼 rv32_idu、執行 rv32_alu／rv32i_muldiv、存取 rv32_lsu；暫存器檔 rv32_rfu、CSR 與 trap（fast irq、Smrnmi）、除錯 rv32_dbg"></p>
 
 `rv32i` 是多週期 CPU，一次執行一條指令：控制 FSM 依序驅動**取指**（`rv32_ifu`，RV32C 由 `rv32i_cdec` 展開）、**解碼**（`rv32_idu`）、**執行**（`rv32_alu` 共用加減法器與移位器、`rv32i_muldiv`）與**存取**（`rv32_lsu`，跨字非對齊拆成兩筆）。`rv32i_csr`／`rv32_trap` 處理 M-mode trap、15 條 fast interrupt 與 Smrnmi，`rv32_dbg` 提供 Debug 0.13.2 的 dcsr 與 abstract 暫存器存取。
 
@@ -1250,6 +1250,8 @@ make fpga-board-run BOARD_IP=<board-ip>       # 部署、執行、取回 build/f
 </details>
 
 ## 架構
+
+<p align="center"><img src="docs/img/cpu_block.svg" width="820" alt="rv32i CPU 結構圖 — 控制 FSM；取指 rv32_ifu／rv32i_cdec、解碼 rv32_idu、執行 rv32_alu／rv32i_muldiv、存取 rv32_lsu；暫存器檔 rv32_rfu、CSR 與 trap（fast irq、Smrnmi）、除錯 rv32_dbg"></p>
 
 ### CPU 微架構 — 多週期控制狀態機
 
